@@ -167,11 +167,14 @@ private class DividerPositions { var ys: List<Float> = emptyList() }
 /**
  * Rows with a divider between consecutive children. [contained] puts them on a card; without it
  * they sit straight on the sheet that holds them, aligned with its other content.
+ *
+ * @param dividerInset space at both ends of the dividers.
  */
 @Composable
 fun GarageListGroup(
     modifier: Modifier = Modifier,
     contained: Boolean = true,
+    dividerInset: Dp = if (contained) RowInset else 0.dp,
     content: @Composable () -> Unit,
 ) {
     val colors = GarageDesignTheme.colors
@@ -188,7 +191,7 @@ fun GarageListGroup(
             .then(if (contained) Modifier.clip(shape).background(colors.surface) else Modifier)
             .drawBehind {
                 dividers.ys.forEach { y ->
-                    drawLine(colors.line, Offset(inset.toPx(), y), Offset(size.width - inset.toPx(), y), stroke.toPx())
+                    drawLine(colors.line, Offset(dividerInset.toPx(), y), Offset(size.width - dividerInset.toPx(), y), stroke.toPx())
                 }
             },
     ) { measurables, constraints ->

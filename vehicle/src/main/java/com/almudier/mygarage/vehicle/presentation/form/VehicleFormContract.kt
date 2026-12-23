@@ -21,17 +21,18 @@ object VehicleFormContract {
         val minMileage: Int = 0,
         val isSaving: Boolean = false,
         val isLoading: Boolean = false,
+        /** The user tried to save while something was wrong: from then on [invalid] is marked. */
+        val showInvalid: Boolean = false,
     ) : UiState {
-        val canSave: Boolean
-            get() = !isLoading &&
-                    manufacturer.isNotBlank() &&
-                    model.isNotBlank() &&
-                    year.toIntOrNull() != null &&
-                    mileage.toIntOrNull() != null &&
-                    !isMileageBelowLatestService
+        val invalid: List<VehicleField>
+            get() = invalidFields(manufacturer, model, year, mileage, minMileage)
 
+        val canSave: Boolean
+            get() = !isLoading && invalid.isEmpty()
+
+        /** Shown at once, not only after saving: the user can't know the limit. */
         val isMileageBelowLatestService: Boolean
-            get() = mileage.toIntOrNull()?.let { it < minMileage } ?: false
+            get() = isBelowLatestService(mileage, minMileage)
     }
 
     sealed interface Intent : UiIntent {
@@ -41,5 +42,8 @@ object VehicleFormContract {
         data object Save : Intent
     }
 
-    sealed interface Effect : UiEffect
+    sealed interface Effect : UiEffect {
+        /** Saving was refused because of the marked fields. */
+        data object SaveRefused : Effect
+    }
 }

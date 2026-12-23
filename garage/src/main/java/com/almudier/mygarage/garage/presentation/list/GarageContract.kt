@@ -11,9 +11,9 @@ object GarageContract {
 
     data class State(
         val vehicles: List<Vehicle> = emptyList(),
+        /** By car. A car whose records are still loading is missing. */
         val records: Map<String, List<MaintenanceRecord>> = emptyMap(),
         val intervals: List<ServiceInterval> = emptyList(),
-        val selectedVehicleId: String? = null,
         val isLoading: Boolean = true,
     ) : UiState
 

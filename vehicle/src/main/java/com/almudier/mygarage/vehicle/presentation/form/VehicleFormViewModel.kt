@@ -89,7 +89,12 @@ class VehicleFormViewModel @Inject constructor(
 
     private fun save() {
         val state = uiState.value
-        if (state.isSaving || !state.canSave) return
+        if (state.isSaving || state.isLoading) return
+        if (!state.canSave) {
+            setState { copy(showInvalid = true) }
+            sendEffect(VehicleFormContract.Effect.SaveRefused)
+            return
+        }
         val vehicle = Vehicle(
             id = state.vehicleId.orEmpty(),
             manufacturer = state.manufacturer.trim(),

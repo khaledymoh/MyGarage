@@ -9,11 +9,8 @@ enum class RecordPart { Container, Icon, Title, Amount }
 /** The Add button of the tabs and the form it opens. */
 val AddRecordKey = GarageSharedKey("add-record", "")
 
-/** Parts of a car that travel between the garage list, the car's header and its profile. */
-enum class CarPart { Container, Photo, Name }
-
 /** Give the same key to both ends: `Modifier.garageSharedElement(sharedKey(record.id, RecordPart.Icon))`. */
 fun sharedKey(recordId: String, part: RecordPart) = GarageSharedKey("record-${part.name}", recordId)
 
-/** The car version of the record key. */
-fun sharedKey(vehicleId: String, part: CarPart) = GarageSharedKey("car-${part.name}", vehicleId)
+/** The photo of a car, which travels between the garage list, the car's header and its profile. */
+fun carPhotoKey(vehicleId: String) = GarageSharedKey("car-photo", vehicleId)

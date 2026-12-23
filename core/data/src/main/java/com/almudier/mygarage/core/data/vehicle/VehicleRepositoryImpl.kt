@@ -13,6 +13,7 @@ import com.almudier.mygarage.core.domain.network.NetworkError
 import com.almudier.mygarage.core.domain.network.NetworkException
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.domain.vehicle.VehicleRepository
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -22,12 +23,15 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -40,13 +44,27 @@ class VehicleRepositoryImpl @Inject constructor(
     private val networkCaller: FirebaseNetworkCaller,
 ) : VehicleRepository {
 
+    private val known = MutableStateFlow(KnownCars())
+
+    override fun knownVehicles(): List<Vehicle>? = knownOfSignedInUser()?.all
+
+    override fun knownVehicle(id: String): Vehicle? = knownOfSignedInUser()?.get(id)
+
+    /** Checked on every read, so the next user never sees the cars of the one before. */
+    private fun knownOfSignedInUser(): KnownCars? = known.value.takeIf { it.uid != null && it.uid == FirebaseAuth.getInstance().currentUser?.uid }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeVehicles(): Flow<List<Vehicle>> =
         userPreferences.userPreferences
             .map { it.uid }
             .distinctUntilChanged()
             .flatMapLatest { uid ->
-                if (uid == null) flowOf(emptyList()) else vehiclesFlow(vehiclesOf(uid))
+                if (uid == null) {
+                    known.value = KnownCars()
+                    return@flatMapLatest flowOf(emptyList())
+                }
+                vehiclesFlow(vehiclesOf(uid))
+                    .onEach { cars -> known.update { it.of(uid).withAll(cars) } }
             }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,7 +74,12 @@ class VehicleRepositoryImpl @Inject constructor(
             .distinctUntilChanged()
             .flatMapLatest { uid ->
                 // Signed out is not "car deleted": stay silent so screens don't react to a missing car.
-                if (uid == null) emptyFlow() else vehicleFlow(vehiclesOf(uid).document(id))
+                if (uid == null) {
+                    known.value = KnownCars()
+                    return@flatMapLatest emptyFlow()
+                }
+                vehicleFlow(vehiclesOf(uid).document(id))
+                    .onEach { car -> known.update { if (car == null) it.of(uid).without(id) else it.of(uid).with(car) } }
             }
 
     override suspend fun deleteVehicle(id: String): Result<Unit> {
@@ -73,6 +96,7 @@ class VehicleRepositoryImpl @Inject constructor(
             batch.delete(document)
             batch.commit().await()
             deleteLocalPhoto(photoUri)
+            known.update { it.of(uid).without(id) }
         }
     }
 
@@ -108,6 +132,7 @@ class VehicleRepositoryImpl @Inject constructor(
             val base = saved.toMap() + (FIELD_PHOTO to photoBase64)
             val data = if (isNew) base + (FIELD_CREATED_AT to FieldValue.serverTimestamp()) else base
             document.set(data, SetOptions.merge()).await()
+            known.update { it.of(uid).with(saved) }
             saved
         }
     }

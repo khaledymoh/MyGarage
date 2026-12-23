@@ -49,7 +49,11 @@ enum class GarageCardStyle {
     Dashed,
 }
 
-/** The base surface. It adds only fill, corner and padding; [content] is a slot. */
+/**
+ * The base surface. It adds only fill, corner and padding; [content] is a slot.
+ *
+ * @param radius for a card that is larger than its [style] expects, such as one with a photo.
+ */
 @Composable
 fun GarageCard(
     modifier: Modifier = Modifier,
@@ -57,16 +61,12 @@ fun GarageCard(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    radius: Dp = style.radius,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = GarageDesignTheme.colors
     val stroke = GarageDesignTheme.stroke
-    val radius = when (style) {
-        GarageCardStyle.Raised -> GarageDesignTheme.radius.sm
-        GarageCardStyle.Hero -> GarageDesignTheme.radius.lg
-        else -> GarageDesignTheme.radius.md
-    }
     val shape = RoundedCornerShape(radius)
     val fill = when (style) {
         GarageCardStyle.Filled -> colors.surface
@@ -106,6 +106,13 @@ fun GarageCard(
         else -> column()
     }
 }
+
+private val GarageCardStyle.radius: Dp
+    @Composable get() = when (this) {
+        GarageCardStyle.Raised -> GarageDesignTheme.radius.sm
+        GarageCardStyle.Hero -> GarageDesignTheme.radius.lg
+        else -> GarageDesignTheme.radius.md
+    }
 
 fun Modifier.dashedBorder(width: Dp, color: Color, cornerRadius: Dp): Modifier = drawBehind {
     val strokePx = width.toPx()

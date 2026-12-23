@@ -26,6 +26,9 @@ class CarRecordsLoader @Inject constructor(
             vehicle?.let { CarData(it.withServiceMileage(records), records) }
         }
 
+    /** The car as last seen, for the first frame of a screen: its photo is on the way from the screen before. */
+    fun knownCar(vehicleId: String): Vehicle? = vehicleRepository.knownVehicle(vehicleId)
+
     /** Goes back to the garage to pick another car. */
     fun switchCar() = navigator.navigate(GarageRoute)
 

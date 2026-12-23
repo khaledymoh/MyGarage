@@ -48,6 +48,7 @@ class DashViewModel @Inject constructor(
         if (vehicleId == id) return
         vehicleId = id
         loadJob?.cancel()
+        loader.knownCar(id)?.let { car -> setState { copy(vehicle = car) } }
         loadJob = loader.observe(id)
             .onEach { data ->
                 if (data == null) {

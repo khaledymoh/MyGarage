@@ -11,6 +11,7 @@ import com.almudier.mygarage.core.presentation.mvi.UiState
 object DashContract {
 
     data class State(
+        /** While [isLoading] this is the car as last seen, or empty. */
         val vehicle: Vehicle = EmptyVehicle,
         val records: List<MaintenanceRecord> = emptyList(),
         val intervals: List<ServiceInterval> = emptyList(),

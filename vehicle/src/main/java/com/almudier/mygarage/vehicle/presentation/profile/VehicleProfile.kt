@@ -1,27 +1,31 @@
 package com.almudier.mygarage.vehicle.presentation.profile
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -31,22 +35,29 @@ import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.maintenance.totalsByType
 import com.almudier.mygarage.core.domain.settings.AppSettingsRepository
 import com.almudier.mygarage.core.domain.vehicle.EmptyVehicle
+import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.domain.vehicle.VehicleRepository
+import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
-import com.almudier.mygarage.core.presentation.components.layout.GarageCard
+import com.almudier.mygarage.core.presentation.components.display.LateSpinner
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
 import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
 import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
 import com.almudier.mygarage.core.presentation.components.layout.GarageTone
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBar
+import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBarTitle
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialog
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
+import com.almudier.mygarage.core.presentation.motion.enterStagger
+import com.almudier.mygarage.core.presentation.motion.garageSharedElement
+import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
 import com.almudier.mygarage.core.presentation.mvi.BaseMviViewModel
 import com.almudier.mygarage.core.presentation.mvi.UiEffect
 import com.almudier.mygarage.core.presentation.mvi.UiIntent
@@ -54,9 +65,12 @@ import com.almudier.mygarage.core.presentation.mvi.UiState
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
+import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.CarVisual
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.RecordTypeIcon
+import com.almudier.mygarage.core.presentation.shared.carPhotoKey
+import com.almudier.mygarage.core.presentation.shared.displayName
 import com.almudier.mygarage.core.presentation.shared.formatMoney
 import com.almudier.mygarage.core.presentation.shared.pluralLabel
 import com.almudier.mygarage.core.presentation.text.formatNumber
@@ -67,6 +81,7 @@ import com.almudier.mygarage.vehicle.R
 import com.almudier.mygarage.vehicle.api.VehicleFormRoute
 import com.almudier.mygarage.vehicle.api.VehicleProfileRoute
 import com.almudier.mygarage.vehicle.presentation.common.CarRecordsLoader
+import com.almudier.mygarage.vehicle.presentation.profile.VehicleProfileContract.Intent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -77,8 +92,10 @@ import kotlinx.coroutines.launch
 
 object VehicleProfileContract {
     data class State(
+        /** While [isLoading] this is the car as last seen, or empty. */
         val vehicle: Vehicle = EmptyVehicle,
         val records: List<MaintenanceRecord> = emptyList(),
+        val isLoading: Boolean = true,
         val showDelete: Boolean = false,
         val isDeleting: Boolean = false,
     ) : UiState
@@ -102,19 +119,19 @@ class VehicleProfileViewModel @Inject constructor(
     private val vehicleRepository: VehicleRepository,
     private val appSettings: AppSettingsRepository,
     private val snackbarManager: SnackbarManager,
-) : BaseMviViewModel<VehicleProfileContract.Intent, VehicleProfileContract.State, VehicleProfileContract.Effect>(VehicleProfileContract.State()) {
+) : BaseMviViewModel<Intent, VehicleProfileContract.State, VehicleProfileContract.Effect>(VehicleProfileContract.State()) {
 
     private var vehicleId: String? = null
     private var loadJob: Job? = null
 
-    override fun onEvent(intent: VehicleProfileContract.Intent) {
+    override fun onEvent(intent: Intent) {
         when (intent) {
-            is VehicleProfileContract.Intent.Load -> load(intent.vehicleId)
-            VehicleProfileContract.Intent.Back -> navigator.back()
-            VehicleProfileContract.Intent.Edit -> vehicleId?.let { navigator.navigate(VehicleFormRoute(it)) }
-            VehicleProfileContract.Intent.AskDelete -> setState { copy(showDelete = true) }
-            VehicleProfileContract.Intent.CancelDelete -> setState { copy(showDelete = false) }
-            VehicleProfileContract.Intent.ConfirmDelete -> delete()
+            is Intent.Load -> load(intent.vehicleId)
+            Intent.Back -> navigator.back()
+            Intent.Edit -> vehicleId?.let { navigator.navigate(VehicleFormRoute(it)) }
+            Intent.AskDelete -> setState { copy(showDelete = !isLoading) }
+            Intent.CancelDelete -> setState { copy(showDelete = false) }
+            Intent.ConfirmDelete -> delete()
         }
     }
 
@@ -122,8 +139,9 @@ class VehicleProfileViewModel @Inject constructor(
         if (vehicleId == id) return
         vehicleId = id
         loadJob?.cancel()
+        loader.knownCar(id)?.let { car -> setState { copy(vehicle = car) } }
         loadJob = loader.observe(id)
-            .onEach { data -> if (data != null) setState { copy(vehicle = data.vehicle, records = data.records) } }
+            .onEach { data -> if (data != null) setState { copy(vehicle = data.vehicle, records = data.records, isLoading = false) } }
             .catch { snackbarManager.showError(it.toErrorMessageRes()) }
             .launchIn(viewModelScope)
     }
@@ -142,6 +160,9 @@ class VehicleProfileViewModel @Inject constructor(
                 .onFailure {
                     setState { copy(isDeleting = false) }
                     snackbarManager.showError(it.toErrorMessageRes())
+                    // The car is still there: follow it again.
+                    vehicleId = null
+                    load(id)
                 }
         }
     }
@@ -150,109 +171,223 @@ class VehicleProfileViewModel @Inject constructor(
 @Composable
 fun VehicleProfileScreen(route: VehicleProfileRoute, viewModel: VehicleProfileViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(route.vehicleId) { viewModel.onEvent(VehicleProfileContract.Intent.Load(route.vehicleId)) }
-    VehicleProfileContent(state.vehicle, state.records, state.showDelete, state.isDeleting, viewModel::onEvent)
+    LaunchedEffect(route.vehicleId) { viewModel.onEvent(Intent.Load(route.vehicleId)) }
+    VehicleProfileContent(
+        vehicle = state.vehicle,
+        records = state.records,
+        isLoading = state.isLoading,
+        showDelete = state.showDelete,
+        isDeleting = state.isDeleting,
+        onEvent = viewModel::onEvent,
+    )
 }
 
 @Composable
 fun VehicleProfileContent(
     vehicle: Vehicle,
     records: List<MaintenanceRecord>,
+    isLoading: Boolean,
     showDelete: Boolean,
     isDeleting: Boolean,
-    onEvent: (VehicleProfileContract.Intent) -> Unit,
+    onEvent: (Intent) -> Unit,
 ) {
-    val colors = GarageDesignTheme.colors
     val spacing = GarageDesignTheme.spacing
-    val currency = LocalCurrency.current
-    val totals = totalsByType(records)
-    val name = listOf(vehicle.year.takeIf { it > 0 }?.toString(), vehicle.model, vehicle.trim).filterNot { it.isNullOrBlank() }.joinToString(" ")
-
+    val play = rememberPlayOnce()
     GarageScaffold(
         topBar = {
-        GarageTopBar(
-            containerColor = Color.Transparent,
-            navigationIcon = { GarageIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.profile_back), onClick = { onEvent(VehicleProfileContract.Intent.Back) }) },
-            actions = {
-                GarageIconButton(Icons.Rounded.Edit, stringResource(R.string.profile_edit), onClick = { onEvent(VehicleProfileContract.Intent.Edit) })
-                GarageIconButton(Icons.Rounded.Delete, stringResource(R.string.profile_delete), onClick = { onEvent(VehicleProfileContract.Intent.AskDelete) }, style = GarageIconButtonStyle.Danger, enabled = !isDeleting)
-            },
-        )
+            GarageTopBar(
+                navigationIcon = { GarageIconButton(GarageIcons.ArrowBack, stringResource(R.string.profile_back), onClick = { onEvent(Intent.Back) }) },
+                title = { GarageTopBarTitle(vehicle.displayName) },
+                actions = {
+                    GarageIconButton(GarageIcons.Edit, stringResource(R.string.profile_edit), onClick = { onEvent(Intent.Edit) })
+                    GarageIconButton(
+                        GarageIcons.Delete,
+                        stringResource(R.string.profile_delete),
+                        onClick = { onEvent(Intent.AskDelete) },
+                        style = GarageIconButtonStyle.Danger,
+                        enabled = !isLoading && !isDeleting,
+                    )
+                },
+            )
         },
     ) { barPadding ->
+        if (vehicle.id.isBlank()) {
+            LateSpinner()
+            return@GarageScaffold
+        }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(top = barPadding.calculateTopPadding() + spacing.xs)
-                .padding(horizontal = spacing.nr).navigationBarsPadding().padding(bottom = spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(top = barPadding.calculateTopPadding() + spacing.xxs)
+                .padding(horizontal = spacing.nr)
+                .navigationBarsPadding()
+                .padding(bottom = spacing.lr),
         ) {
-            CarVisual(vehicle, Modifier.fillMaxWidth().height(150.dp))
-            Column {
-                Text(vehicle.manufacturer, style = GarageDesignTheme.typography.caption)
-                Text(name, style = GarageDesignTheme.typography.h1)
+            CarVisual(vehicle, Modifier.garageSharedElement(carPhotoKey(vehicle.id)).fillMaxWidth().height(190.dp))
+            if (isLoading) {
+                LateSpinner(Modifier.fillMaxWidth().padding(top = 120.dp))
+                return@Column
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Spec(stringResource(R.string.profile_last_odometer), "${formatNumber(vehicle.mileage)} km", Modifier.weight(1f))
-                Spec(stringResource(R.string.profile_plate), vehicle.plate.ifBlank { stringResource(R.string.profile_none) }, Modifier.weight(1f))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Spec(stringResource(R.string.profile_color), vehicle.color.ifBlank { stringResource(R.string.profile_none) }, Modifier.weight(1f))
-                Spec(stringResource(R.string.profile_year), if (vehicle.year > 0) vehicle.year.toString() else stringResource(R.string.profile_none), Modifier.weight(1f))
-            }
-            if (vehicle.vin.isNotBlank()) Spec(stringResource(R.string.profile_vin), vehicle.vin, Modifier.fillMaxWidth())
-
-            GarageSectionHeader(stringResource(R.string.profile_at_a_glance), Modifier.padding(top = spacing.xs))
-            GarageListGroup(Modifier.fillMaxWidth()) {
-                RecordType.entries.forEach { type ->
-                    val typeRecords = records.filter { it.type == type }
-                    GarageListItem(
-                        leading = { RecordTypeIcon(type) },
-                        headline = { Text(stringResource(type.pluralLabel)) },
-                        supporting = {
-                            Text(
-                                when (type) {
-                                    RecordType.Maintenance -> pluralStringResource(R.plurals.profile_visits, typeRecords.size, typeRecords.size)
-                                    RecordType.Upgrade -> pluralStringResource(R.plurals.profile_upgrades, typeRecords.size, typeRecords.size, typeRecords.sumOf { it.items.size })
-                                    RecordType.Detailing -> pluralStringResource(R.plurals.profile_washes, typeRecords.size, typeRecords.size)
-                                }
-                            )
-                        },
-                        trailing = { Text(formatMoney(totals.getValue(type), currency), color = colors.text) },
-                    )
+            Specs(vehicle, Modifier.padding(top = 10.dp).enterStagger(0, play))
+            Column(Modifier.enterStagger(1, play)) {
+                Box(Modifier.heightIn(min = 44.dp), contentAlignment = Alignment.CenterStart) {
+                    GarageSectionHeader(stringResource(R.string.profile_at_a_glance))
                 }
+                AtAGlance(records)
             }
         }
     }
 
-    if (showDelete) {
-        GarageDialog(
-            onDismissRequest = { onEvent(VehicleProfileContract.Intent.CancelDelete) },
-            icon = Icons.Rounded.Delete,
-            title = { Text(stringResource(R.string.profile_delete_title, "${vehicle.year} ${vehicle.manufacturer} ${vehicle.model}".trim())) },
-            text = { Text(pluralStringResource(R.plurals.profile_delete_text, records.size, records.size, formatMoney(records.sumOf { it.cost }, currency))) },
-            dismissButton = { GarageDialogButton(stringResource(com.almudier.mygarage.core.presentation.R.string.common_cancel), onClick = { onEvent(VehicleProfileContract.Intent.CancelDelete) }) },
-            confirmButton = { GarageDialogButton(stringResource(R.string.profile_delete), onClick = { onEvent(VehicleProfileContract.Intent.ConfirmDelete) }, tone = GarageTone.Danger, emphasized = true) },
+    if (showDelete) DeleteDialog(vehicle, records, onEvent)
+}
+
+/** The facts about the car, two in a row, with lines between them like a small table. */
+@Composable
+private fun Specs(vehicle: Vehicle, modifier: Modifier) {
+    val none = stringResource(R.string.profile_none)
+    GarageListGroup(modifier.fillMaxWidth(), dividerInset = 0.dp) {
+        SpecPair(
+            stringResource(R.string.profile_last_odometer) to stringResource(R.string.profile_km, formatNumber(vehicle.mileage)),
+            stringResource(R.string.profile_plate) to vehicle.plate.ifBlank { none },
         )
+        SpecPair(
+            stringResource(R.string.profile_color) to vehicle.color.ifBlank { none },
+            stringResource(R.string.profile_year) to if (vehicle.year > 0) vehicle.year.toString() else none,
+        )
+        if (vehicle.vin.isNotBlank()) Spec(stringResource(R.string.profile_vin), vehicle.vin, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun Spec(label: String, value: String, modifier: Modifier = Modifier) {
-    GarageCard(modifier) {
-        Text(label, style = GarageDesignTheme.typography.caption)
-        Text(value, style = GarageDesignTheme.typography.label, modifier = Modifier.padding(top = 2.dp))
+private fun SpecPair(start: Pair<String, String>, end: Pair<String, String>) {
+    val line = GarageDesignTheme.colors.line
+    val stroke = GarageDesignTheme.stroke.thin
+    Row(
+        Modifier.height(IntrinsicSize.Min).drawBehind {
+            drawLine(line, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), stroke.toPx())
+        },
+    ) {
+        Spec(start.first, start.second, Modifier.weight(1f))
+        Spec(end.first, end.second, Modifier.weight(1f))
     }
+}
+
+@Composable
+private fun Spec(label: String, value: String, modifier: Modifier) {
+    val typography = GarageDesignTheme.typography
+    Column(modifier.padding(horizontal = GarageDesignTheme.spacing.nr, vertical = 10.dp).semantics(mergeDescendants = true) {}) {
+        Text(label, style = typography.caption)
+        Text(value, style = typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+    }
+}
+
+/** How often and how much, for each record type. */
+@Composable
+private fun AtAGlance(records: List<MaintenanceRecord>) {
+    val totals = remember(records) { totalsByType(records) }
+    GarageListGroup(Modifier.fillMaxWidth()) {
+        RecordType.entries.forEach { type ->
+            GarageListItem(
+                modifier = Modifier.heightIn(min = 62.dp),
+                leading = { RecordTypeIcon(type, size = 36.dp) },
+                headline = { Text(stringResource(type.pluralLabel)) },
+                supporting = { Text(countText(type, records.filter { it.type == type })) },
+                trailing = { Amount(totals.getValue(type)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun countText(type: RecordType, records: List<MaintenanceRecord>): String = when (type) {
+    RecordType.Maintenance -> pluralStringResource(R.plurals.profile_visits, records.size, records.size)
+    RecordType.Detailing -> pluralStringResource(R.plurals.profile_washes, records.size, records.size)
+    RecordType.Upgrade -> {
+        val items = records.sumOf { it.items.size }
+        listOf(
+            pluralStringResource(CoreR.plurals.records_count, records.size, records.size),
+            pluralStringResource(R.plurals.profile_items, items, items),
+        ).joinToString()
+    }
+}
+
+@Composable
+private fun DeleteDialog(vehicle: Vehicle, records: List<MaintenanceRecord>, onEvent: (Intent) -> Unit) {
+    val name = listOf(vehicle.manufacturer, vehicle.displayName).filter { it.isNotBlank() }.joinToString(" ")
+    GarageDialog(
+        onDismissRequest = { onEvent(Intent.CancelDelete) },
+        icon = GarageIcons.Delete,
+        title = { Text(stringResource(R.string.profile_delete_title, name)) },
+        text = {
+            Text(
+                if (records.isEmpty()) {
+                    stringResource(R.string.profile_delete_text_no_records)
+                } else {
+                    pluralStringResource(
+                        R.plurals.profile_delete_text,
+                        records.size,
+                        records.size,
+                        formatMoney(records.sumOf { it.cost }, LocalCurrency.current),
+                    )
+                },
+            )
+        },
+        dismissButton = { GarageDialogButton(stringResource(CoreR.string.common_cancel), onClick = { onEvent(Intent.CancelDelete) }) },
+        confirmButton = {
+            GarageDialogButton(
+                stringResource(R.string.profile_delete),
+                onClick = { onEvent(Intent.ConfirmDelete) },
+                tone = GarageTone.Danger,
+                emphasized = true,
+            )
+        },
+    )
+}
+
+private val previewCar = Vehicle("v", "BMW", "330e", 2020, "M Sport", 98000, "21-88330", vin = "WBA5P7C0XXXXX4821", color = "White")
+
+private val previewRecords = listOf(
+    MaintenanceRecord("1", "v", "2026-10-12", 98000, "Bavaria Motors", 50.0, items = listOf(MaintenanceItem("Brake oil"))),
+    MaintenanceRecord("2", "v", "2026-10-12", 0, "Tune Lab", 2115.0, items = List(12) { MaintenanceItem("Part $it") }, type = RecordType.Upgrade),
+    MaintenanceRecord("3", "v", "2026-10-12", 0, "", 22.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
+)
+
+@Composable
+private fun ProfilePreviewContent(
+    vehicle: Vehicle = previewCar,
+    records: List<MaintenanceRecord> = previewRecords,
+    isLoading: Boolean = false,
+    showDelete: Boolean = false,
+) {
+    VehicleProfileContent(vehicle, records, isLoading, showDelete, isDeleting = false, onEvent = {})
 }
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun VehicleProfilePreview() {
-    VehicleProfileContent(
-        vehicle = Vehicle("v", "BMW", "330e", 2020, "M Sport", 48600, "21-88330", vin = "WBA5P7C0XXXXX4821", color = "Mineral grey"),
-        records = emptyList(),
-        showDelete = false,
-        isDeleting = false,
-        onEvent = {},
-    )
-}
+private fun VehicleProfilePreview() = ProfilePreviewContent()
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun VehicleProfileDeletePreview() = ProfilePreviewContent(showDelete = true)
+
+@Preview
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun VehicleProfileLoadingPreview() = ProfilePreviewContent(isLoading = true)
+
+@Preview
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun VehicleProfileNoDetailsPreview() =
+    ProfilePreviewContent(previewCar.copy(plate = "", vin = "", color = "", year = 0), records = emptyList())
+
+@Preview(fontScale = 1.3f)
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun VehicleProfileLongTextPreview() = ProfilePreviewContent(
+    previewCar.copy(manufacturer = "Mercedes-Benz", model = "E 300 de Estate", trim = "AMG Line Premium Plus", color = "Obsidian black metallic"),
+    previewRecords.map { it.copy(totalCost = 123456.75) },
+)

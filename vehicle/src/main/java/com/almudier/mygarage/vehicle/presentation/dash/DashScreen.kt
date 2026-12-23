@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +60,7 @@ import com.almudier.mygarage.core.presentation.components.display.BarSegment
 import com.almudier.mygarage.core.presentation.components.display.GarageBarChart
 import com.almudier.mygarage.core.presentation.components.display.GarageEmptyState
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.components.display.LateSpinner
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.components.layout.GarageCard
 import com.almudier.mygarage.core.presentation.components.layout.GarageCardStyle
@@ -119,10 +119,8 @@ fun DashScreenContent(
     today: LocalDate = remember { LocalDate.now() },
 ) {
     val spacing = GarageDesignTheme.spacing
-    if (isLoading) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = GarageDesignTheme.colors.primary)
-        }
+    if (vehicle.id.isBlank()) {
+        LateSpinner()
         return
     }
     val play = rememberPlayOnce()
@@ -139,6 +137,10 @@ fun DashScreenContent(
             onOpenProfile = { onEvent(DashContract.Intent.OpenProfile) },
             onSwitchCar = { onEvent(DashContract.Intent.SwitchCar) },
         )
+        if (isLoading) {
+            LateSpinner(Modifier.fillMaxWidth().padding(top = 160.dp))
+            return@Column
+        }
         SpendCard(records, today, Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(CardGap))
         if (records.isEmpty()) {

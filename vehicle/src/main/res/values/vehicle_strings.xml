@@ -4,25 +4,29 @@
     <string name="vehicle_form_edit_title">Edit vehicle</string>
     <string name="vehicle_form_add_title">Add vehicle</string>
     <string name="vehicle_form_save_changes">Save changes</string>
-    <string name="vehicle_form_photo_label">Photo (optional)</string>
-    <string name="vehicle_form_photo_hint">JPG, PNG, or WebP. Stored only on this device.</string>
-    <string name="vehicle_form_manufacturer_label">Manufacturer *</string>
+    <string name="vehicle_form_photo_label">Add a photo</string>
+    <string name="vehicle_form_photo_hint">Stored only on this device</string>
+    <string name="vehicle_form_photo_change">Change photo</string>
+    <string name="vehicle_form_photo_remove">Remove photo</string>
+    <string name="vehicle_form_optional">Optional</string>
+    <string name="vehicle_form_missing_manufacturer">Enter the manufacturer</string>
+    <string name="vehicle_form_missing_model">Enter the model</string>
+    <string name="vehicle_form_missing_year">Enter the model year</string>
+    <string name="vehicle_form_missing_mileage">Enter the current mileage</string>
+    <string name="vehicle_form_manufacturer_label">Manufacturer</string>
     <string name="vehicle_form_manufacturer_placeholder">e.g. Ford</string>
-    <string name="vehicle_form_model_label">Model *</string>
+    <string name="vehicle_form_model_label">Model</string>
     <string name="vehicle_form_model_placeholder">e.g. Fusion</string>
-    <string name="vehicle_form_year_label">Model year *</string>
+    <string name="vehicle_form_year_label">Model year</string>
     <string name="vehicle_form_year_placeholder">Year</string>
     <string name="vehicle_form_trim_label">Trim</string>
-    <string name="vehicle_form_trim_placeholder">e.g. Titanium</string>
-    <string name="vehicle_form_mileage_label">Current mileage (km) *</string>
+    <string name="vehicle_form_mileage_label">Current mileage</string>
     <string name="vehicle_form_mileage_placeholder">0</string>
     <string name="vehicle_form_mileage_below_service">Must be at least %1$s km, the mileage of the latest service</string>
     <string name="vehicle_form_plate_label">License plate</string>
-    <string name="vehicle_form_plate_placeholder">e.g. 12-34567</string>
     <string name="vehicle_form_vin_label">VIN</string>
     <string name="vehicle_form_vin_hint">17 characters, optional</string>
     <string name="vehicle_form_color_label">Color</string>
-    <string name="vehicle_form_color_placeholder">e.g. Deep blue</string>
 
 
     <!-- car header, Dash -->
@@ -86,6 +90,7 @@
     <string name="profile_edit">Edit vehicle</string>
     <string name="profile_delete">Delete vehicle</string>
     <string name="profile_last_odometer">Last odometer</string>
+    <string name="profile_km">%s km</string>
     <string name="profile_plate">Plate</string>
     <string name="profile_color">Color</string>
     <string name="profile_year">Year</string>
@@ -96,18 +101,19 @@
         <item quantity="one">%d visit</item>
         <item quantity="other">%d visits</item>
     </plurals>
-    <plurals name="profile_upgrades">
-        <item quantity="one">%1$d record · %2$d items</item>
-        <item quantity="other">%1$d records · %2$d items</item>
+    <plurals name="profile_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
     </plurals>
     <plurals name="profile_washes">
         <item quantity="one">%d wash</item>
         <item quantity="other">%d washes</item>
     </plurals>
+    <string name="profile_delete_text_no_records">This removes the car and any records it has. This can\'t be undone.</string>
     <string name="profile_delete_title">Delete %s?</string>
     <plurals name="profile_delete_text">
-        <item quantity="one">This removes the vehicle and its %1$d record (%2$s of history). This can\'t be undone.</item>
-        <item quantity="other">This removes the vehicle and all %1$d of its records (%2$s of history). This can\'t be undone.</item>
+        <item quantity="one">This removes the car and its %1$d record (%2$s). This can\'t be undone.</item>
+        <item quantity="other">This removes the car and its %1$d records (%2$s). This can\'t be undone.</item>
     </plurals>
 
     <!-- Insights -->

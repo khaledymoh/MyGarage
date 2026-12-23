@@ -1,24 +1,17 @@
 package com.almudier.mygarage.garage.presentation.list
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -41,26 +36,32 @@ import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
-import com.almudier.mygarage.core.domain.vehicle.withServiceMileage
 import com.almudier.mygarage.core.presentation.R as CoreR
-import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.display.GarageBadge
-import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.components.display.LateSpinner
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.components.layout.GarageCard
 import com.almudier.mygarage.core.presentation.components.layout.GarageChevron
-import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
-import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
+import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
+import com.almudier.mygarage.core.presentation.components.navigation.GarageTabTitle
+import com.almudier.mygarage.core.presentation.motion.enterStagger
+import com.almudier.mygarage.core.presentation.motion.garageSharedElement
+import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
+import com.almudier.mygarage.core.presentation.shared.AddCarBar
 import com.almudier.mygarage.core.presentation.shared.CarVisual
+import com.almudier.mygarage.core.presentation.shared.FirstCarIntro
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
-import com.almudier.mygarage.core.presentation.shared.RecordTypeIcon
+import com.almudier.mygarage.core.presentation.shared.carPhotoKey
+import com.almudier.mygarage.core.presentation.shared.displayName
 import com.almudier.mygarage.core.presentation.shared.formatMoney
+import com.almudier.mygarage.core.presentation.shared.makeAndYear
 import com.almudier.mygarage.core.presentation.shared.reminderColor
 import com.almudier.mygarage.core.presentation.shared.reminderDueText
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
-import com.almudier.mygarage.garage.R as ResR
+import com.almudier.mygarage.garage.R
 import java.time.LocalDate
 
 @Composable
@@ -70,7 +71,6 @@ fun GarageScreen(viewModel: GarageViewModel = hiltViewModel()) {
         vehicles = state.vehicles,
         records = state.records,
         intervals = state.intervals,
-        selectedVehicleId = state.selectedVehicleId,
         isLoading = state.isLoading,
         onEvent = viewModel::onEvent,
     )
@@ -81,157 +81,152 @@ fun GarageScreenContent(
     vehicles: List<Vehicle>,
     records: Map<String, List<MaintenanceRecord>>,
     intervals: List<ServiceInterval>,
-    selectedVehicleId: String?,
     isLoading: Boolean,
     onEvent: (GarageContract.Intent) -> Unit,
+    today: LocalDate = remember { LocalDate.now() },
 ) {
     val spacing = GarageDesignTheme.spacing
-    Box(Modifier.fillMaxSize().background(GarageDesignTheme.colors.background)) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.nr)
-                .padding(bottom = 128.dp),
+    if (vehicles.isEmpty()) {
+        if (isLoading) LateSpinner() else FirstCarIntro(onAddCar = { onEvent(GarageContract.Intent.AddVehicle) }) { SettingsButton(onEvent) }
+        return
+    }
+    val play = rememberPlayOnce()
+    GarageScaffold(
+        bottomBar = { AddCarBar(stringResource(R.string.garage_add_button), onClick = { onEvent(GarageContract.Intent.AddVehicle) }) },
+    ) { barPadding ->
+        LazyColumn(
+            Modifier.fillMaxSize().statusBarsPadding(),
+            contentPadding = PaddingValues(start = spacing.nr, end = spacing.nr, bottom = barPadding.calculateBottomPadding() + spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
-            Row(Modifier.fillMaxWidth().padding(top = spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(ResR.string.garage_title), style = GarageDesignTheme.typography.h1, modifier = Modifier.weight(1f))
-                GarageIconButton(Icons.Rounded.Settings, stringResource(CoreR.string.common_settings), onClick = { onEvent(GarageContract.Intent.OpenSettings) })
-            }
-            when {
-                isLoading && vehicles.isEmpty() -> Box(Modifier.fillMaxWidth().padding(vertical = spacing.xxl), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = GarageDesignTheme.colors.primary)
-                }
-                vehicles.isEmpty() -> WelcomeContent()
-                else -> {
+            item(key = "title") {
+                Column {
+                    GarageTabTitle(stringResource(CoreR.string.garage_title)) { SettingsButton(onEvent) }
                     Text(
-                        stringResource(ResR.string.garage_subtitle),
+                        stringResource(R.string.garage_subtitle),
                         style = GarageDesignTheme.typography.body.copy(color = GarageDesignTheme.colors.dim),
-                        modifier = Modifier.padding(bottom = spacing.nr),
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        val today = remember { LocalDate.now() }
-                        vehicles.forEach { vehicle ->
-                            val vehicleRecords = records[vehicle.id].orEmpty()
-                            val urgent = remember(vehicleRecords, intervals) {
-                                reminderStatuses(intervals, vehicleRecords, today)
-                                    .firstOrNull { it.state == ReminderState.DueSoon || it.state == ReminderState.Overdue }
-                            }
-                            VehicleCard(
-                                vehicle = vehicle.withServiceMileage(vehicleRecords),
-                                recordCount = vehicleRecords.size,
-                                totalSpent = vehicleRecords.sumOf { it.cost },
-                                urgentReminder = urgent,
-                                selected = vehicle.id == selectedVehicleId,
-                                onClick = { onEvent(GarageContract.Intent.OpenVehicle(vehicle.id)) },
-                            )
-                        }
-                    }
                 }
+            }
+            itemsIndexed(vehicles, key = { _, vehicle -> vehicle.id }) { index, vehicle ->
+                val vehicleRecords = records[vehicle.id]
+                val due = remember(vehicleRecords, intervals, today) {
+                    reminderStatuses(intervals, vehicleRecords.orEmpty(), today)
+                        .firstOrNull { it.state == ReminderState.DueSoon || it.state == ReminderState.Overdue }
+                }
+                VehicleCard(
+                    vehicle = vehicle,
+                    records = vehicleRecords,
+                    dueService = due,
+                    onClick = { onEvent(GarageContract.Intent.OpenVehicle(vehicle.id)) },
+                    modifier = Modifier.enterStagger(index, play),
+                )
             }
         }
-        GarageButton(
-            text = stringResource(if (vehicles.isEmpty()) ResR.string.garage_add_first else ResR.string.garage_add_button),
-            onClick = { onEvent(GarageContract.Intent.AddVehicle) },
-            leadingIcon = Icons.Rounded.Add,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = spacing.nr, vertical = spacing.sm),
-        )
     }
 }
 
-/** A car on the Garage screen: picture, make · year, model, records and all-time spend, due badge. */
+@Composable
+private fun SettingsButton(onEvent: (GarageContract.Intent) -> Unit) {
+    GarageIconButton(GarageIcons.Settings, stringResource(CoreR.string.common_settings), onClick = { onEvent(GarageContract.Intent.OpenSettings) })
+}
+
+/**
+ * A car on the Garage screen: its picture, name, all-time spend and the service that is due.
+ *
+ * @param records null while they load: the total is left out instead of starting at zero.
+ */
 @Composable
 private fun VehicleCard(
     vehicle: Vehicle,
-    recordCount: Int,
-    totalSpent: Double,
-    urgentReminder: ReminderStatus?,
-    selected: Boolean,
+    records: List<MaintenanceRecord>?,
+    dueService: ReminderStatus?,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val typography = GarageDesignTheme.typography
-    GarageCard(Modifier.fillMaxWidth(), selected = selected, onClick = onClick) {
-        CarVisual(vehicle, Modifier.fillMaxWidth().height(110.dp))
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("${vehicle.manufacturer} ${vehicle.year}", style = typography.caption)
-                Text(listOf(vehicle.model, vehicle.trim).filter { it.isNotBlank() }.joinToString(" "), style = typography.h3)
-                Text(
-                    "${pluralStringResource(CoreR.plurals.records_count, recordCount, recordCount)} · ${formatMoney(totalSpent, LocalCurrency.current)}",
-                    style = typography.caption,
+    val radius = GarageDesignTheme.radius.lg
+    val secondary = typography.body.copy(color = GarageDesignTheme.colors.dim)
+    GarageCard(modifier.fillMaxWidth(), onClick = onClick, contentPadding = PaddingValues(), radius = radius) {
+        CarVisual(
+            vehicle,
+            Modifier.garageSharedElement(carPhotoKey(vehicle.id)).fillMaxWidth().height(200.dp),
+            shape = RoundedCornerShape(topStart = radius, topEnd = radius),
+        )
+        Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(vehicle.displayName, style = typography.number)
+                    Text(vehicle.makeAndYear, style = secondary)
+                }
+                if (records != null) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            formatMoney(records.sumOf { it.cost }, LocalCurrency.current),
+                            style = typography.label.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                        Text(pluralStringResource(CoreR.plurals.records_count, records.size, records.size), style = secondary)
+                    }
+                }
+                GarageChevron()
+            }
+            if (dueService != null) {
+                GarageBadge(
+                    text = "${dueService.interval.name} ${reminderDueText(dueService)}",
+                    color = reminderColor(dueService.state),
+                    icon = GarageIcons.Clock,
                 )
             }
-            GarageChevron()
-        }
-        if (urgentReminder != null) {
-            Spacer(Modifier.height(10.dp))
-            GarageBadge(
-                text = "${urgentReminder.interval.name} ${reminderDueText(urgentReminder)}",
-                color = reminderColor(urgentReminder.state),
-                icon = Icons.Rounded.Schedule,
-            )
         }
     }
 }
 
-/** No cars yet: what the app tracks, with one action (the button pinned at the bottom). */
+private val previewCars = listOf(
+    Vehicle("bmw", "BMW", "330e", 2020, "M Sport", 48600, "21-88330", color = "White"),
+    Vehicle("ford", "Ford", "Fusion", 2017, "Titanium", 142350, "", color = "Blue"),
+)
+
+private val previewRecords = mapOf(
+    "bmw" to listOf(
+        MaintenanceRecord("1", "bmw", "2026-05-06", 48000, "Bavaria Motors", 35.0, items = listOf(MaintenanceItem("Oil change"))),
+        MaintenanceRecord("2", "bmw", "2026-09-22", 0, "Tune Lab", 2152.0, items = listOf(MaintenanceItem("Tune")), type = RecordType.Upgrade),
+    ),
+    "ford" to emptyList(),
+)
+
 @Composable
-private fun WelcomeContent() {
-    val colors = GarageDesignTheme.colors
-    Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(ResR.string.welcome_title), style = GarageDesignTheme.typography.display)
-        Text(stringResource(ResR.string.welcome_subtitle), style = GarageDesignTheme.typography.body.copy(color = colors.dim))
-        Spacer(Modifier.height(6.dp))
-        GarageSectionHeader(stringResource(ResR.string.welcome_tracks))
-        GarageListGroup {
-            GarageListItem(
-                leading = { RecordTypeIcon(RecordType.Maintenance) },
-                headline = { Text(stringResource(CoreR.string.common_maintenance)) },
-                supporting = { Text(stringResource(ResR.string.welcome_track_maintenance)) },
-            )
-            GarageListItem(
-                leading = { RecordTypeIcon(RecordType.Upgrade) },
-                headline = { Text(stringResource(CoreR.string.type_plural_upgrade)) },
-                supporting = { Text(stringResource(ResR.string.welcome_track_upgrades)) },
-            )
-            GarageListItem(
-                leading = { RecordTypeIcon(RecordType.Detailing) },
-                headline = { Text(stringResource(CoreR.string.common_detailing)) },
-                supporting = { Text(stringResource(ResR.string.welcome_track_detailing)) },
-            )
-        }
-    }
+private fun GaragePreviewContent(
+    vehicles: List<Vehicle> = previewCars,
+    records: Map<String, List<MaintenanceRecord>> = previewRecords,
+    isLoading: Boolean = false,
+) {
+    GarageScreenContent(vehicles, records, DefaultServiceIntervals, isLoading, onEvent = {}, today = LocalDate.of(2026, 10, 16))
 }
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun GarageScreenPreview() {
-    val bmw = Vehicle("bmw", "BMW", "330e", 2020, "M Sport", 48600, "21-88330", color = "Mineral grey")
-    GarageScreenContent(
-        vehicles = listOf(bmw, Vehicle("ford", "Ford", "Fusion", 2017, "Titanium", 142350, "", color = "Blue")),
-        records = mapOf(
-            "bmw" to listOf(
-                MaintenanceRecord("1", "bmw", "2026-05-06", 48000, "Bavaria Motors", 35.0, items = listOf(MaintenanceItem("Oil change"))),
-                MaintenanceRecord("2", "bmw", "2026-09-22", 0, "Tune Lab", 1480.0, items = listOf(MaintenanceItem("Tune")), type = RecordType.Upgrade),
-            ),
-        ),
-        intervals = DefaultServiceIntervals,
-        selectedVehicleId = "bmw",
-        isLoading = false,
-        onEvent = {},
-    )
-}
+private fun GarageScreenPreview() = GaragePreviewContent()
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun GarageWelcomePreview() {
-    GarageScreenContent(emptyList(), emptyMap(), DefaultServiceIntervals, null, isLoading = false, onEvent = {})
-}
+private fun GarageScreenEmptyPreview() = GaragePreviewContent(vehicles = emptyList())
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun GarageScreenLoadingPreview() = GaragePreviewContent(vehicles = emptyList(), isLoading = true)
+
+@Preview
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun GarageScreenRecordsLoadingPreview() = GaragePreviewContent(records = emptyMap())
+
+@Preview(fontScale = 1.3f)
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun GarageScreenLongTextPreview() = GaragePreviewContent(
+    vehicles = listOf(Vehicle("bmw", "Mercedes-Benz", "E 300 de Estate", 2023, "AMG Line Premium Plus", 48600, "", color = "")),
+    records = previewRecords.mapValues { (_, list) -> list.map { it.copy(totalCost = 123456.75) } },
+)

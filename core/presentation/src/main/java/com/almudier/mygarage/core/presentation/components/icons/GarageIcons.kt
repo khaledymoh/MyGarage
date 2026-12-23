@@ -28,6 +28,12 @@ object GarageIcons {
     val ArrowBack = lineIcon("ArrowBack", "M20 12H4M10 6l-6 6 6 6", stroke = BOLD, autoMirror = true)
     val Calendar = lineIcon("Calendar", "M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2zM4 10h16M8 3v4M16 3v4")
     val Camera = lineIcon("Camera", "M4 8h4l2-3h4l2 3h4v11H4z" + circle(12f, 13f, 3.5f))
+    val Car = lineIcon(
+        "Car",
+        "M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9" +
+            "l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M9 17h6" + circle(7f, 17f, 2f) + circle(17f, 17f, 2f),
+        stroke = THIN,
+    )
     val Check = lineIcon("Check", "M5 12.5l4.5 4.5L19 7.5", stroke = 2.4f)
     val ChevronDown = lineIcon("ChevronDown", "M6 9l6 6 6-6")
     val ChevronLeft = lineIcon("ChevronLeft", "M15 6l-6 6 6 6", stroke = BOLD, autoMirror = true)
@@ -66,6 +72,8 @@ object GarageIcons {
     val SettingsSelected = lineIcon("SettingsSelected", SETTINGS, stroke = TAB_SELECTED)
 }
 
+/** For an icon that is drawn large. */
+private const val THIN = 1.4f
 private const val REGULAR = 1.9f
 private const val BOLD = 2.1f
 private const val TAB = 1.8f
@@ -111,7 +119,7 @@ private fun GarageIconsPreview() {
     ) {
         with(GarageIcons) {
             listOf(
-                Add, ArrowBack, Calendar, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Close, Delete,
+                Add, ArrowBack, Calendar, Camera, Car, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Close, Delete,
                 Detailing, Download, Edit, Error, Filters, Info, Maintenance, Money, Moon, Remove, Ruler, Search, SignOut,
                 Swap, Upgrade, Upload, Dash, DashSelected, Log, LogSelected, Insights, InsightsSelected, Settings, SettingsSelected,
             )

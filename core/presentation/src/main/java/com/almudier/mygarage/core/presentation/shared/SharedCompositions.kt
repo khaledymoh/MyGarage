@@ -7,7 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +19,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -104,36 +101,6 @@ private fun RecordTypeTile(type: RecordType, selected: Boolean, onClick: () -> U
     }
 }
 
-/** The car picture: the user's photo, or a silhouette on a neutral fill. */
-@Composable
-fun CarVisual(
-    vehicle: Vehicle,
-    modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(GarageDesignTheme.radius.sm),
-) {
-    val photo = vehicle.photoUri
-    BoxWithConstraints(
-        modifier = modifier.clip(shape).background(GarageDesignTheme.controlFill),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (photo != null) {
-            AsyncImage(
-                model = rememberPhotoModel(photo),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Icon(
-                Icons.Rounded.DirectionsCar,
-                contentDescription = null,
-                tint = GarageDesignTheme.colors.dim,
-                modifier = Modifier.size(minOf(maxWidth * 0.55f, maxHeight * 0.6f)),
-            )
-        }
-    }
-}
-
 /**
  * Attach a receipt or photo, as a row of a [GarageFieldGroup]: a button when empty, a thumbnail
  * with a remove button when attached. [photo] is a content URI or a `data:` URI, like [Vehicle.photoUri].
@@ -196,7 +163,6 @@ fun ReceiptPreview(photo: String, modifier: Modifier = Modifier, contentScale: C
 private fun SharedCompositionsPreview() {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         RecordTypeTabs(RecordType.Upgrade, onSelect = {})
-        CarVisual(Vehicle("v", "BMW", "330e", 2020, "M Sport", 48600, "", color = "Grey"), Modifier.fillMaxWidth().height(120.dp))
         GarageFieldGroup {
             GarageFieldRow(isFirst = true) { AttachmentField(photo = null, onPick = {}, onRemove = {}) }
             GarageFieldRow(isLast = true) { AttachmentField(photo = "content://receipt", onPick = {}, onRemove = {}) }

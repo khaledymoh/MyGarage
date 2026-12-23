@@ -52,6 +52,7 @@ import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.components.display.LateSpinner
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.components.layout.GarageCard
 import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
@@ -80,7 +81,6 @@ import com.almudier.mygarage.core.presentation.text.formatNumber
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.maintenance.R
 import com.almudier.mygarage.maintenance.api.MaintenanceDetailRoute
-import com.almudier.mygarage.maintenance.presentation.components.LateSpinner
 import com.almudier.mygarage.maintenance.presentation.detail.MaintenanceDetailContract.Intent
 
 private val SectionHeight = 44.dp

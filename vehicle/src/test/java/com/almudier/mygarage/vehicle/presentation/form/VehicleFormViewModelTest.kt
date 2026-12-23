@@ -1,0 +1,109 @@
+package com.almudier.mygarage.vehicle.presentation.form
+
+import com.almudier.mygarage.core.domain.network.NetworkError
+import com.almudier.mygarage.core.domain.network.NetworkException
+import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
+import com.almudier.mygarage.core.domain.vehicle.Vehicle
+import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarEvent
+import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
+import com.almudier.mygarage.vehicle.presentation.common.FakeMaintenanceRepository
+import com.almudier.mygarage.vehicle.presentation.common.FakeNavigator
+import com.almudier.mygarage.vehicle.presentation.common.FakeVehicleRepository
+import com.almudier.mygarage.vehicle.presentation.form.VehicleFormContract.Intent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class VehicleFormViewModelTest {
+    private val car = Vehicle("car", "BMW", "330e", 2020, "M Sport", 48000, "21-88330", color = "White")
+    private val vehicles = FakeVehicleRepository(car)
+    private val maintenance = FakeMaintenanceRepository(flowOf(listOf(MaintenanceRecord("r", "car", "2026-10-12", 48600, "", 50.0, items = emptyList()))))
+    private val navigator = FakeNavigator()
+    private val snackbar = SnackbarManager()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun form(id: String? = null) =
+        VehicleFormViewModel(navigator, vehicles, maintenance, snackbar).apply { onEvent(Intent.Load(id)) }
+
+    private fun VehicleFormViewModel.fill() {
+        onEvent(Intent.Update("manufacturer", " Ford "))
+        onEvent(Intent.Update("model", "Fusion"))
+        onEvent(Intent.Update("year", "2017"))
+        onEvent(Intent.Update("mileage", "142,350"))
+    }
+
+    @Test
+    fun `saving with something missing marks it and saves nothing`() = runTest {
+        val form = form()
+        var refused = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { form.uiEffect.collect { refused++ } }
+        assertFalse(form.uiState.value.showInvalid)
+
+        form.onEvent(Intent.Update("model", "Fusion"))
+        form.onEvent(Intent.Save)
+
+        assertTrue(form.uiState.value.showInvalid)
+        assertEquals(listOf(VehicleField.Manufacturer, VehicleField.Year, VehicleField.Mileage), form.uiState.value.invalid)
+        assertEquals(1, refused)
+        assertTrue(vehicles.saved.isEmpty())
+        assertEquals(0, navigator.backCount)
+    }
+
+    @Test
+    fun `a new car is saved as typed and the form closes`() = runTest {
+        val form = form()
+        form.fill()
+        form.onEvent(Intent.Save)
+        assertEquals(Vehicle("", "Ford", "Fusion", 2017, "", 142350, "", color = ""), vehicles.saved.single())
+        assertEquals(1, navigator.backCount)
+        assertFalse(form.uiState.value.isSaving)
+    }
+
+    @Test
+    fun `an edited car starts from the mileage of its latest service and can't go below it`() = runTest {
+        val form = form("car")
+        assertEquals("48600", form.uiState.value.mileage)
+
+        form.onEvent(Intent.Update("mileage", "48000"))
+        assertTrue(form.uiState.value.isMileageBelowLatestService)
+        form.onEvent(Intent.Save)
+        assertTrue(vehicles.saved.isEmpty())
+
+        form.onEvent(Intent.Update("mileage", "48600"))
+        form.onEvent(Intent.Save)
+        assertEquals(car.copy(mileage = 48600), vehicles.saved.single())
+    }
+
+    @Test
+    fun `when saving fails the form stays open with everything typed`() = runTest {
+        vehicles.saveResult = Result.failure(NetworkException(NetworkError.NoConnection))
+        val errors = mutableListOf<SnackbarEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { snackbar.events.collect { errors += it } }
+        val form = form()
+        form.fill()
+        val typed = form.uiState.value
+
+        form.onEvent(Intent.Save)
+
+        assertEquals(typed, form.uiState.value)
+        assertEquals(1, errors.size)
+        assertEquals(0, navigator.backCount)
+    }
+}

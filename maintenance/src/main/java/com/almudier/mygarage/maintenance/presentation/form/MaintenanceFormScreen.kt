@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -39,16 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.toRect
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -56,7 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.almudier.mygarage.core.domain.vehicle.RecordType
@@ -70,19 +58,23 @@ import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButt
 import com.almudier.mygarage.core.presentation.components.buttons.GarageTextButton
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeaderStyle
+import com.almudier.mygarage.core.presentation.components.display.LateSpinner
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
+import com.almudier.mygarage.core.presentation.components.input.FieldMarks
 import com.almudier.mygarage.core.presentation.components.input.GarageDateSheet
 import com.almudier.mygarage.core.presentation.components.input.GarageFieldGroup
 import com.almudier.mygarage.core.presentation.components.input.GarageFieldRow
 import com.almudier.mygarage.core.presentation.components.input.GarageSearchPickerField
 import com.almudier.mygarage.core.presentation.components.input.GarageTextField
 import com.almudier.mygarage.core.presentation.components.input.GroupedDigits
+import com.almudier.mygarage.core.presentation.components.input.marks
+import com.almudier.mygarage.core.presentation.components.input.placeOf
+import com.almudier.mygarage.core.presentation.components.input.rememberFieldMarks
 import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBar
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBarTitle
 import com.almudier.mygarage.core.presentation.motion.GarageMotion
 import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
-import com.almudier.mygarage.core.presentation.motion.shakeOnAttempt
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.AddRecordKey
@@ -96,7 +88,6 @@ import com.almudier.mygarage.core.presentation.text.formatDate
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.maintenance.R
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
-import com.almudier.mygarage.maintenance.presentation.components.LateSpinner
 import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormContract.Intent
 import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormContract.ItemForm
 import java.time.LocalDate
@@ -172,11 +163,7 @@ fun MaintenanceFormContent(
     val pickReceipt = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onEvent(Intent.SetReceipt(uri.toString()))
     }
-    val fields = remember { FormFields() }
-    fields.missing = missing
-    fields.showMissing = showMissing
-    fields.refusedSaves = refusedSaves
-    RevealFirstMissing(fields)
+    val fields = rememberFieldMarks(missing, showMissing, refusedSaves, canType = { it != FormField.Date && it !is FormField.Service })
 
     if (showDatePicker) {
         GarageDateSheet(
@@ -258,56 +245,6 @@ fun MaintenanceFormContent(
     }
 }
 
-/** What the fields need to mark themselves, and how to reach each of them. */
-private class FormFields {
-    var missing by mutableStateOf(emptyList<FormField>())
-    var showMissing by mutableStateOf(false)
-    var refusedSaves by mutableIntStateOf(0)
-    private val places = HashMap<FormField, FieldPlace>()
-
-    fun isMarked(field: FormField): Boolean = showMissing && field in missing
-
-    fun place(field: FormField): FieldPlace = places.getOrPut(field, ::FieldPlace)
-}
-
-private class FieldPlace {
-    val view = BringIntoViewRequester()
-    val focus = FocusRequester()
-    var size = Size.Zero
-}
-
-/** For the row of [field], so it can be scrolled into view. */
-private fun Modifier.placeOf(fields: FormFields, field: FormField): Modifier {
-    val place = fields.place(field)
-    return bringIntoViewRequester(place.view).onSizeChanged { place.size = it.toSize() }
-}
-
-/** For [field] itself: focus, and the shake when saving is refused because of it. */
-@Composable
-private fun Modifier.marks(fields: FormFields, field: FormField): Modifier =
-    focusRequester(fields.place(field).focus).shakeOnAttempt(fields.refusedSaves, invalid = field in fields.missing)
-
-@Composable
-private fun RevealFirstMissing(fields: FormFields) {
-    val haptics = LocalHapticFeedback.current
-    val focusManager = LocalFocusManager.current
-    // The message opens under the field while the page scrolls, so leave room for it.
-    val room = with(LocalDensity.current) { 56.dp.toPx() }
-    LaunchedEffect(fields.refusedSaves) {
-        val first = fields.missing.firstOrNull()
-        if (fields.refusedSaves == 0 || first == null) return@LaunchedEffect
-        haptics.performHapticFeedback(HapticFeedbackType.Reject)
-        val place = fields.place(first)
-        when (first) {
-            // These open a sheet, there is nothing to type into.
-            FormField.Date, is FormField.Service -> focusManager.clearFocus()
-            FormField.Mileage, is FormField.Cost, is FormField.Labor -> place.focus.requestFocus()
-        }
-        val row = place.size.toRect()
-        place.view.bringIntoView(Rect(row.left, row.top - room / 2, row.right, row.bottom + room))
-    }
-}
-
 /** The page's main action, with the running total. It stays above the keyboard. */
 @Composable
 private fun SaveBar(totalCost: Double, isSaving: Boolean, onSave: () -> Unit) {
@@ -337,7 +274,7 @@ private fun VisitFields(
     workshop: String,
     notes: String,
     receipt: String?,
-    fields: FormFields,
+    fields: FieldMarks<FormField>,
     onPickDate: () -> Unit,
     onPickReceipt: () -> Unit,
     onEvent: (Intent) -> Unit,
@@ -437,7 +374,7 @@ private fun ItemEditor(
     type: RecordType,
     services: List<String>,
     isOnlyItem: Boolean,
-    fields: FormFields,
+    fields: FieldMarks<FormField>,
     onEvent: (Intent) -> Unit,
     modifier: Modifier = Modifier,
 ) {

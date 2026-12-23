@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +22,13 @@ import androidx.compose.ui.unit.sp
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
+import com.almudier.mygarage.core.presentation.motion.garageSharedElement
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.CarVisual
+import com.almudier.mygarage.core.presentation.shared.carPhotoKey
+import com.almudier.mygarage.core.presentation.shared.displayName
+import com.almudier.mygarage.core.presentation.shared.makeAndYear
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.vehicle.R
 
@@ -54,16 +57,17 @@ fun CarHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
         ) {
-            CarVisual(vehicle, Modifier.size(48.dp), shape = CircleShape)
+            // A corner in dp, not a percentage: it stays the same while the photo grows into a larger one.
+            CarVisual(vehicle, Modifier.garageSharedElement(carPhotoKey(vehicle.id)).size(48.dp), shape = RoundedCornerShape(24.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    listOf(vehicle.model, vehicle.trim).filter { it.isNotBlank() }.joinToString(" "),
+                    vehicle.displayName,
                     style = typography.h3.copy(fontSize = 20.sp, lineHeight = 25.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "${vehicle.manufacturer} ${vehicle.year}",
+                    vehicle.makeAndYear,
                     style = typography.caption,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

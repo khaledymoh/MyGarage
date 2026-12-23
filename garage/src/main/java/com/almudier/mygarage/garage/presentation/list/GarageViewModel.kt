@@ -34,6 +34,7 @@ class GarageViewModel @Inject constructor(
 ) : BaseMviViewModel<GarageContract.Intent, GarageContract.State, GarageContract.Effect>(GarageContract.State()) {
 
     init {
+        vehicleRepository.knownVehicles()?.takeIf { it.isNotEmpty() }?.let { cars -> setState { copy(vehicles = cars) } }
         vehicleRepository.observeVehicles()
             .onEach { vehicles -> setState { copy(vehicles = vehicles, isLoading = false) } }
             .flatMapLatest { vehicles ->
@@ -53,7 +54,6 @@ class GarageViewModel @Inject constructor(
             .launchIn(viewModelScope)
 
         appSettings.serviceIntervals.onEach { setState { copy(intervals = it) } }.launchIn(viewModelScope)
-        appSettings.selectedVehicleId.onEach { setState { copy(selectedVehicleId = it) } }.launchIn(viewModelScope)
     }
 
     override fun onEvent(intent: GarageContract.Intent) {

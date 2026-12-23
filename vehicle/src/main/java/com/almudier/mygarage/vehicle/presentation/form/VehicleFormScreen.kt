@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -58,8 +59,9 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.CarVisual
 import com.almudier.mygarage.core.presentation.text.formatNumber
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
-import com.almudier.mygarage.vehicle.api.VehicleFormRoute
 import com.almudier.mygarage.vehicle.R as ResR
+import com.almudier.mygarage.vehicle.api.VehicleFormRoute
+import kotlinx.coroutines.launch
 
 @Composable
 fun VehicleFormScreen(route: VehicleFormRoute, viewModel: VehicleFormViewModel = hiltViewModel()) {
@@ -105,12 +107,12 @@ fun VehicleFormContent(
                     Modifier.fillMaxWidth(),
                     style = GarageCardStyle.Dashed,
                     onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    contentPadding = PaddingValues(vertical = 22.dp),
+                    contentPadding = PaddingValues(horizontal = spacing.nr, vertical = 22.dp),
                 ) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(Icons.Rounded.AddAPhoto, contentDescription = null, tint = colors.dim, modifier = Modifier.size(26.dp))
                         Text(stringResource(ResR.string.vehicle_form_photo_label), style = GarageDesignTheme.typography.body.copy(color = colors.dim))
-                        Text(stringResource(ResR.string.vehicle_form_photo_hint), style = GarageDesignTheme.typography.caption.copy(color = colors.mute))
+                        Text(stringResource(ResR.string.vehicle_form_photo_hint), style = GarageDesignTheme.typography.caption, textAlign = TextAlign.Center)
                     }
                 }
             } else {
@@ -119,7 +121,7 @@ fun VehicleFormContent(
                         Vehicle("", state.manufacturer, state.model, 0, "", 0, "", color = state.color, photoUri = photo),
                         Modifier.fillMaxWidth().height(180.dp),
                     )
-                    Row(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                    Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GarageIconButton(Icons.Rounded.AddAPhoto, stringResource(ResR.string.vehicle_form_photo_label), onClick = {
                             pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         })
@@ -171,7 +173,7 @@ fun VehicleFormContent(
                     text = stringResource(ResR.string.vehicle_form_use_mileage, formatNumber(state.minMileage)),
                     selected = true,
                     onClick = { update("mileage", state.minMileage.toString()) },
-                    style = GarageChipStyle.Tinted(colors.primary),
+                    style = GarageChipStyle.Filter,
                     icon = Icons.Rounded.AutoFixHigh,
                 )
             }
@@ -180,7 +182,6 @@ fun VehicleFormContent(
                     state.plate, { update("plate", it) },
                     label = stringResource(ResR.string.vehicle_form_plate_label),
                     placeholder = stringResource(ResR.string.vehicle_form_plate_placeholder),
-                    textStyle = GarageDesignTheme.typography.number.copy(fontSize = GarageDesignTheme.typography.h3.fontSize),
                     modifier = Modifier.weight(1f),
                 )
                 GarageTextField(
@@ -194,7 +195,6 @@ fun VehicleFormContent(
                 state.vin, { update("vin", it) },
                 label = stringResource(ResR.string.vehicle_form_vin_label),
                 placeholder = stringResource(ResR.string.vehicle_form_vin_hint),
-                textStyle = GarageDesignTheme.typography.number.copy(fontSize = GarageDesignTheme.typography.h3.fontSize),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
             )
         }

@@ -1,32 +1,39 @@
 package com.almudier.mygarage.core.presentation.components.overlay
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.almudier.mygarage.core.presentation.components.buttons.GarageTextButton
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
+import com.almudier.mygarage.core.presentation.theme.OnSurface
 
 /**
  * Bottom sheet for filters and short choices. Show it conditionally (`if (open) GarageBottomSheet(...)`).
@@ -54,44 +61,66 @@ fun GarageBottomSheet(
         sheetState = sheetState,
         sheetGesturesEnabled = dismissible,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible),
-        shape = RoundedCornerShape(topStart = GarageDesignTheme.radius.lg, topEnd = GarageDesignTheme.radius.lg),
+        shape = RoundedCornerShape(topStart = GarageDesignTheme.radius.xl, topEnd = GarageDesignTheme.radius.xl),
         containerColor = colors.surface,
         contentColor = colors.text,
-        scrimColor = Color.Black.copy(alpha = 0.6f),
+        scrimColor = colors.scrim,
         dragHandle = if (dismissible) {
             {
                 Box(
                     Modifier
-                        .padding(top = 10.dp, bottom = 12.dp)
+                        .padding(top = 10.dp, bottom = 6.dp)
                         .size(width = 36.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(GarageDesignTheme.radius.xxs))
-                        .background(colors.line),
+                        .clip(CircleShape)
+                        .background(colors.outline),
                 )
             }
         } else {
             null
         },
     ) {
-        Column(
-            modifier
-                .fillMaxWidth()
-                // No drag handle on a non-dismissible sheet: give the content that space instead.
-                .padding(start = 14.dp, end = 14.dp, top = if (dismissible) 0.dp else 22.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 18.dp),
-        ) {
-            if (title != null || titleAction != null) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        CompositionLocalProvider(LocalTextStyle provides GarageDesignTheme.typography.h2.copy(fontSize = 16.sp)) {
-                            title?.invoke()
-                        }
-                    }
-                    titleAction?.invoke()
-                }
+        OnSurface {
+            Column(
+                modifier
+                    .fillMaxWidth()
+                    // No drag handle on a non-dismissible sheet: give the content that space instead.
+                    .padding(
+                        start = GarageDesignTheme.spacing.nr,
+                        end = GarageDesignTheme.spacing.nr,
+                        top = if (dismissible) 0.dp else 20.dp,
+                    )
+                    .navigationBarsPadding()
+                    .padding(bottom = GarageDesignTheme.spacing.md),
+            ) {
+                if (title != null || titleAction != null) SheetTitleRow(title, titleAction)
+                content()
             }
-            content()
-            Spacer(Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun SheetTitleRow(title: (@Composable () -> Unit)?, action: (@Composable () -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(bottom = GarageDesignTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f).semantics { heading() }) {
+            CompositionLocalProvider(LocalTextStyle provides GarageDesignTheme.typography.h2) { title?.invoke() }
+        }
+        action?.invoke()
+    }
+}
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun GarageBottomSheetTitlePreview() {
+    OnSurface {
+        Column(Modifier.background(GarageDesignTheme.colors.surface).padding(16.dp)) {
+            SheetTitleRow(title = { Text("Filters") }, action = { GarageTextButton("Reset", onClick = {}) })
+            SheetTitleRow(title = { Text("Appearance") }, action = null)
         }
     }
 }

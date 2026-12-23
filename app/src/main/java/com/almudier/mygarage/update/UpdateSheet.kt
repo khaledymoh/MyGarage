@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,16 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.almudier.mygarage.R
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButtonStyle
+import com.almudier.mygarage.core.presentation.components.display.GarageLogo
 import com.almudier.mygarage.core.presentation.components.overlay.GarageBottomSheet
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
-import com.almudier.mygarage.core.presentation.R as PresentationR
 
 /**
  * Offers a newer release. A required update can't be dismissed (no swipe, back or tap outside);
@@ -40,11 +38,7 @@ fun UpdateSheet(update: AppUpdate, onLater: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Image(
-                painterResource(PresentationR.drawable.garage_logo),
-                contentDescription = null,
-                modifier = Modifier.size(width = 96.dp, height = 80.dp),
-            )
+            GarageLogo(Modifier.size(width = 96.dp, height = 80.dp))
             Text(
                 stringResource(if (update.required) R.string.update_required_title else R.string.update_available_title),
                 style = GarageDesignTheme.typography.h2,

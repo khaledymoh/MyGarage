@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -14,14 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Cancel
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +30,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -45,12 +37,17 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import com.almudier.mygarage.core.presentation.R
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
 import com.almudier.mygarage.core.presentation.components.display.GarageEmptyState
-import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
-import com.almudier.mygarage.core.presentation.components.layout.GarageCard
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.components.overlay.GarageBottomSheet
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
 /**
@@ -80,7 +77,7 @@ fun GarageSearchPickerField(
             focusManager.clearFocus()
             showSheet = true
         },
-        trailing = { Icon(Icons.Rounded.ExpandMore, contentDescription = null, Modifier.size(20.dp)) },
+        trailing = { Icon(GarageIcons.ChevronDown, contentDescription = null, Modifier.size(22.dp)) },
         modifier = modifier,
     )
 
@@ -120,64 +117,59 @@ private fun PickerSheet(
     val focus = remember { FocusRequester() }
     val maxListHeight = (LocalConfiguration.current.screenHeightDp * 0.6f).dp
 
-    GarageBottomSheet(onDismissRequest = onDismiss, title = { Text(title) }) {
+    GarageBottomSheet(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        titleAction = { GarageIconButton(GarageIcons.Close, stringResource(R.string.common_close), onClick = onDismiss) },
+    ) {
         GarageTextField(
             value = query,
             onValueChange = { query = it },
             style = GarageTextFieldStyle.Search,
             placeholder = searchHint,
-            leading = { Icon(Icons.Rounded.Search, contentDescription = null, Modifier.size(18.dp)) },
+            leading = { Icon(GarageIcons.Search, contentDescription = null, Modifier.size(22.dp)) },
             trailing = if (query.isNotEmpty()) {
                 {
-                    Icon(
-                        Icons.Rounded.Cancel, contentDescription = stringResource(R.string.common_close),
-                        modifier = Modifier.size(18.dp).clip(RoundedCornerShape(50)).clickable { query = "" },
+                    GarageIconButton(
+                        GarageIcons.Close, stringResource(R.string.picker_clear_search),
+                        onClick = { query = "" }, style = GarageIconButtonStyle.Ghost,
                     )
                 }
             } else null,
             modifier = Modifier.focusRequester(focus),
         )
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            GarageSectionHeader(
-                stringResource(if (trimmed.isEmpty()) R.string.picker_all else R.string.picker_matches),
-                modifier = Modifier.weight(1f),
-                trailing = { Text(pluralStringResource(R.plurals.picker_count, filtered.size, filtered.size)) },
-            )
-        }
-
         if (canAddCustom) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp)
+                    .padding(top = GarageDesignTheme.spacing.sm)
+                    .heightIn(min = 60.dp)
                     .clip(RoundedCornerShape(GarageDesignTheme.radius.sm))
                     .background(colors.primaryMuted)
                     .clickable(role = Role.Button) { onPick(trimmed) }
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                Icon(GarageIcons.Add, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.common_add_custom, trimmed), style = GarageDesignTheme.typography.label.copy(color = colors.primary))
+                    Text(stringResource(R.string.common_add_custom, trimmed), style = GarageDesignTheme.typography.label.copy(color = colors.primary, fontWeight = FontWeight.SemiBold))
                     Text(stringResource(R.string.picker_add_hint), style = GarageDesignTheme.typography.caption)
                 }
             }
         }
 
         if (filtered.isEmpty() && !canAddCustom) {
-            GarageEmptyState(Icons.Rounded.SearchOff, stringResource(R.string.picker_empty))
+            GarageEmptyState(GarageIcons.Search, stringResource(R.string.picker_empty))
         } else if (filtered.isNotEmpty()) {
-            GarageCard(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxListHeight)) {
-                    itemsIndexed(filtered, key = { _, option -> option }) { index, option ->
-                        if (index > 0) Box(Modifier.fillMaxWidth().height(GarageDesignTheme.stroke.thin).background(colors.line))
-                        PickerRow(
-                            text = highlighted(option, trimmed),
-                            selected = option.equals(value, ignoreCase = true),
-                            onClick = { onPick(option) },
-                        )
-                    }
+            LazyColumn(Modifier.fillMaxWidth().padding(top = GarageDesignTheme.spacing.xs).heightIn(max = maxListHeight)) {
+                itemsIndexed(filtered, key = { _, option -> option }) { index, option ->
+                    if (index > 0) Box(Modifier.fillMaxWidth().height(GarageDesignTheme.stroke.thin).background(colors.line))
+                    PickerRow(
+                        text = highlighted(option, trimmed),
+                        selected = option.equals(value, ignoreCase = true),
+                        onClick = { onPick(option) },
+                    )
                 }
             }
         }
@@ -191,18 +183,21 @@ private fun PickerRow(text: AnnotatedString, selected: Boolean, onClick: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 50.dp)
-            .background(if (selected) colors.primaryMuted else androidx.compose.ui.graphics.Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .heightIn(min = 56.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
     ) {
         Text(
             text,
-            style = GarageDesignTheme.typography.bodyLarge.copy(color = if (selected) colors.primary else colors.text),
+            style = GarageDesignTheme.typography.label.copy(
+                color = if (selected) colors.primary else colors.text,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
             modifier = Modifier.weight(1f),
         )
-        if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+        if (selected) Icon(GarageIcons.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -214,7 +209,18 @@ private fun highlighted(text: String, query: String): AnnotatedString {
     val primary = GarageDesignTheme.colors.primary
     return buildAnnotatedString {
         append(text.substring(0, start))
-        withStyle(SpanStyle(color = primary, fontWeight = FontWeight.Bold)) { append(text.substring(start, start + query.length)) }
+        withStyle(SpanStyle(color = primary, fontWeight = FontWeight.SemiBold)) { append(text.substring(start, start + query.length)) }
         append(text.substring(start + query.length))
+    }
+}
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun GarageSearchPickerFieldPreview() {
+    Column(Modifier.padding(16.dp)) {
+        GarageSearchPickerField("", onValueChange = {}, label = "Service", options = emptyList())
+        PickerRow(highlighted("Engine oil replacement", "oil"), selected = false, onClick = {})
+        PickerRow(highlighted("Oil filter replacement", ""), selected = true, onClick = {})
     }
 }

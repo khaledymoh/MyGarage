@@ -5,7 +5,6 @@
     <string name="garage_add_button">Add vehicle</string>
     <string name="garage_add_first">Add your first car</string>
 
-    <string name="welcome_eyebrow">Your vehicle records, organized</string>
     <string name="welcome_title">Take better care of every car you own.</string>
     <string name="welcome_subtitle">Keep services, upgrades, washes, costs and receipts together in one private log.</string>
     <string name="welcome_tracks">What you\'ll track</string>

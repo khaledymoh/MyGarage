@@ -1,53 +1,61 @@
 package com.almudier.mygarage.core.presentation.components.buttons
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
+import com.almudier.mygarage.core.presentation.motion.GarageMotion
+import com.almudier.mygarage.core.presentation.motion.pressScale
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
+import com.almudier.mygarage.core.presentation.theme.GarageAccent
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
 /** How a [GarageChip] looks when selected. */
 @Immutable
 sealed interface GarageChipStyle {
-    /** Selected = inverted (text-on-light). Used for list filters. */
+    /** Selected = filled with the primary colour. */
     data object Filter : GarageChipStyle
 
-    /** Selected = tinted with [color]. Used for presets and multi-select filters. */
-    data class Tinted(val color: Color) : GarageChipStyle
+    /** Selected = tinted with [accent] and edged. Used when the choices have colours of their own. */
+    data class Tinted(val accent: GarageAccent) : GarageChipStyle
 }
 
+private val ChipHeight = 40.dp
+
+/** A round choice. It is 40dp high inside a 48dp touch target. */
 @Composable
 fun GarageChip(
     selected: Boolean,
@@ -58,33 +66,64 @@ fun GarageChip(
     label: @Composable () -> Unit,
 ) {
     val colors = GarageDesignTheme.colors
-    val shape = RoundedCornerShape(GarageDesignTheme.radius.xs)
-    val (fill, border, content) = when {
-        !selected -> Triple(colors.surface, colors.line, colors.dim)
-        style is GarageChipStyle.Tinted -> Triple(style.color.copy(alpha = 0.14f), style.color.copy(alpha = 0.55f), style.color)
-        else -> Triple(colors.text, colors.text, colors.background)
-    }
-    Row(
+    val accent = (style as? GarageChipStyle.Tinted)?.accent
+    val fill by animateColorAsState(
+        when {
+            !selected -> GarageDesignTheme.controlFill
+            accent != null -> accent.container
+            else -> colors.primary
+        },
+        GarageMotion.quick(), label = "chipFill",
+    )
+    val content by animateColorAsState(
+        when {
+            !selected -> colors.text
+            accent != null -> accent.content
+            else -> colors.onPrimary
+        },
+        GarageMotion.quick(), label = "chipContent",
+    )
+    val interaction = remember { MutableInteractionSource() }
+    Box(
         modifier = modifier
-            .height(32.dp)
-            .clip(shape)
-            .background(fill)
-            .border(GarageDesignTheme.stroke.thin, border, shape)
-            .clickable(role = Role.Checkbox, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(horizontal = GarageDesignTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = selected,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Checkbox,
+                onValueChange = { onClick() },
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        val textStyle = GarageDesignTheme.typography.label.copy(color = content, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        CompositionLocalProvider(LocalContentColor provides content, LocalTextStyle provides textStyle) {
-            leading?.invoke()
-            label()
+        Row(
+            modifier = Modifier
+                .pressScale(interaction)
+                .heightIn(min = ChipHeight)
+                .clip(CircleShape)
+                .drawBehind { drawRect(fill) }
+                .then(
+                    if (selected && accent != null) {
+                        Modifier.border(GarageDesignTheme.stroke.thick, accent.content, CircleShape)
+                    } else {
+                        Modifier
+                    },
+                )
+                .indication(interaction, ripple())
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            val textStyle = GarageDesignTheme.typography.label.copy(color = content, fontSize = 15.sp)
+            CompositionLocalProvider(LocalContentColor provides content, LocalTextStyle provides textStyle) {
+                leading?.invoke()
+                label()
+            }
         }
     }
 }
 
-/** Convenience overload: text label with an optional leading dot or icon. */
+/** Convenience overload: text label with an optional leading dot or icon. An unselected tinted chip keeps its icon's colour. */
 @Composable
 fun GarageChip(
     text: String,
@@ -102,15 +141,18 @@ fun GarageChip(
         style = style,
         leading = when {
             dot != null -> ({ GarageDot(dot) })
-            icon != null -> ({ Icon(icon, contentDescription = null, Modifier.size(15.dp)) })
+            icon != null -> ({
+                val tint = (style as? GarageChipStyle.Tinted)?.accent?.content ?: LocalContentColor.current
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            })
             else -> null
         },
     ) { Text(text, maxLines = 1) }
 }
 
-/** A small colored dot, e.g. a record-type marker in chips, tabs and legends. */
+/** A small coloured dot that marks a category in a legend. */
 @Composable
-fun GarageDot(color: Color, modifier: Modifier = Modifier, size: Dp = 7.dp) {
+fun GarageDot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) {
     Box(modifier.size(size).clip(CircleShape).background(color))
 }
 
@@ -118,11 +160,13 @@ fun GarageDot(color: Color, modifier: Modifier = Modifier, size: Dp = 7.dp) {
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun GarageChipPreview() {
-    FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        GarageChip("All 13", selected = true, onClick = {})
-        GarageChip("Maint.", selected = false, onClick = {}, dot = Color(0xFF4FD8C4))
-        GarageChip("Filters", selected = false, onClick = {}, icon = Icons.Rounded.Tune)
-        GarageChip("Car wash", selected = true, onClick = {}, style = GarageChipStyle.Tinted(Color(0xFFB39DFF)))
-        GarageChip("Interior clean", selected = false, onClick = {}, style = GarageChipStyle.Tinted(Color(0xFFB39DFF)))
+    val colors = GarageDesignTheme.colors
+    FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        GarageChip("All", selected = true, onClick = {})
+        GarageChip("Upgrades", selected = false, onClick = {})
+        GarageChip("Filters", selected = false, onClick = {}, icon = GarageIcons.Filters)
+        GarageChip("Maintenance", selected = true, onClick = {}, style = GarageChipStyle.Tinted(colors.accent1), icon = GarageIcons.Maintenance)
+        GarageChip("Upgrade", selected = false, onClick = {}, style = GarageChipStyle.Tinted(colors.accent2), icon = GarageIcons.Upgrade)
+        GarageChip("Detailing", selected = false, onClick = {}, style = GarageChipStyle.Tinted(colors.accent3), dot = colors.accent3.chart)
     }
 }

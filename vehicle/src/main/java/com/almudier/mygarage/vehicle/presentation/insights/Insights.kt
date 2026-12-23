@@ -3,7 +3,6 @@ package com.almudier.mygarage.vehicle.presentation.insights
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,7 +58,7 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.AmountSize
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
-import com.almudier.mygarage.core.presentation.shared.color
+import com.almudier.mygarage.core.presentation.shared.accent
 import com.almudier.mygarage.core.presentation.shared.formatMoney
 import com.almudier.mygarage.core.presentation.shared.pluralLabel
 import com.almudier.mygarage.core.presentation.text.toErrorMessageRes
@@ -70,14 +69,14 @@ import com.almudier.mygarage.vehicle.api.VehicleProfileRoute
 import com.almudier.mygarage.vehicle.presentation.common.CarRecordsLoader
 import com.almudier.mygarage.vehicle.presentation.components.CarHeader
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
-import javax.inject.Inject
 
 enum class InsightsPeriod { ThisYear, AllTime }
 
@@ -186,13 +185,13 @@ fun InsightsContent(
             return@Column
         }
 
-        GarageCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-            GarageSectionHeader(stringResource(R.string.insights_breakdown))
-            Amount(total, size = AmountSize.Hero, modifier = Modifier.padding(top = 2.dp))
-            GarageStackedBar(RecordType.entries.map { BarSegment(totals.getValue(it).toFloat(), it.color) }, Modifier.padding(top = 12.dp, bottom = 8.dp))
+        GarageCard(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.insights_breakdown), style = GarageDesignTheme.typography.caption)
+            Amount(total, size = AmountSize.Hero, animated = true, modifier = Modifier.padding(top = 2.dp))
+            GarageStackedBar(RecordType.entries.map { BarSegment(totals.getValue(it).toFloat(), it.accent.chart) }, Modifier.padding(top = 12.dp, bottom = 8.dp))
             RecordType.entries.forEach { type ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GarageDot(type.color, size = 8.dp)
+                    GarageDot(type.accent.chart)
                     Text(stringResource(type.pluralLabel), style = GarageDesignTheme.typography.body.copy(color = colors.dim), modifier = Modifier.weight(1f).padding(start = 8.dp))
                     Amount(totals.getValue(type), size = AmountSize.Small)
                 }
@@ -216,9 +215,10 @@ fun InsightsContent(
         }
         if (buildItems.isNotEmpty()) {
             val max = buildItems.maxOf { it.cost + it.laborCost }.coerceAtLeast(1.0)
-            GarageCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
+            GarageCard(Modifier.fillMaxWidth()) {
                 GarageSectionHeader(
                     stringResource(R.string.insights_build_list),
+                    inset = false,
                     trailing = { Text(pluralStringResource(R.plurals.insights_build_parts, buildItems.size, buildItems.size)) },
                 )
                 buildItems.forEach { item -> BuildRow(item, max) }
@@ -232,8 +232,8 @@ fun InsightsContent(
         }
         if (places.isNotEmpty()) {
             val max = places.first().value.coerceAtLeast(1.0)
-            GarageCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-                GarageSectionHeader(stringResource(R.string.insights_top_places))
+            GarageCard(Modifier.fillMaxWidth()) {
+                GarageSectionHeader(stringResource(R.string.insights_top_places), inset = false)
                 places.forEach { (place, amount) ->
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(place, style = GarageDesignTheme.typography.label, modifier = Modifier.weight(1f))
@@ -254,14 +254,14 @@ private fun BuildRow(item: MaintenanceItem, max: Double) {
             Text(item.service, style = GarageDesignTheme.typography.label, modifier = Modifier.weight(1f))
             Amount(amount, size = AmountSize.Small)
         }
-        GarageProgressBar((amount / max).toFloat(), RecordType.Upgrade.color, Modifier.padding(top = 6.dp))
+        GarageProgressBar((amount / max).toFloat(), RecordType.Upgrade.accent.chart, Modifier.padding(top = 6.dp))
     }
 }
 
 @Composable
 private fun Tile(label: String, caption: String, modifier: Modifier, value: @Composable () -> Unit) {
     GarageCard(modifier) {
-        GarageSectionHeader(label)
+        Text(label, style = GarageDesignTheme.typography.caption)
         Spacer(Modifier.height(4.dp))
         value()
         Text(caption, style = GarageDesignTheme.typography.caption)

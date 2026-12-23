@@ -19,7 +19,10 @@
     <string name="settings_km">km</string>
     <string name="settings_date_format">Date format</string>
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_light">Light</string>
     <string name="settings_dark">Dark</string>
+    <string name="settings_same_as_phone">Same as phone</string>
+    <string name="settings_same_as_phone_hint">Changes with your phone setting</string>
     <string name="settings_data">Your data</string>
     <string name="settings_export">Export backup</string>
     <string name="settings_import">Import backup</string>

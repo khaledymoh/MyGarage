@@ -3,11 +3,11 @@ package com.almudier.mygarage.maintenance.presentation.form
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,15 +28,13 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import com.almudier.mygarage.core.presentation.components.layout.GarageGlassScaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,38 +51,40 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.vehicle.RecordType
-import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
-import com.almudier.mygarage.core.presentation.preview.ThemePreviews
+import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
-import com.almudier.mygarage.core.presentation.components.layout.GarageCard
-import com.almudier.mygarage.core.presentation.components.layout.GarageCardStyle
 import com.almudier.mygarage.core.presentation.components.buttons.GarageChip
 import com.almudier.mygarage.core.presentation.components.buttons.GarageChipStyle
-import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
-import com.almudier.mygarage.core.presentation.components.input.GarageSearchPickerField
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.components.input.GarageSearchPickerField
 import com.almudier.mygarage.core.presentation.components.input.GarageTextField
-import com.almudier.mygarage.core.presentation.components.layout.GarageTone
+import com.almudier.mygarage.core.presentation.components.layout.GarageCard
+import com.almudier.mygarage.core.presentation.components.layout.GarageCardStyle
+import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBar
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBarTitle
-import com.almudier.mygarage.core.presentation.text.formatDate
-import com.almudier.mygarage.core.presentation.shared.pick
+import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.AmountSize
 import com.almudier.mygarage.core.presentation.shared.AttachmentField
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.RecordTypeTabs
-import com.almudier.mygarage.core.presentation.shared.color
+import com.almudier.mygarage.core.presentation.shared.accent
+import com.almudier.mygarage.core.presentation.shared.pick
+import com.almudier.mygarage.core.presentation.text.formatDate
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
+import com.almudier.mygarage.maintenance.R as ResR
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import com.almudier.mygarage.core.presentation.R as CoreR
-import com.almudier.mygarage.maintenance.R as ResR
+import kotlinx.coroutines.launch
 
 @Composable
 fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFormViewModel = hiltViewModel()) {
@@ -154,7 +155,7 @@ fun MaintenanceFormContent(
         ) { DatePicker(state = pickerState) }
     }
 
-    GarageGlassScaffold(
+    GarageScaffold(
         topBar = {
         GarageTopBar(
             containerColor = Color.Transparent,
@@ -184,17 +185,17 @@ fun MaintenanceFormContent(
             )
             }
         } else null,
-    ) { glassPadding ->
+    ) { barPadding ->
         if (isLoading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = colors.primary) }
-            return@GarageGlassScaffold
+            return@GarageScaffold
         }
         Column(
             Modifier
                 .fillMaxSize()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(top = glassPadding.calculateTopPadding() + spacing.xs, bottom = glassPadding.calculateBottomPadding())
+                .padding(top = barPadding.calculateTopPadding() + spacing.xs, bottom = barPadding.calculateBottomPadding())
                 .padding(horizontal = spacing.nr)
                 .padding(bottom = spacing.lr),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -208,7 +209,7 @@ fun MaintenanceFormContent(
                     label = stringResource(ResR.string.form_date),
                     readOnly = true,
                     onClick = { showDatePicker = true },
-                    trailing = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null, Modifier.size(18.dp)) },
+                    trailing = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null, Modifier.size(22.dp)) },
                     modifier = Modifier.weight(1f),
                 )
                 if (type == RecordType.Maintenance) {
@@ -218,7 +219,6 @@ fun MaintenanceFormContent(
                         label = stringResource(ResR.string.form_mileage),
                         placeholder = stringResource(ResR.string.form_notes_hint),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        textStyle = GarageDesignTheme.typography.number.copy(fontSize = GarageDesignTheme.typography.h3.fontSize),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -255,7 +255,7 @@ fun MaintenanceFormContent(
                             text = preset,
                             selected = items.firstOrNull()?.service.equals(preset, ignoreCase = true),
                             onClick = { onEvent(MaintenanceFormContract.Intent.Preset(preset)) },
-                            style = GarageChipStyle.Tinted(RecordType.Detailing.color),
+                            style = GarageChipStyle.Tinted(RecordType.Detailing.accent),
                         )
                     }
                 }
@@ -283,7 +283,7 @@ fun MaintenanceFormContent(
             ) {
                 Text(
                     stringResource(if (type == RecordType.Upgrade) ResR.string.form_add_upgrade else ResR.string.form_add_item),
-                    style = GarageDesignTheme.typography.label.copy(color = colors.dim),
+                    style = GarageDesignTheme.typography.label,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
             }
@@ -301,7 +301,6 @@ private fun SaveBar(
     isSaving: Boolean,
     onSave: () -> Unit,
 ) {
-    val colors = GarageDesignTheme.colors
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier
@@ -312,8 +311,9 @@ private fun SaveBar(
             horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
         ) {
             Column(Modifier.weight(1f)) {
-                GarageSectionHeader(
+                Text(
                     "${stringResource(ResR.string.form_total)} · ${pluralStringResource(ResR.plurals.detail_items_count, itemCount, itemCount)}",
+                    style = GarageDesignTheme.typography.caption,
                 )
                 Amount(totalCost, size = AmountSize.Large, modifier = Modifier.padding(top = 2.dp))
             }
@@ -340,10 +340,9 @@ private fun ItemEditor(
     onEvent: (MaintenanceFormContract.Intent) -> Unit,
 ) {
     fun update(field: String, value: String) = onEvent(MaintenanceFormContract.Intent.UpdateItem(index, field, value))
-    val numberStyle = GarageDesignTheme.typography.number.copy(fontSize = GarageDesignTheme.typography.h3.fontSize)
-    GarageCard(Modifier.fillMaxWidth(), style = GarageCardStyle.Raised, contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp)) {
+    GarageCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GarageSectionHeader(stringResource(ResR.string.form_item, index + 1), Modifier.weight(1f))
+            GarageSectionHeader(stringResource(ResR.string.form_item, index + 1), Modifier.weight(1f), inset = false)
             if (canRemove) {
                 GarageIconButton(
                     Icons.Rounded.Delete, stringResource(ResR.string.maintenance_form_delete_item),
@@ -365,20 +364,20 @@ private fun ItemEditor(
                 GarageTextField(
                     value = item.cost, onValueChange = { update("cost", it) },
                     label = stringResource(ResR.string.form_cost, currency), placeholder = "0",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), textStyle = numberStyle,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GarageTextField(
                         value = item.cost, onValueChange = { update("cost", it) },
                         label = stringResource(ResR.string.form_parts, currency), placeholder = "0",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), textStyle = numberStyle,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )
                     GarageTextField(
                         value = item.laborCost, onValueChange = { update("labor", it) },
                         label = stringResource(ResR.string.form_labor, currency), placeholder = "0",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), textStyle = numberStyle,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )
                 }

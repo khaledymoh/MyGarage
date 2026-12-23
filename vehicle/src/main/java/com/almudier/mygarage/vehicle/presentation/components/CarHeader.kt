@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Text
@@ -16,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.shared.CarVisual
@@ -44,16 +44,16 @@ fun CarHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            CarVisual(vehicle, Modifier.size(width = 52.dp, height = 36.dp), glow = false)
+            CarVisual(vehicle, Modifier.size(48.dp), shape = CircleShape)
             Column(Modifier.weight(1f)) {
                 Text(
-                    "${vehicle.manufacturer} · ${vehicle.year}".uppercase(),
-                    style = GarageDesignTheme.typography.eyebrow.copy(fontSize = 10.sp),
+                    "${vehicle.manufacturer} ${vehicle.year}",
+                    style = GarageDesignTheme.typography.caption,
                     maxLines = 1,
                 )
                 Text(
                     listOf(vehicle.model, vehicle.trim).filter { it.isNotBlank() }.joinToString(" "),
-                    style = GarageDesignTheme.typography.h3.copy(fontSize = 16.sp),
+                    style = GarageDesignTheme.typography.h3,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

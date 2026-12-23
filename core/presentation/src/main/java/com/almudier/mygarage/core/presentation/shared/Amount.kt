@@ -1,16 +1,26 @@
 package com.almudier.mygarage.core.presentation.shared
 
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
+import com.almudier.mygarage.core.presentation.motion.rememberCountUp
+import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import java.text.NumberFormat
 
@@ -18,22 +28,38 @@ import java.text.NumberFormat
 val LocalCurrency = staticCompositionLocalOf { "JOD" }
 
 /** Grouped number, decimals only when the value isn't whole (max 2): 1,480 · 12.5. */
-fun formatAmount(value: Double): String {
+fun formatAmount(value: Double): String = formatAmount(value, decimals = if (value % 1.0 == 0.0) 0 else 2)
+
+private fun formatAmount(value: Double, decimals: Int): String {
     val format = NumberFormat.getNumberInstance().apply {
-        maximumFractionDigits = if (value % 1.0 == 0.0) 0 else 2
+        maximumFractionDigits = decimals
         minimumFractionDigits = 0
     }
     return format.format(value)
 }
 
-/** "35 JOD" as plain text, for captions and meta lines. */
+/** "35 JOD" as plain text, for captions and sentences. */
 fun formatMoney(value: Double, currency: String): String = "${formatAmount(value)} $currency"
 
-enum class AmountSize { Hero, Large, Medium, Small }
+enum class AmountSize {
+    /** The big total of a screen. */
+    Hero,
+
+    /** The value of a stat tile. */
+    Large,
+
+    /** Amounts in rows. */
+    Medium,
+
+    /** Amounts next to secondary text. */
+    Small,
+}
 
 /**
- * Money with its currency: number + space + code. The number is mono and bold; the code is
- * mono, regular and dim, at about 42% of the number size (never under 10sp).
+ * Money with its currency, in one style: "2,187 JOD".
+ *
+ * @param animated count up to [value] the first time it is shown and move to a new value when it
+ * changes. Only for the main total of a screen. TalkBack always reads the final value.
  */
 @Composable
 fun Amount(
@@ -42,23 +68,43 @@ fun Amount(
     size: AmountSize = AmountSize.Medium,
     currency: String = LocalCurrency.current,
     color: Color = Color.Unspecified,
+    animated: Boolean = false,
 ) {
     val typography = GarageDesignTheme.typography
-    val colors = GarageDesignTheme.colors
-    val numberStyle: TextStyle = when (size) {
+    val style = when (size) {
         AmountSize.Hero -> typography.numberHero
-        AmountSize.Large -> typography.number.copy(fontSize = 22.sp)
-        AmountSize.Medium -> typography.mono.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.text)
-        AmountSize.Small -> typography.mono.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.text)
+        AmountSize.Large -> typography.number
+        AmountSize.Medium -> typography.label
+        AmountSize.Small -> typography.caption.copy(fontWeight = FontWeight.Medium, color = GarageDesignTheme.colors.text)
+    }.let { if (color.isSpecified) it.copy(color = color) else it }
+
+    if (animated) {
+        CountingAmount(value, currency, style, modifier)
+    } else {
+        Text(formatMoney(value, currency), modifier, style = style)
     }
-    val currencySize = (numberStyle.fontSize.value * 0.42f).coerceAtLeast(10f).sp
-    val numberColor = if (color != Color.Unspecified) color else if (value == 0.0) colors.mute else numberStyle.color
-    Row(modifier, verticalAlignment = Alignment.Bottom) {
-        Text(formatAmount(value), style = numberStyle.copy(color = numberColor), modifier = Modifier.alignBy(FirstBaseline))
-        Text(
-            " $currency",
-            style = typography.mono.copy(fontSize = currencySize, fontWeight = FontWeight.Medium, color = colors.dim),
-            modifier = Modifier.alignBy(FirstBaseline),
-        )
+}
+
+@Composable
+private fun CountingAmount(value: Double, currency: String, style: TextStyle, modifier: Modifier) {
+    val shown by rememberCountUp(value, play = rememberPlayOnce())
+    val finalText = formatMoney(value, currency)
+    val decimals = if (value % 1.0 == 0.0) 0 else 2
+    Text(
+        if (shown == value) finalText else "${formatAmount(shown, decimals)} $currency",
+        modifier.clearAndSetSemantics { text = AnnotatedString(finalText) },
+        style = style,
+    )
+}
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun AmountPreview() {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Amount(2187.0, size = AmountSize.Hero, animated = true)
+        Amount(1093.5, size = AmountSize.Large)
+        Amount(35.0)
+        Amount(0.0, size = AmountSize.Small)
     }
 }

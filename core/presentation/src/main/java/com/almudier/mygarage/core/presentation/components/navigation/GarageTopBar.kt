@@ -7,13 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,12 +17,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -45,30 +43,29 @@ fun GarageTopBar(
             .fillMaxWidth()
             .background(containerColor)
             .statusBarsPadding()
-            .height(56.dp)
-            .padding(horizontal = 6.dp),
+            .heightIn(min = 64.dp)
+            .padding(horizontal = GarageDesignTheme.spacing.nr, vertical = GarageDesignTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
     ) {
         navigationIcon?.invoke()
-        Box(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-            CompositionLocalProvider(LocalTextStyle provides GarageDesignTheme.typography.h3.copy(fontSize = 16.sp)) {
+        Box(Modifier.weight(1f)) {
+            CompositionLocalProvider(LocalTextStyle provides GarageDesignTheme.typography.h2) {
                 title?.invoke()
             }
         }
-        actions()
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = actions,
+        )
     }
 }
 
-/** Two-line title: an optional eyebrow (e.g. the car) above the screen name. */
+/** The screen name. It wraps to a second line rather than being cut at large font sizes. */
 @Composable
-fun GarageTopBarTitle(title: String, eyebrow: String? = null) {
-    Column {
-        if (eyebrow != null) {
-            Text(eyebrow.uppercase(), style = GarageDesignTheme.typography.eyebrow.copy(fontSize = 10.sp), maxLines = 1)
-        }
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+fun GarageTopBarTitle(title: String) {
+    Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
 }
 
 @ThemePreviews
@@ -77,14 +74,15 @@ fun GarageTopBarTitle(title: String, eyebrow: String? = null) {
 private fun GarageTopBarPreview() {
     Column {
         GarageTopBar(
-            navigationIcon = { GarageIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = {}) },
-            title = { GarageTopBarTitle("Add maintenance", eyebrow = "BMW 330e") },
+            navigationIcon = { GarageIconButton(GarageIcons.Close, "Close", onClick = {}) },
+            title = { GarageTopBarTitle("Add log") },
         )
         GarageTopBar(
-            navigationIcon = { GarageIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = {}) },
+            navigationIcon = { GarageIconButton(GarageIcons.ArrowBack, "Back", onClick = {}) },
+            title = { GarageTopBarTitle("Upgrade") },
             actions = {
-                GarageIconButton(Icons.Rounded.Edit, "Edit", onClick = {})
-                GarageIconButton(Icons.Rounded.Delete, "Delete", onClick = {}, style = GarageIconButtonStyle.Danger)
+                GarageIconButton(GarageIcons.Edit, "Edit", onClick = {})
+                GarageIconButton(GarageIcons.Delete, "Delete", onClick = {}, style = GarageIconButtonStyle.Danger)
             },
         )
     }

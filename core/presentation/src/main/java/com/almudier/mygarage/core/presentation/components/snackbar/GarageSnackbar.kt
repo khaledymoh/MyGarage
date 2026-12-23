@@ -1,18 +1,15 @@
 package com.almudier.mygarage.core.presentation.components.snackbar
 
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -23,7 +20,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
+import com.almudier.mygarage.core.presentation.components.buttons.floatingShadow
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import kotlinx.coroutines.flow.collectLatest
 
@@ -53,42 +57,46 @@ fun GarageSnackbarHost(
     }
 
     SnackbarHost(hostState = hostState, modifier = modifier) { data ->
-        GarageSnackbar(data)
+        val type = (data.visuals as? GarageSnackbarVisuals)?.type ?: GarageSnackbarType.Info
+        GarageSnackbar(data.visuals.message, type)
     }
 }
 
+/** Inverted, so it stands out from the page in both themes; errors use the danger colour. */
 @Composable
-private fun GarageSnackbar(data: SnackbarData) {
-    val type = (data.visuals as? GarageSnackbarVisuals)?.type ?: GarageSnackbarType.Info
+private fun GarageSnackbar(message: String, type: GarageSnackbarType) {
     val colors = GarageDesignTheme.colors
-    // Inverted so it stands out on the dark UI; errors use danger.
-    val container = if (type == GarageSnackbarType.Error) colors.danger else colors.text
-    val content = if (type == GarageSnackbarType.Error) Color(0xFF1B0A0C) else colors.background
-    val accent = when (type) {
-        GarageSnackbarType.Error -> content
-        GarageSnackbarType.Success -> Color(0xFF0F8A78)
-        GarageSnackbarType.Info -> Color(0xFF1D6FD1)
+    val error = type == GarageSnackbarType.Error
+    val content = if (error) colors.onDanger else colors.background
+    val icon = when (type) {
+        GarageSnackbarType.Error -> GarageIcons.Error
+        GarageSnackbarType.Success -> GarageIcons.Check
+        GarageSnackbarType.Info -> GarageIcons.Info
     }
-    val shape = RoundedCornerShape(GarageDesignTheme.radius.sm)
-
-    Snackbar(
-        modifier = Modifier.padding(GarageDesignTheme.spacing.nr),
-        shape = shape,
-        containerColor = container,
-        contentColor = content,
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(GarageDesignTheme.spacing.nr)
+            .heightIn(min = 52.dp)
+            .floatingShadow(RoundedCornerShape(GarageDesignTheme.radius.sm))
+            .clip(RoundedCornerShape(GarageDesignTheme.radius.sm))
+            .background(if (error) colors.danger else colors.text)
+            .padding(horizontal = GarageDesignTheme.spacing.nr, vertical = GarageDesignTheme.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .padding(end = GarageDesignTheme.spacing.sm)
-                    .size(8.dp)
-                    .background(accent, CircleShape)
-            )
-            Text(
-                text = data.visuals.message,
-                style = GarageDesignTheme.typography.label.copy(fontWeight = FontWeight.SemiBold),
-                color = content,
-            )
-        }
+        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
+        Text(message, style = GarageDesignTheme.typography.label.copy(color = content), modifier = Modifier.weight(1f))
+    }
+}
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun GarageSnackbarPreview() {
+    Column {
+        GarageSnackbar("Maintenance visit saved", GarageSnackbarType.Success)
+        GarageSnackbar("No internet connection. Check it and try again.", GarageSnackbarType.Error)
+        GarageSnackbar("Import isn't available yet", GarageSnackbarType.Info)
     }
 }

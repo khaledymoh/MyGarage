@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.NavKey
 import com.almudier.mygarage.authentication.api.AuthRoute
 import com.almudier.mygarage.core.data.datastore.UserPreferencesDataSource
 import com.almudier.mygarage.core.domain.settings.AppSettingsRepository
+import com.almudier.mygarage.core.domain.settings.AppearanceMode
 import com.almudier.mygarage.garage.api.GarageRoute
 import com.almudier.mygarage.update.AppUpdate
 import com.almudier.mygarage.update.AppUpdateChecker
@@ -47,6 +48,9 @@ class MainActivityViewModel @Inject constructor(
     val currency: StateFlow<String> = appSettings.currency
         .stateIn(viewModelScope, SharingStarted.Eagerly, "JOD")
 
+    /** The chosen theme; null until it is read. The splash waits for it, so the wrong theme never flashes. */
+    val appearance: StateFlow<AppearanceMode?> = appSettings.appearance
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val uiState: StateFlow<StartDestinationUiState> = userPreferencesDataSource.userPreferences
         .map<_, StartDestinationUiState> { preferences ->

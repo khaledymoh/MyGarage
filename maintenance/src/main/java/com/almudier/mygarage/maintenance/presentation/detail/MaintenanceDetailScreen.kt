@@ -5,75 +5,73 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.automirrored.rounded.Notes
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import com.almudier.mygarage.core.presentation.components.layout.GarageGlassScaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
-import com.almudier.mygarage.core.domain.maintenance.cost
-import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
-import com.almudier.mygarage.core.presentation.preview.ThemePreviews
-import com.almudier.mygarage.core.presentation.components.layout.GarageCard
-import com.almudier.mygarage.core.presentation.components.layout.GarageCardStyle
-import com.almudier.mygarage.core.presentation.components.overlay.GarageDialog
-import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
+import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.components.layout.GarageCard
 import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
 import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
-import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
 import com.almudier.mygarage.core.presentation.components.layout.GarageTone
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBar
-import com.almudier.mygarage.core.presentation.text.formatDate
-import com.almudier.mygarage.core.presentation.text.formatNumber
-import com.almudier.mygarage.core.presentation.shared.pick
+import com.almudier.mygarage.core.presentation.components.overlay.GarageDialog
+import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.AmountSize
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.ReceiptPreview
-import com.almudier.mygarage.core.presentation.shared.color
+import com.almudier.mygarage.core.presentation.shared.RecordTypeIcon
+import com.almudier.mygarage.core.presentation.shared.accent
 import com.almudier.mygarage.core.presentation.shared.formatMoney
-import com.almudier.mygarage.core.presentation.shared.icon
 import com.almudier.mygarage.core.presentation.shared.label
+import com.almudier.mygarage.core.presentation.shared.pick
+import com.almudier.mygarage.core.presentation.text.formatDate
+import com.almudier.mygarage.core.presentation.text.formatNumber
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
-import com.almudier.mygarage.maintenance.api.MaintenanceDetailRoute
 import com.almudier.mygarage.maintenance.R as ResR
+import com.almudier.mygarage.maintenance.api.MaintenanceDetailRoute
 
 @Composable
 fun MaintenanceDetailScreen(route: MaintenanceDetailRoute, viewModel: MaintenanceDetailViewModel = hiltViewModel()) {
@@ -103,7 +101,7 @@ fun MaintenanceDetailContent(
     val currency = LocalCurrency.current
     val type = record.type
 
-    GarageGlassScaffold(
+    GarageScaffold(
         topBar = {
         GarageTopBar(
             containerColor = Color.Transparent,
@@ -121,25 +119,22 @@ fun MaintenanceDetailContent(
             },
         )
         },
-    ) { glassPadding ->
+    ) { barPadding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = glassPadding.calculateTopPadding() + spacing.xs)
+                .padding(top = barPadding.calculateTopPadding() + spacing.xs)
                 .padding(horizontal = spacing.nr)
                 .navigationBarsPadding()
                 .padding(bottom = spacing.xl),
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(
-                    Modifier.size(46.dp).clip(RoundedCornerShape(GarageDesignTheme.radius.sm)).background(type.color.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(type.icon, contentDescription = null, tint = type.color) }
+                RecordTypeIcon(type, size = 48.dp)
                 Column {
-                    Text(stringResource(type.label).uppercase(), style = GarageDesignTheme.typography.eyebrow.copy(color = type.color, fontSize = 10.sp))
-                    Text(formatDate(record.date), style = GarageDesignTheme.typography.h1.copy(fontSize = 20.sp))
+                    Text(stringResource(type.label), style = GarageDesignTheme.typography.caption.copy(color = type.accent.content))
+                    Text(formatDate(record.date), style = GarageDesignTheme.typography.h2)
                 }
             }
             Amount(record.cost, size = AmountSize.Hero)
@@ -223,7 +218,6 @@ private fun Fact(label: String, value: String) {
     )
 }
 
-/** Item name and amount, the parts/labor split, and the item's own note. */
 /** Item name and total, a labelled parts / labor breakdown, and the item's own note. */
 @Composable
 private fun ItemRow(item: MaintenanceItem, type: RecordType) {
@@ -269,7 +263,7 @@ private fun ItemRow(item: MaintenanceItem, type: RecordType) {
 @Composable
 private fun CostCell(label: String, amount: Double, modifier: Modifier = Modifier) {
     Column(modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(label.uppercase(), style = GarageDesignTheme.typography.eyebrow.copy(fontSize = 10.sp))
+        Text(label, style = GarageDesignTheme.typography.caption)
         Amount(amount, size = AmountSize.Medium, modifier = Modifier.padding(top = 2.dp))
     }
 }

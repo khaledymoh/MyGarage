@@ -8,7 +8,6 @@ android {
 
 dependencies {
     implementation(projects.core.domain)
-    implementation(libs.haze)
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
     debugImplementation(libs.androidx.compose.ui.tooling)

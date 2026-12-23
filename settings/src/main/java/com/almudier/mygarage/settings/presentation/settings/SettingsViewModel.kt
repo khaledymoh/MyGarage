@@ -22,6 +22,7 @@ class SettingsViewModel @Inject constructor(
 
     init {
         appSettings.currency.onEach { setState { copy(currency = it) } }.launchIn(viewModelScope)
+        appSettings.appearance.onEach { setState { copy(appearance = it) } }.launchIn(viewModelScope)
         appSettings.serviceIntervals.onEach { setState { copy(intervals = it) } }.launchIn(viewModelScope)
     }
 
@@ -37,6 +38,10 @@ class SettingsViewModel @Inject constructor(
             is SettingsContract.Intent.OpenSheet -> setState { copy(sheet = intent.sheet) }
             is SettingsContract.Intent.SetCurrency -> viewModelScope.launch {
                 appSettings.setCurrency(intent.code)
+                setState { copy(sheet = null) }
+            }
+            is SettingsContract.Intent.SetAppearance -> viewModelScope.launch {
+                appSettings.setAppearance(intent.mode)
                 setState { copy(sheet = null) }
             }
             is SettingsContract.Intent.SetIntervalMonths -> viewModelScope.launch {

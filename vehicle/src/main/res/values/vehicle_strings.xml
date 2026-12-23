@@ -54,7 +54,6 @@
     <string name="log_filters">Filters</string>
     <string name="log_clear_search">Clear search</string>
     <string name="log_all">All %d</string>
-    <string name="log_month_total">%1$s · %2$s</string>
     <plurals name="log_results">
         <item quantity="one">%1$d result · %2$s</item>
         <item quantity="other">%1$d results · %2$s</item>

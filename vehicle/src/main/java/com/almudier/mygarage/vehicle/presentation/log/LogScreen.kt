@@ -54,21 +54,23 @@ import com.almudier.mygarage.core.presentation.components.buttons.GarageChip
 import com.almudier.mygarage.core.presentation.components.buttons.GarageChipStyle
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
+import com.almudier.mygarage.core.presentation.components.buttons.GarageTextButton
 import com.almudier.mygarage.core.presentation.components.display.GarageEmptyState
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
 import com.almudier.mygarage.core.presentation.components.input.GarageTextField
 import com.almudier.mygarage.core.presentation.components.input.GarageTextFieldStyle
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.components.overlay.GarageBottomSheet
-import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
+import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.RecordRow
-import com.almudier.mygarage.core.presentation.shared.color
+import com.almudier.mygarage.core.presentation.shared.accent
 import com.almudier.mygarage.core.presentation.shared.formatMoney
+import com.almudier.mygarage.core.presentation.shared.icon
+import com.almudier.mygarage.core.presentation.shared.label
 import com.almudier.mygarage.core.presentation.shared.pluralLabel
-import com.almudier.mygarage.core.presentation.shared.tabLabel
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.vehicle.R
 import com.almudier.mygarage.vehicle.api.LogRoute
@@ -121,7 +123,7 @@ fun LogScreenContent(
                 onValueChange = { onEvent(LogContract.Intent.Query(it)) },
                 style = GarageTextFieldStyle.Search,
                 placeholder = stringResource(R.string.log_search_placeholder),
-                leading = { Icon(Icons.Rounded.Search, contentDescription = null, Modifier.size(18.dp)) },
+                leading = { Icon(Icons.Rounded.Search, contentDescription = null, Modifier.size(22.dp)) },
                 trailing = {
                     if (filters.query.isNotEmpty()) {
                         GarageIconButton(Icons.Rounded.Close, stringResource(R.string.log_clear_search), onClick = { onEvent(LogContract.Intent.Query("")) }, style = GarageIconButtonStyle.Ghost)
@@ -142,7 +144,7 @@ fun LogScreenContent(
                     text = stringResource(type.pluralLabel),
                     selected = filters.types == setOf(type),
                     onClick = { onEvent(LogContract.Intent.QuickType(type)) },
-                    dot = type.color,
+                    dot = type.accent.chart,
                 )
             }
             GarageChip(stringResource(R.string.log_filters), selected = false, onClick = { onEvent(LogContract.Intent.OpenFilters) }, icon = Icons.Rounded.Tune)
@@ -171,7 +173,7 @@ fun LogScreenContent(
                     item {
                         Text(
                             pluralStringResource(R.plurals.log_results, results.size, results.size, formatMoney(results.sumOf { it.cost }, currency)),
-                            style = GarageDesignTheme.typography.mono.copy(color = colors.dim),
+                            style = GarageDesignTheme.typography.caption,
                             modifier = Modifier.padding(bottom = 4.dp),
                         )
                     }
@@ -179,11 +181,8 @@ fun LogScreenContent(
                 byMonth.forEach { (month, monthRecords) ->
                     stickyHeader(key = "h-$month") {
                         GarageSectionHeader(
-                            title = stringResource(
-                                R.string.log_month_total,
-                                month?.format(monthTitle) ?: "—",
-                                formatMoney(monthRecords.sumOf { it.cost }, currency),
-                            ),
+                            title = month?.format(monthTitle) ?: "—",
+                            trailing = { Amount(monthRecords.sumOf { it.cost }) },
                             modifier = Modifier.background(colors.background).padding(top = 14.dp, bottom = 6.dp),
                         )
                     }
@@ -218,16 +217,17 @@ private fun FilterSheet(
     GarageBottomSheet(
         onDismissRequest = { onEvent(LogContract.Intent.CloseFilters) },
         title = { Text(stringResource(R.string.log_filters_title, "${vehicle.manufacturer} ${vehicle.model}")) },
-        titleAction = { GarageDialogButton(stringResource(R.string.log_reset), onClick = { onEvent(LogContract.Intent.EditDraft(LogFilters(query = draft.query))) }) },
+        titleAction = { GarageTextButton(stringResource(R.string.log_reset), onClick = { onEvent(LogContract.Intent.EditDraft(LogFilters(query = draft.query))) }) },
     ) {
         GarageSectionHeader(stringResource(R.string.log_type))
         FlowRow(Modifier.padding(top = spacing.xs, bottom = spacing.nr), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             RecordType.entries.forEach { type ->
                 GarageChip(
-                    text = stringResource(type.tabLabel),
+                    text = stringResource(type.label),
                     selected = type in draft.types,
                     onClick = { edit { copy(types = if (type in types) types - type else types + type) } },
-                    style = GarageChipStyle.Tinted(type.color),
+                    style = GarageChipStyle.Tinted(type.accent),
+                    icon = type.icon,
                 )
             }
         }

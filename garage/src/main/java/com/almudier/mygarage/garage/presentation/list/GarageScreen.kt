@@ -1,5 +1,6 @@
 package com.almudier.mygarage.garage.presentation.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.CarRepair
-import androidx.compose.material.icons.rounded.LocalCarWash
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,44 +27,41 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.background
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
-import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
-import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
-import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.domain.maintenance.ReminderState
 import com.almudier.mygarage.core.domain.maintenance.ReminderStatus
 import com.almudier.mygarage.core.domain.maintenance.ServiceInterval
-import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.maintenance.reminderStatuses
+import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
+import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
+import com.almudier.mygarage.core.domain.vehicle.RecordType
+import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.domain.vehicle.withServiceMileage
-import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
-import com.almudier.mygarage.core.presentation.preview.ThemePreviews
-import com.almudier.mygarage.core.presentation.components.display.GarageBadge
+import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
+import com.almudier.mygarage.core.presentation.components.display.GarageBadge
+import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
 import com.almudier.mygarage.core.presentation.components.layout.GarageCard
 import com.almudier.mygarage.core.presentation.components.layout.GarageChevron
-import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
-import com.almudier.mygarage.core.presentation.components.layout.GarageListIcon
 import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
-import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.CarVisual
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
-import com.almudier.mygarage.core.presentation.shared.color
+import com.almudier.mygarage.core.presentation.shared.RecordTypeIcon
 import com.almudier.mygarage.core.presentation.shared.formatMoney
 import com.almudier.mygarage.core.presentation.shared.reminderColor
 import com.almudier.mygarage.core.presentation.shared.reminderDueText
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
-import java.time.LocalDate
-import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.garage.R as ResR
+import java.time.LocalDate
 
 @Composable
 fun GarageScreen(viewModel: GarageViewModel = hiltViewModel()) {
@@ -98,7 +93,7 @@ fun GarageScreenContent(
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.nr)
-                .padding(bottom = 110.dp),
+                .padding(bottom = 128.dp),
         ) {
             Row(Modifier.fillMaxWidth().padding(top = spacing.sm), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(ResR.string.garage_title), style = GarageDesignTheme.typography.h1, modifier = Modifier.weight(1f))
@@ -165,11 +160,11 @@ private fun VehicleCard(
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("${vehicle.manufacturer} · ${vehicle.year}".uppercase(), style = typography.eyebrow.copy(fontSize = 10.sp))
-                Text(listOf(vehicle.model, vehicle.trim).filter { it.isNotBlank() }.joinToString(" "), style = typography.h2.copy(fontSize = 17.sp))
+                Text("${vehicle.manufacturer} ${vehicle.year}", style = typography.caption)
+                Text(listOf(vehicle.model, vehicle.trim).filter { it.isNotBlank() }.joinToString(" "), style = typography.h3)
                 Text(
                     "${pluralStringResource(CoreR.plurals.records_count, recordCount, recordCount)} · ${formatMoney(totalSpent, LocalCurrency.current)}",
-                    style = typography.mono,
+                    style = typography.caption,
                 )
             }
             GarageChevron()
@@ -190,24 +185,23 @@ private fun VehicleCard(
 private fun WelcomeContent() {
     val colors = GarageDesignTheme.colors
     Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(ResR.string.welcome_eyebrow).uppercase(), style = GarageDesignTheme.typography.eyebrow.copy(color = colors.primary))
         Text(stringResource(ResR.string.welcome_title), style = GarageDesignTheme.typography.display)
         Text(stringResource(ResR.string.welcome_subtitle), style = GarageDesignTheme.typography.body.copy(color = colors.dim))
         Spacer(Modifier.height(6.dp))
         GarageSectionHeader(stringResource(ResR.string.welcome_tracks))
         GarageListGroup {
             GarageListItem(
-                leading = { GarageListIcon(Icons.Rounded.CarRepair, tint = RecordType.Maintenance.color) },
+                leading = { RecordTypeIcon(RecordType.Maintenance) },
                 headline = { Text(stringResource(CoreR.string.common_maintenance)) },
                 supporting = { Text(stringResource(ResR.string.welcome_track_maintenance)) },
             )
             GarageListItem(
-                leading = { GarageListIcon(Icons.Rounded.Build, tint = RecordType.Upgrade.color) },
+                leading = { RecordTypeIcon(RecordType.Upgrade) },
                 headline = { Text(stringResource(CoreR.string.type_plural_upgrade)) },
                 supporting = { Text(stringResource(ResR.string.welcome_track_upgrades)) },
             )
             GarageListItem(
-                leading = { GarageListIcon(Icons.Rounded.LocalCarWash, tint = RecordType.Detailing.color) },
+                leading = { RecordTypeIcon(RecordType.Detailing) },
                 headline = { Text(stringResource(CoreR.string.common_detailing)) },
                 supporting = { Text(stringResource(ResR.string.welcome_track_detailing)) },
             )

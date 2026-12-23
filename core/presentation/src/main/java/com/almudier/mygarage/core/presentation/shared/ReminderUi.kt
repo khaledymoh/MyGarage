@@ -21,7 +21,7 @@ fun reminderDueText(status: ReminderStatus): String {
     }
 }
 
-/** good → warning → danger as a reminder gets closer; mute when never logged. */
+/** good → warning → danger as a reminder gets closer; dim when never logged. */
 @Composable
 fun reminderColor(state: ReminderState): Color {
     val colors = GarageDesignTheme.colors
@@ -29,6 +29,6 @@ fun reminderColor(state: ReminderState): Color {
         ReminderState.OnTrack -> colors.good
         ReminderState.DueSoon -> colors.warning
         ReminderState.Overdue -> colors.danger
-        ReminderState.NoRecord -> colors.mute
+        ReminderState.NoRecord -> colors.dim
     }
 }

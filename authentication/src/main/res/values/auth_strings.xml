@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="auth_eyebrow">Sign in to continue</string>
     <string name="auth_title">Your garage, on every device.</string>
     <string name="auth_subtitle">Sign in with Google to keep your vehicles, service history, and receipts backed up and in sync.</string>
     <string name="auth_google_button">Continue with Google</string>

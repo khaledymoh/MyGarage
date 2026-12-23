@@ -26,7 +26,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
@@ -57,7 +56,7 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.AmountSize
 import com.almudier.mygarage.core.presentation.shared.RecordRow
-import com.almudier.mygarage.core.presentation.shared.color
+import com.almudier.mygarage.core.presentation.shared.accent
 import com.almudier.mygarage.core.presentation.shared.pluralLabel
 import com.almudier.mygarage.core.presentation.shared.reminderColor
 import com.almudier.mygarage.core.presentation.shared.reminderDueText
@@ -151,22 +150,22 @@ private val monthYear = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
 private fun SpendCard(records: List<MaintenanceRecord>, months: List<MonthSpend>, today: LocalDate) {
     val totals = remember(records) { totalsByType(records) }
     val total = totals.values.sum()
-    GarageCard(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
-        GarageSectionHeader(stringResource(R.string.dash_total_title))
-        Amount(total, size = AmountSize.Hero, modifier = Modifier.padding(top = 2.dp))
+    GarageCard(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.dash_total_title), style = GarageDesignTheme.typography.caption)
+        Amount(total, size = AmountSize.Hero, animated = true, modifier = Modifier.padding(top = 2.dp))
         val since = firstRecordDate(records)
         Text(
             if (since == null) stringResource(R.string.dash_records_none)
             else pluralStringResource(R.plurals.dash_total_caption, records.size, records.size, since.format(monthYear)),
-            style = GarageDesignTheme.typography.caption.copy(color = GarageDesignTheme.colors.primary, fontSize = 11.5.sp),
+            style = GarageDesignTheme.typography.caption,
         )
         GarageStackedBar(
-            RecordType.entries.map { BarSegment(totals.getValue(it).toFloat(), it.color) },
+            RecordType.entries.map { BarSegment(totals.getValue(it).toFloat(), it.accent.chart) },
             Modifier.padding(top = 12.dp, bottom = 8.dp),
         )
         RecordType.entries.forEach { type ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                GarageDot(type.color, size = 8.dp)
+                GarageDot(type.accent.chart)
                 Text(
                     stringResource(type.pluralLabel),
                     style = GarageDesignTheme.typography.body.copy(color = GarageDesignTheme.colors.dim),
@@ -175,10 +174,10 @@ private fun SpendCard(records: List<MaintenanceRecord>, months: List<MonthSpend>
                 Amount(totals.getValue(type), size = AmountSize.Small)
             }
         }
-        GarageSectionHeader(stringResource(R.string.dash_by_month), Modifier.padding(top = 12.dp))
+        Text(stringResource(R.string.dash_by_month), style = GarageDesignTheme.typography.caption, modifier = Modifier.padding(top = 12.dp))
         GarageBarChart(
-            columns = months.map { month -> listOf(RecordType.Detailing, RecordType.Maintenance, RecordType.Upgrade).map { BarSegment(month.byType.getValue(it).toFloat(), it.color) } },
-            labels = months.map { it.month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).uppercase() },
+            columns = months.map { month -> listOf(RecordType.Detailing, RecordType.Maintenance, RecordType.Upgrade).map { BarSegment(month.byType.getValue(it).toFloat(), it.accent.chart) } },
+            labels = months.map { it.month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) },
             highlightIndex = months.lastIndex,
             modifier = Modifier.padding(top = 4.dp),
         )
@@ -221,7 +220,7 @@ private fun LastWashTile(records: List<MaintenanceRecord>, today: LocalDate, mod
     ) {
         Text(
             if (last == null) "—" else stringResource(R.string.dash_last_wash_value, ChronoUnit.DAYS.between(last, today).toInt()),
-            style = GarageDesignTheme.typography.number.copy(color = if (last == null) GarageDesignTheme.colors.mute else GarageDesignTheme.colors.text),
+            style = GarageDesignTheme.typography.number.copy(color = if (last == null) GarageDesignTheme.colors.dim else GarageDesignTheme.colors.text),
         )
     }
 }
@@ -230,7 +229,7 @@ private fun LastWashTile(records: List<MaintenanceRecord>, today: LocalDate, mod
 @Composable
 private fun StatTile(label: String, caption: String?, modifier: Modifier = Modifier, value: @Composable () -> Unit) {
     GarageCard(modifier) {
-        GarageSectionHeader(label)
+        Text(label, style = GarageDesignTheme.typography.caption)
         Spacer(Modifier.height(4.dp))
         value()
         if (caption != null) Text(caption, style = GarageDesignTheme.typography.caption, maxLines = 2)
@@ -240,12 +239,12 @@ private fun StatTile(label: String, caption: String?, modifier: Modifier = Modif
 /** Time-based service reminders, most urgent first. No odometer needed. */
 @Composable
 private fun RemindersCard(reminders: List<ReminderStatus>) {
-    GarageCard(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
-        GarageSectionHeader(stringResource(R.string.dash_reminders), trailing = { Text(stringResource(R.string.dash_reminders_by_time)) })
+    GarageCard(Modifier.fillMaxWidth()) {
+        GarageSectionHeader(stringResource(R.string.dash_reminders), inset = false, trailing = { Text(stringResource(R.string.dash_reminders_by_time)) })
         reminders.forEach { status ->
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(status.interval.name, style = GarageDesignTheme.typography.label, modifier = Modifier.weight(1f))
-                Text(reminderDueText(status), style = GarageDesignTheme.typography.mono.copy(color = reminderColor(status.state)))
+                Text(reminderDueText(status), style = GarageDesignTheme.typography.caption.copy(color = reminderColor(status.state)))
             }
             GarageProgressBar(status.elapsed, reminderColor(status.state), Modifier.padding(top = 7.dp))
         }

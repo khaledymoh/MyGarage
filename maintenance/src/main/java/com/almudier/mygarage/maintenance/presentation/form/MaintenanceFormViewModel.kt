@@ -11,6 +11,7 @@ import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManag
 import com.almudier.mygarage.core.presentation.mvi.BaseMviViewModel
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.text.toErrorMessageRes
+import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -81,7 +82,7 @@ class MaintenanceFormViewModel @Inject constructor(
                 copy(items = items + MaintenanceFormContract.ItemForm(id = nextItemId()), showMissing = showMissing && missing.isNotEmpty())
             }
             MaintenanceFormContract.Intent.Retry -> retry()
-            MaintenanceFormContract.Intent.Back -> navigator.back()
+            MaintenanceFormContract.Intent.Back -> navigator.back(from = MaintenanceFormRoute::class)
             MaintenanceFormContract.Intent.Save -> save()
         }
     }
@@ -217,7 +218,7 @@ class MaintenanceFormViewModel @Inject constructor(
                 .onSuccess {
                     val known = state.services.map { it.lowercase() }.toSet()
                     serviceRepository.addServices(record.items.map { it.service }.filter { it.lowercase() !in known })
-                    navigator.back()
+                    navigator.back(from = MaintenanceFormRoute::class)
                 }
                 .onFailure { snackbarManager.showError(it.toErrorMessageRes()) }
             setState { copy(isSaving = false) }

@@ -8,6 +8,7 @@ import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManag
 import com.almudier.mygarage.core.presentation.mvi.BaseMviViewModel
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.text.toErrorMessageRes
+import com.almudier.mygarage.vehicle.api.VehicleFormRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -43,7 +44,7 @@ class VehicleFormViewModel @Inject constructor(
                 }
             }
             VehicleFormContract.Intent.Retry -> retry()
-            VehicleFormContract.Intent.Back -> navigator.back()
+            VehicleFormContract.Intent.Back -> navigator.back(from = VehicleFormRoute::class)
             VehicleFormContract.Intent.Save -> save()
         }
     }
@@ -125,7 +126,7 @@ class VehicleFormViewModel @Inject constructor(
         viewModelScope.launch {
             setState { copy(isSaving = true) }
             vehicleRepository.saveVehicle(vehicle)
-                .onSuccess { navigator.back() }
+                .onSuccess { navigator.back(from = VehicleFormRoute::class) }
                 .onFailure { snackbarManager.showError(it.toErrorMessageRes()) }
             setState { copy(isSaving = false) }
         }

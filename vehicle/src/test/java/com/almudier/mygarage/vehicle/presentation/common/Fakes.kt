@@ -10,6 +10,7 @@ import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.domain.vehicle.VehicleRepository
 import com.almudier.mygarage.core.presentation.navigation.NavigationCommand
 import com.almudier.mygarage.core.presentation.navigation.Navigator
+import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,9 +85,9 @@ class FakeNavigator : Navigator {
     val replacedWith = mutableListOf<NavKey>()
     var backCount = 0
 
-    override fun navigate(key: NavKey, singleTop: Boolean, popUpToInclusive: NavKey?) = Unit
+    override fun navigate(key: NavKey, popUpToInclusive: NavKey?) = Unit
 
-    override fun back() {
+    override fun back(from: KClass<out NavKey>) {
         backCount++
     }
 

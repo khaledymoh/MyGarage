@@ -33,19 +33,7 @@ fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {
     val backStack = rememberNavBackStack(startRoute)
 
     LaunchedEffect(navigator) {
-        navigator.commands.collect { command ->
-            when (command) {
-                is NavigationCommand.Navigate -> {
-                    command.popUpToInclusive?.let { target ->
-                        val index = backStack.indexOfLast { it == target }
-                        if (index >= 0) while (backStack.size > index) backStack.removeAt(backStack.lastIndex)
-                    }
-                    if (!command.singleTop || backStack.lastOrNull() != command.key) backStack.add(command.key)
-                }
-                NavigationCommand.Back -> if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-                is NavigationCommand.ReplaceAll -> { backStack.clear(); backStack.add(command.key) }
-            }
-        }
+        navigator.commands.collect { command -> backStack.follow(command) }
     }
 
     // Both screens are see-through while they cross-fade, so the page background has to be behind them.
@@ -62,7 +50,7 @@ fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {
                 remember { ignoreTouchesWhileLeaving() },
             ),
             entryProvider = entryProvider {
-                mainNavGraph(navigator)
+                mainNavGraph(navigator, isOnTop = { it == backStack.lastOrNull() })
                 authNavGraph { navigator.replaceAll(GarageRoute) }
                 garageNavGraph()
                 vehicleNavGraph()

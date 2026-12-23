@@ -59,9 +59,12 @@ fun GarageDialog(
     tone: GarageTone = GarageTone.Danger,
 ) {
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    BackUntilWindowHasFocus(onDismissRequest)
     // The platform's own width is too narrow for two buttons side by side on most phones.
     Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        GarageDialogContent(title, confirmButton, modifier.width(min(windowWidth - DialogMargin * 2, DialogMaxWidth)), icon, text, dismissButton, tone)
+        OwnWindowBack {
+            GarageDialogContent(title, confirmButton, modifier.width(min(windowWidth - DialogMargin * 2, DialogMaxWidth)), icon, text, dismissButton, tone)
+        }
     }
 }
 

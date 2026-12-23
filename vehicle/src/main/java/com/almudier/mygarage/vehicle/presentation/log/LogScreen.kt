@@ -70,6 +70,7 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageTabTi
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.motion.GarageMotion
 import com.almudier.mygarage.core.presentation.motion.enterStagger
+import com.almudier.mygarage.core.presentation.motion.rememberPartsToShow
 import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
@@ -238,6 +239,10 @@ private fun TypeChips(selected: Set<RecordType>, onSelect: (RecordType?) -> Unit
 private const val LINE_MILLIS = 500
 private const val LINE_ROWS = 10
 
+/** The rows that fill the first page are built a few per frame, so they don't hold up the tab switch. */
+private const val ROWS_PER_FRAME = 3
+private const val FIRST_PAGE_ROWS = 15
+
 /** The one-time entrance of the Log: rows rise in and the line that joins them is drawn downward. */
 @Stable
 private class LogEntrance(play: Boolean) {
@@ -250,8 +255,7 @@ private class LogEntrance(play: Boolean) {
 }
 
 @Composable
-private fun rememberLogEntrance(): LogEntrance {
-    val play = rememberPlayOnce()
+private fun rememberLogEntrance(play: Boolean): LogEntrance {
     val entrance = remember { LogEntrance(play) }
     LaunchedEffect(entrance) { entrance.line.animateTo(1f, tween(LINE_MILLIS, easing = GarageMotion.EaseOut)) }
     return entrance
@@ -260,7 +264,10 @@ private fun rememberLogEntrance(): LogEntrance {
 @Composable
 private fun Timeline(results: List<MaintenanceRecord>, filters: LogFilters, today: LocalDate, onOpen: (String) -> Unit) {
     val months = remember(results) { results.groupBy { runCatching { YearMonth.from(LocalDate.parse(it.date)) }.getOrNull() } }
-    val entrance = rememberLogEntrance()
+    val play = rememberPlayOnce()
+    val entrance = rememberLogEntrance(play)
+    val firstRows = rememberPartsToShow(FIRST_PAGE_ROWS, gradual = play, perFrame = ROWS_PER_FRAME)
+    val rowLimit = if (firstRows < FIRST_PAGE_ROWS) firstRows else Int.MAX_VALUE
     val positions = remember { TimelinePositions() }
     val spacing = GarageDesignTheme.spacing
     LazyColumn(
@@ -281,6 +288,7 @@ private fun Timeline(results: List<MaintenanceRecord>, filters: LogFilters, toda
         months.forEach { (month, records) ->
             val rowsBefore = firstRow
             firstRow += records.size
+            if (rowsBefore >= rowLimit) return@forEach
             stickyHeader(key = "month-$month") {
                 TotalRow(
                     monthTitle(month, today),
@@ -288,7 +296,7 @@ private fun Timeline(results: List<MaintenanceRecord>, filters: LogFilters, toda
                     move().zIndex(1f).background(GarageDesignTheme.colors.background).padding(top = if (rowsBefore == 0) 0.dp else spacing.xs),
                 )
             }
-            itemsIndexed(records, key = { _, record -> record.id }) { index, record ->
+            itemsIndexed(records.take(rowLimit - rowsBefore), key = { _, record -> record.id }) { index, record ->
                 val row = rowsBefore + index
                 TimelineRow(
                     record = record,

@@ -67,6 +67,7 @@ import com.almudier.mygarage.core.presentation.components.layout.GarageCardStyle
 import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.motion.enterStagger
+import com.almudier.mygarage.core.presentation.motion.rememberPartsToShow
 import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
@@ -92,6 +93,9 @@ import java.util.Locale
 private const val CHART_MONTHS = 4
 private const val SHOWN_REMINDERS = 3
 private const val LATEST_RECORDS = 3
+
+/** The parts of the page below the spend card: type tiles, reminders and latest records. */
+private const val PARTS = 3
 
 private val CardGap = 10.dp
 private val SectionHeight = 44.dp
@@ -160,9 +164,12 @@ fun DashScreenContent(
             }
             return@Column
         }
+        val parts = rememberPartsToShow(PARTS, gradual = play)
         TypeTiles(records)
+        if (parts < 2) return@Column
         SectionTitle(stringResource(R.string.dash_reminders))
         Reminders(records, intervals, today)
+        if (parts < 3) return@Column
         SectionTitle(stringResource(R.string.dash_latest))
         GarageListGroup(Modifier.fillMaxWidth()) {
             records.take(LATEST_RECORDS).forEachIndexed { index, record ->
@@ -224,7 +231,7 @@ private fun MonthChart(months: List<MonthSpend>) {
         labels = months.map { it.month.month.getDisplayName(MonthNameStyle.SHORT, Locale.ENGLISH) },
         modifier = Modifier.width(width),
         chartHeight = 72.dp,
-        stubColor = colors.onHero.copy(alpha = 0.45f),
+        stubColor = colors.onHero.copy(alpha = 0.65f),
         labelColor = colors.onHero,
         highlightColor = colors.onHero,
     )

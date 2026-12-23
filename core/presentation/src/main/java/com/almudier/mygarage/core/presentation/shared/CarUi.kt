@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -41,7 +45,7 @@ val Vehicle.makeAndYear: String
 private val PhotoAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = 0.2f)
 
 /**
- * The car picture: the user's photo, or a car icon on a neutral fill. Give every place that shows
+ * The car picture: the user's photo, or a car icon on a neutral fill when there is none or it can't be read. Give every place that shows
  * the same car `Modifier.garageSharedElement(carPhotoKey(vehicle.id))`, and it travels between them.
  */
 @Composable
@@ -51,17 +55,19 @@ fun CarVisual(
     shape: Shape = RoundedCornerShape(GarageDesignTheme.radius.lg),
 ) {
     val photo = vehicle.photoUri?.takeIf { it.isNotBlank() }
+    var isUnreadable by remember(photo) { mutableStateOf(false) }
     Box(
         modifier = modifier.clip(shape).background(GarageDesignTheme.colors.line),
         contentAlignment = Alignment.Center,
     ) {
-        if (photo != null) {
+        if (photo != null && !isUnreadable) {
             AsyncImage(
                 model = rememberSharedPhotoModel(photo),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 alignment = PhotoAlignment,
+                onError = { isUnreadable = true },
             )
         } else {
             Icon(

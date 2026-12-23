@@ -15,11 +15,6 @@
   <img src="docs/design/log-light.webp" width="240" alt="Log in the light theme">
 </p>
 
-> **Vibe coded with Claude.** This app was designed and built through conversation with
-> [Claude Code](https://claude.com/claude-code) (Anthropic's Claude Opus models). The redesign
-> started as clickable HTML mockups, and everything was implemented, run and checked on real
-> phones in the same back-and-forth. See [Built with Claude](#built-with-claude) for how.
-
 ---
 
 ## Contents
@@ -33,7 +28,6 @@
 - [Getting started](#getting-started)
 - [Testing](#testing)
 - [Releases](#releases)
-- [Built with Claude](#built-with-claude)
 - [Roadmap and known gaps](#roadmap-and-known-gaps)
 - [License](#license)
 
@@ -318,18 +312,6 @@ Without the secret, releases still publish, and the workflow logs a warning that
 [`site/`](site) is a one-page download site published with GitHub Pages at **https://khaledymoh.github.io/MyGarage/** ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Its button always downloads the newest build: every release also attaches the APK under the fixed name `MyGarage.apk`, so `releases/latest/download/MyGarage.apk` never changes. The page shows the latest version, size and date from GitHub's API.
 
 **One-time setup:** Settings → Pages → Build and deployment → Source: **GitHub Actions**. On GitHub's Free plan, Pages and public release downloads need the repository to be public.
-
-## Built with Claude
-
-MyGarage was built by "vibe coding" with **Claude Code**: the owner described what they wanted and Claude did the design and engineering work in the same conversation.
-
-1. **Explore in HTML first.** Design directions were mocked as HTML and refined over several rounds of feedback. The first look, "Cockpit", was dark only with sharp corners; the current one is light and dark with round shapes.
-2. **Design system before screens.** Claude extracted generic, slot-based primitives (Button, Card, TextField, Tabs…) into `:core:presentation` and documented each one in an HTML design-system page.
-3. **Implement in phases** on a branch: foundations → primitives → shared compositions → data → navigation → each screen → clean-up. Each phase compiled, ran on a connected phone and was checked from screenshots.
-4. **Iterate on device.** Feedback like "make the back button match" and "the big widget doesn't show reminders" went straight into fixes that were checked again on the phone.
-5. **Branding the same way.** Twelve app-icon concepts as HTML, narrowed down to the "Night Garage", then turned into adaptive-icon vectors, Figma SVGs and an animated splash.
-
-Claude works from local guide files (a `CLAUDE.md` plus short guides for screens, MVI and modules), so later sessions keep to the same architecture. They're kept out of the repo.
 
 ## Roadmap and known gaps
 

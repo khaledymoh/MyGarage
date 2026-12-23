@@ -6,6 +6,7 @@ import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.domain.maintenance.MaintenanceServiceRepository
 import com.almudier.mygarage.core.domain.maintenance.MaintenanceRepository
+import com.almudier.mygarage.core.domain.maintenance.lastDetailing
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
 import com.almudier.mygarage.core.presentation.mvi.BaseMviViewModel
 import com.almudier.mygarage.core.presentation.navigation.Navigator
@@ -32,6 +33,10 @@ class MaintenanceFormViewModel @Inject constructor(
     private var loadedKey: Pair<String, String?>? = null
     private var loadJob: Job? = null
     private var lastItemId = 0
+    /** The car's records, once read. Only for a new record. */
+    private var history: List<MaintenanceRecord>? = null
+    /** A quick pick tapped before [history] was there. */
+    private var waitingPick: String? = null
 
     init {
         serviceRepository.observeServices()
@@ -43,7 +48,7 @@ class MaintenanceFormViewModel @Inject constructor(
     override fun onEvent(intent: MaintenanceFormContract.Intent) {
         when (intent) {
             is MaintenanceFormContract.Intent.Load -> load(intent.vehicleId, intent.recordId, intent.type)
-            is MaintenanceFormContract.Intent.Update -> setState {
+            is MaintenanceFormContract.Intent.Update -> change {
                 when (intent.field) {
                     "date" -> copy(date = intent.value)
                     "mileage" -> copy(mileage = intent.value.filter(Char::isDigit))
@@ -52,7 +57,7 @@ class MaintenanceFormViewModel @Inject constructor(
                     else -> this
                 }
             }
-            is MaintenanceFormContract.Intent.UpdateItem -> setState {
+            is MaintenanceFormContract.Intent.UpdateItem -> change {
                 copy(
                     items = items.mapIndexed { i, item ->
                         if (i != intent.index) item else when (intent.field) {
@@ -68,12 +73,9 @@ class MaintenanceFormViewModel @Inject constructor(
             is MaintenanceFormContract.Intent.RemoveItem -> setState {
                 copy(items = items.filterIndexed { i, _ -> i != intent.index })
             }
-            is MaintenanceFormContract.Intent.SetType -> setState { copy(type = intent.type) }
+            is MaintenanceFormContract.Intent.SetType -> setType(intent.type)
             is MaintenanceFormContract.Intent.SetReceipt -> setState { copy(receipt = intent.uri, hasUnloadedReceipt = false) }
-            is MaintenanceFormContract.Intent.Preset -> setState {
-                val first = items.firstOrNull() ?: MaintenanceFormContract.ItemForm()
-                copy(items = listOf(first.copy(service = intent.service)) + items.drop(1))
-            }
+            is MaintenanceFormContract.Intent.Preset -> pick(intent.service)
             MaintenanceFormContract.Intent.AddItem -> setState {
                 // A new item starts unmarked, unless another field is still waiting to be fixed.
                 copy(items = items + MaintenanceFormContract.ItemForm(id = nextItemId()), showMissing = showMissing && missing.isNotEmpty())
@@ -84,16 +86,57 @@ class MaintenanceFormViewModel @Inject constructor(
         }
     }
 
+    /** For what the user types: a filled-in value they change is theirs from then on. */
+    private fun change(edit: MaintenanceFormContract.State.() -> MaintenanceFormContract.State) = setState {
+        edit().keepingTyped(before = this)
+    }
+
+    private fun setType(type: RecordType) {
+        if (type != RecordType.Detailing) waitingPick = null
+        setState { (if (type == RecordType.Detailing) this else takeOutFilledIn()).copy(type = type) }
+    }
+
+    private fun pick(service: String) {
+        setState {
+            val first = items.firstOrNull() ?: MaintenanceFormContract.ItemForm()
+            copy(items = listOf(first.copy(service = service)) + items.drop(1))
+        }
+        val state = uiState.value
+        if (state.recordId != null || state.type != RecordType.Detailing) return
+        val records = history
+        if (records == null) waitingPick = service else setState { fillIn(lastDetailing(records, service)) }
+    }
+
     private fun load(vehicleId: String, recordId: String?, type: RecordType?) {
         val key = vehicleId to recordId
         if (loadedKey == key) return
         loadedKey = key
         if (recordId == null) {
             setState { copy(vehicleId = vehicleId, recordId = null, date = LocalDate.now().toString(), type = type ?: RecordType.Maintenance) }
+            readHistory(vehicleId)
             return
         }
         setState { copy(vehicleId = vehicleId, recordId = recordId) }
         read(vehicleId, recordId)
+    }
+
+    /** For the quick picks. When it can't be read they fill in only the service, and nothing is said: the user can type the rest. */
+    private fun readHistory(vehicleId: String) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val records = try {
+                maintenanceRepository.observeRecords(vehicleId).first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                return@launch
+            }
+            history = records
+            val service = waitingPick ?: return@launch
+            waitingPick = null
+            // The user may have chosen another service in the meantime.
+            setState { if (items.firstOrNull()?.service == service) fillIn(lastDetailing(records, service)) else this }
+        }
     }
 
     private fun retry() {
@@ -193,9 +236,6 @@ class MaintenanceFormViewModel @Inject constructor(
 
     private fun nextItemId(): Int = ++lastItemId
 
-    private fun Double.asInput(): String =
-        if (this % 1.0 == 0.0) toLong().toString() else toString()
-
     private fun String.decimalOnly(): String {
         var seenDot = false
         return filter { c ->
@@ -207,3 +247,7 @@ class MaintenanceFormViewModel @Inject constructor(
         }
     }
 }
+
+/** What an amount field shows for a stored amount: "5", not "5.0". */
+internal fun Double.asInput(): String =
+    if (this % 1.0 == 0.0) toLong().toString() else toString()

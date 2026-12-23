@@ -374,8 +374,8 @@ private fun QuickPicks(selected: String, onEvent: (Intent) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.xs),
     ) {
         listOf(
-            R.string.preset_car_wash, R.string.preset_interior, R.string.preset_full,
-            R.string.preset_polish, R.string.preset_wax, R.string.preset_engine_bay,
+            R.string.preset_car_wash, R.string.preset_full, R.string.preset_polish,
+            R.string.preset_wax, R.string.preset_engine_bay,
         ).forEach { res ->
             val preset = stringResource(res)
             GarageChip(
@@ -553,7 +553,7 @@ private fun MaintenanceFormEditPreview() = FormPreviewContent(
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun MaintenanceFormDetailingPreview() =
-    FormPreviewContent(type = RecordType.Detailing, items = listOf(ItemForm(id = 1, service = "Car wash", cost = "5")))
+    FormPreviewContent(type = RecordType.Detailing, workshop = "Shine Car Wash", items = listOf(ItemForm(id = 1, service = "Car wash", cost = "5")))
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

@@ -377,4 +377,153 @@ class MaintenanceFormViewModelTest {
         form.onEvent(Intent.Save)
         assertFalse(repository.saved.single().hasReceipt)
     }
+
+    private fun detailing(date: String, service: String, cost: Double, place: String) =
+        MaintenanceRecord(date, "car", date, 0, place, cost, items = listOf(MaintenanceItem(service, cost)), type = RecordType.Detailing)
+
+    private val logged = listOf(
+        detailing("2026-10-14", "Wax", 40.0, "Wax place"),
+        detailing("2026-10-12", "Car wash", 5.0, "Shine Car Wash"),
+        detailing("2026-09-06", "Car wash", 17.0, "Old place"),
+    )
+
+    private fun detailingForm() = newForm().apply { onEvent(Intent.SetType(RecordType.Detailing)) }
+
+    private fun MaintenanceFormViewModel.assertForm(service: String, cost: String, place: String) {
+        val state = uiState.value
+        assertEquals(listOf(service, cost, place), listOf(state.items.first().service, state.items.first().cost, state.workshop))
+    }
+
+    @Test
+    fun `a quick pick fills in the last cost and place`() = runTest {
+        repository.records = flowOf(logged)
+        val form = detailingForm()
+        form.onEvent(Intent.Preset("Car wash"))
+        form.assertForm("Car wash", "5", "Shine Car Wash")
+        assertEquals(5.0, form.uiState.value.totalCost, 0.0)
+    }
+
+    @Test
+    fun `a quick pick keeps what was typed before it`() = runTest {
+        repository.records = flowOf(logged)
+        val form = detailingForm()
+        form.onEvent(Intent.UpdateItem(0, "cost", "8"))
+        form.onEvent(Intent.Preset("Car wash"))
+        form.assertForm("Car wash", "8", "Shine Car Wash")
+
+        val other = detailingForm()
+        other.onEvent(Intent.Update("workshop", "Home"))
+        other.onEvent(Intent.Preset("Car wash"))
+        other.assertForm("Car wash", "5", "Home")
+    }
+
+    @Test
+    fun `another quick pick replaces what the first filled in`() = runTest {
+        repository.records = flowOf(logged)
+        val form = detailingForm()
+        form.onEvent(Intent.Preset("Car wash"))
+        form.onEvent(Intent.Preset("Wax"))
+        form.assertForm("Wax", "40", "Wax place")
+    }
+
+    @Test
+    fun `a quick pick that was never logged clears what another filled in`() = runTest {
+        repository.records = flowOf(logged)
+        val form = detailingForm()
+        form.onEvent(Intent.Preset("Car wash"))
+        form.onEvent(Intent.Preset("Polish"))
+        form.assertForm("Polish", "", "")
+    }
+
+    @Test
+    fun `another quick pick keeps a filled-in value the user changed, even when changed back`() = runTest {
+        repository.records = flowOf(logged)
+        val form = detailingForm()
+        form.onEvent(Intent.Preset("Car wash"))
+        form.onEvent(Intent.UpdateItem(0, "cost", "50"))
+        form.onEvent(Intent.UpdateItem(0, "cost", "5"))
+        form.onEvent(Intent.Preset("Wax"))
+        form.assertForm("Wax", "5", "Wax place")
+        form.onEvent(Intent.Preset("Polish"))
+        form.assertForm("Polish", "5", "")
+    }
+
+    @Test
+    fun `switching to maintenance or upgrade takes out only what was filled in`() = runTest {
+        repository.records = flowOf(logged)
+        listOf(RecordType.Maintenance, RecordType.Upgrade).forEach { type ->
+            val form = detailingForm()
+            form.onEvent(Intent.Preset("Car wash"))
+            form.onEvent(Intent.SetType(type))
+            form.assertForm("Car wash", "", "")
+
+            val typed = detailingForm()
+            typed.onEvent(Intent.Preset("Car wash"))
+            typed.onEvent(Intent.Update("workshop", "Home"))
+            typed.onEvent(Intent.SetType(type))
+            typed.assertForm("Car wash", "", "Home")
+        }
+    }
+
+    @Test
+    fun `removing the filled-in item leaves the cost of the next one alone`() = runTest {
+        repository.records = flowOf(logged)
+        val form = detailingForm()
+        form.onEvent(Intent.Preset("Car wash"))
+        form.onEvent(Intent.AddItem)
+        form.onEvent(Intent.UpdateItem(1, "cost", "12"))
+        form.onEvent(Intent.RemoveItem(0))
+        form.onEvent(Intent.Preset("Wax"))
+        form.assertForm("Wax", "12", "Wax place")
+    }
+
+    @Test
+    fun `a quick pick in a saved record changes only the service`() = runTest {
+        repository.records = flowOf(logged)
+        repository.record = flowOf(detailing("2026-10-01", "Polish", 60.0, ""))
+        val form = editForm()
+        form.onEvent(Intent.Preset("Car wash"))
+        form.assertForm("Car wash", "60", "")
+    }
+
+    @Test
+    fun `records that arrive after the quick pick are filled in then`() = runTest {
+        val late = CompletableDeferred<List<MaintenanceRecord>>()
+        repository.records = flow { emit(late.await()) }
+        val form = detailingForm()
+        form.onEvent(Intent.Preset("Car wash"))
+        form.assertForm("Car wash", "", "")
+        form.onEvent(Intent.UpdateItem(0, "cost", "8"))
+
+        late.complete(logged)
+
+        form.assertForm("Car wash", "8", "Shine Car Wash")
+    }
+
+    @Test
+    fun `records that arrive after the type or service changed fill in nothing`() = runTest {
+        val late = CompletableDeferred<List<MaintenanceRecord>>()
+        repository.records = flow { emit(late.await()) }
+        val otherType = detailingForm()
+        otherType.onEvent(Intent.Preset("Car wash"))
+        otherType.onEvent(Intent.SetType(RecordType.Maintenance))
+        val otherService = detailingForm()
+        otherService.onEvent(Intent.Preset("Car wash"))
+        otherService.onEvent(Intent.UpdateItem(0, "service", "Ceramic coating"))
+
+        late.complete(logged)
+
+        otherType.assertForm("Car wash", "", "")
+        otherService.assertForm("Ceramic coating", "", "")
+    }
+
+    @Test
+    fun `when the records can't be read a quick pick fills in only the service and says nothing`() = runTest {
+        val errors = errors()
+        repository.records = flow { throw noConnection }
+        val form = detailingForm()
+        form.onEvent(Intent.Preset("Car wash"))
+        form.assertForm("Car wash", "", "")
+        assertTrue(errors.isEmpty())
+    }
 }

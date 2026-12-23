@@ -42,6 +42,7 @@ object MaintenanceFormContract {
         val loadFailed: Boolean = false,
         /** The user tried to save while something was missing: from then on [missing] is marked. */
         val showMissing: Boolean = false,
+        val filledIn: FilledIn = FilledIn(),
     ) : UiState {
         val missing: List<FormField>
             get() = missingFields(type, date, mileage, items)
@@ -60,7 +61,7 @@ object MaintenanceFormContract {
         data class RemoveItem(val index: Int) : Intent
         data class SetType(val type: RecordType) : Intent
         data class SetReceipt(val uri: String?) : Intent
-        /** Fills the first item with a preset service (detailing quick picks). */
+        /** Fills the first item with a preset service (detailing quick picks), and in a new record its last cost and place. */
         data class Preset(val service: String) : Intent
         data object AddItem : Intent
         data object Retry : Intent

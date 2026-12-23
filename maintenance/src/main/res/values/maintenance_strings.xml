@@ -34,7 +34,6 @@
     <string name="form_invalid_mileage">Check the mileage</string>
     <string name="form_invalid_labor">Check the labor cost</string>
     <string name="preset_car_wash">Car wash</string>
-    <string name="preset_interior">Interior clean</string>
     <string name="preset_full">Full detailing</string>
     <string name="preset_polish">Polish</string>
     <string name="preset_wax">Wax</string>

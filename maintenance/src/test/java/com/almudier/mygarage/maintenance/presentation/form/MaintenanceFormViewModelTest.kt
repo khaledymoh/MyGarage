@@ -526,4 +526,144 @@ class MaintenanceFormViewModelTest {
         form.assertForm("Car wash", "", "")
         assertTrue(errors.isEmpty())
     }
+
+    /** Goes back and tells whether the form asked instead of closing. */
+    private fun MaintenanceFormViewModel.asksOnBack(): Boolean {
+        val closed = navigator.backCount
+        onEvent(Intent.Back)
+        val asks = uiState.value.isAskingToDiscard
+        assertEquals(if (asks) closed else closed + 1, navigator.backCount)
+        return asks
+    }
+
+    @Test
+    fun `an untouched new record closes at once`() = runTest {
+        repository.records = flowOf(logged)
+        assertFalse(newForm().asksOnBack())
+        assertFalse(detailingForm().apply { onEvent(Intent.AddItem) }.asksOnBack())
+    }
+
+    @Test
+    fun `keep editing leaves everything as it was`() = runTest {
+        val form = newForm()
+        form.fillFirstItem()
+        val typed = form.uiState.value
+
+        assertTrue(form.asksOnBack())
+        form.onEvent(Intent.KeepEditing)
+
+        assertEquals(typed, form.uiState.value)
+        assertEquals(0, navigator.backCount)
+        assertTrue(form.asksOnBack())
+    }
+
+    @Test
+    fun `discard closes without saving and doesn't ask again`() = runTest {
+        val form = newForm()
+        form.fillFirstItem()
+        form.onEvent(Intent.Back)
+        form.onEvent(Intent.Discard)
+
+        assertEquals(1, navigator.backCount)
+        assertTrue(repository.saved.isEmpty())
+        assertFalse(form.uiState.value.isAskingToDiscard)
+        assertFalse(form.uiState.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `something typed and removed again is no change`() = runTest {
+        val form = newForm()
+        form.onEvent(Intent.UpdateItem(0, "cost", "30"))
+        form.onEvent(Intent.UpdateItem(0, "cost", ""))
+        assertFalse(form.asksOnBack())
+    }
+
+    @Test
+    fun `a quick pick is a change`() = runTest {
+        repository.records = flowOf(logged)
+        assertTrue(detailingForm().apply { onEvent(Intent.Preset("Car wash")) }.asksOnBack())
+    }
+
+    @Test
+    fun `an edited record asks only when it differs from the saved one`() = runTest {
+        repository.record = flowOf(stored)
+        assertFalse(editForm().asksOnBack())
+
+        val form = editForm()
+        form.onEvent(Intent.SetType(RecordType.Upgrade))
+        assertTrue(form.asksOnBack())
+        form.onEvent(Intent.KeepEditing)
+        form.onEvent(Intent.SetType(RecordType.Maintenance))
+        assertFalse(form.asksOnBack())
+    }
+
+    @Test
+    fun `a stored receipt that arrives later is no change, a picked or removed one is`() = runTest {
+        val late = CompletableDeferred<Result<String?>>()
+        repository.record = flowOf(stored)
+        repository.receipt = { late.await() }
+        val untouched = editForm()
+        val picked = editForm().apply { onEvent(Intent.SetReceipt("content://picked")) }
+        val removed = editForm().apply { onEvent(Intent.SetReceipt(null)) }
+        assertFalse(untouched.uiState.value.hasUnsavedChanges)
+
+        late.complete(Result.success("data:receipt"))
+
+        assertEquals("data:receipt", untouched.uiState.value.receipt)
+        assertFalse(untouched.asksOnBack())
+        assertTrue(picked.asksOnBack())
+        assertTrue(removed.asksOnBack())
+    }
+
+    @Test
+    fun `a record that is loading or couldn't be loaded closes at once`() = runTest {
+        repository.record = flow { awaitCancellation() }
+        assertFalse(editForm().asksOnBack())
+        repository.record = flow { throw noConnection }
+        assertFalse(editForm().asksOnBack())
+    }
+
+    @Test
+    fun `a record loaded by trying again asks only after a change`() = runTest {
+        repository.record = flow { throw noConnection }
+        val form = editForm()
+        repository.record = flowOf(stored)
+        form.onEvent(Intent.Retry)
+        assertFalse(form.uiState.value.hasUnsavedChanges)
+        form.onEvent(Intent.Update("notes", "Note"))
+        assertTrue(form.asksOnBack())
+    }
+
+    @Test
+    fun `a save that succeeds closes the form with the question open`() = runTest {
+        val saving = CompletableDeferred<Unit>()
+        repository.beforeSaveEnds = { saving.await() }
+        val form = newForm()
+        form.fillFirstItem()
+        form.onEvent(Intent.Save)
+        assertTrue(form.asksOnBack())
+
+        saving.complete(Unit)
+
+        assertEquals(1, navigator.backCount)
+        assertFalse(form.uiState.value.isAskingToDiscard)
+        assertFalse(form.uiState.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `a save that fails leaves the question open`() = runTest {
+        val saving = CompletableDeferred<Unit>()
+        repository.beforeSaveEnds = { saving.await() }
+        repository.saveResult = Result.failure(noConnection)
+        val form = newForm()
+        form.fillFirstItem()
+        form.onEvent(Intent.Save)
+        form.onEvent(Intent.Back)
+
+        saving.complete(Unit)
+
+        assertTrue(form.uiState.value.isAskingToDiscard)
+        assertTrue(form.uiState.value.hasUnsavedChanges)
+        assertEquals(0, navigator.backCount)
+    }
 }

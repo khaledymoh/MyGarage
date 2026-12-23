@@ -25,7 +25,13 @@ object VehicleFormContract {
         val loadFailed: Boolean = false,
         /** The user tried to save while something was wrong: from then on [invalid] is marked. */
         val showInvalid: Boolean = false,
+        /** What the form showed when it was ready to edit. Null until then. */
+        val original: CarContent? = null,
+        val isAskingToDiscard: Boolean = false,
     ) : UiState {
+        val hasUnsavedChanges: Boolean
+            get() = hasUnsavedChanges(original, content())
+
         val invalid: List<VehicleField>
             get() = invalidFields(manufacturer, model, year, mileage, minMileage)
 
@@ -41,7 +47,10 @@ object VehicleFormContract {
         data class Load(val id: String?) : Intent
         data class Update(val field: String, val value: String) : Intent
         data object Retry : Intent
+        /** Closes the form, or asks first when there are unsaved changes. */
         data object Back : Intent
+        data object KeepEditing : Intent
+        data object Discard : Intent
         data object Save : Intent
     }
 

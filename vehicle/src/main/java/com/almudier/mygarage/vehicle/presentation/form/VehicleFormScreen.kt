@@ -1,5 +1,6 @@
 package com.almudier.mygarage.vehicle.presentation.form
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,6 +68,7 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBa
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.CarVisual
+import com.almudier.mygarage.core.presentation.shared.DiscardChangesDialog
 import com.almudier.mygarage.core.presentation.shared.LoadFailed
 import com.almudier.mygarage.core.presentation.text.formatNumber
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -86,6 +88,7 @@ fun VehicleFormScreen(route: VehicleFormRoute, viewModel: VehicleFormViewModel =
             }
         }
     }
+    BackHandler(enabled = state.hasUnsavedChanges) { viewModel.onEvent(Intent.Back) }
     val isEditing = route.vehicleId != null
     // Until Load arrives the state is an empty new car, which would show for a frame.
     val isLoading = state.isLoading || state.vehicleId != route.vehicleId
@@ -104,6 +107,9 @@ fun VehicleFormContent(
 ) {
     val spacing = GarageDesignTheme.spacing
     val fields = rememberFieldMarks(state.invalid, state.showInvalid, refusedSaves)
+    if (state.isAskingToDiscard) {
+        DiscardChangesDialog(onKeepEditing = { onEvent(Intent.KeepEditing) }, onDiscard = { onEvent(Intent.Discard) })
+    }
     GarageScaffold(
         topBar = {
             GarageTopBar(
@@ -351,6 +357,11 @@ private fun VehicleFormLowMileagePreview() =
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun VehicleFormSavingPreview() = VehicleFormContent(previewState.copy(isSaving = true), onEvent = {})
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun VehicleFormDiscardPreview() = VehicleFormContent(previewState.copy(isAskingToDiscard = true), onEvent = {})
 
 @Preview
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

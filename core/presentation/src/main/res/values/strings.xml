@@ -9,6 +9,10 @@
     <string name="common_add_custom">Add \"%1$s\"</string>
     <string name="common_close">Close</string>
     <string name="common_try_again">Try again</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_text">What you entered won\'t be saved.</string>
+    <string name="discard_keep_editing">Keep editing</string>
+    <string name="discard_confirm">Discard</string>
     <string name="common_settings">Settings</string>
     <string name="common_maintenance">Maintenance</string>
     <string name="type_plural_maintenance">Maintenance</string>

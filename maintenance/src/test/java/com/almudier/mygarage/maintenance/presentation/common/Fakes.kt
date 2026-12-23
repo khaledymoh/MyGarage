@@ -17,6 +17,8 @@ class FakeMaintenanceRepository(var record: Flow<MaintenanceRecord?> = emptyFlow
     var receipt: suspend () -> Result<String?> = { Result.success("data:receipt") }
     var saveResult: Result<Unit> = Result.success(Unit)
     var deleteResult: Result<Unit> = Result.success(Unit)
+    /** Lets a test look at the time between the start and the end of a save. */
+    var beforeSaveEnds: suspend () -> Unit = {}
     val saved = mutableListOf<MaintenanceRecord>()
     val deleted = mutableListOf<String>()
 
@@ -26,6 +28,7 @@ class FakeMaintenanceRepository(var record: Flow<MaintenanceRecord?> = emptyFlow
 
     override suspend fun saveRecord(record: MaintenanceRecord): Result<MaintenanceRecord> {
         saved += record
+        beforeSaveEnds()
         return saveResult.map { record }
     }
 

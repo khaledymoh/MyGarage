@@ -24,6 +24,8 @@ class FakeVehicleRepository(car: Vehicle? = null) : VehicleRepository {
     var source: Flow<Vehicle?>? = null
     var saveResult: Result<Unit> = Result.success(Unit)
     var deleteResult: Result<Unit> = Result.success(Unit)
+    /** Lets a test look at the time between the start and the end of a save. */
+    var beforeSaveEnds: suspend () -> Unit = {}
     val saved = mutableListOf<Vehicle>()
     val deleted = mutableListOf<String>()
 
@@ -39,6 +41,7 @@ class FakeVehicleRepository(car: Vehicle? = null) : VehicleRepository {
 
     override suspend fun saveVehicle(vehicle: Vehicle): Result<Vehicle> {
         saved += vehicle
+        beforeSaveEnds()
         return saveResult.map { vehicle }
     }
 }

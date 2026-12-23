@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/dash.webp" width="240" alt="Dash">
-  <img src="docs/screenshots/log.webp" width="240" alt="Log">
-  <img src="docs/screenshots/insights.webp" width="240" alt="Insights">
+  <img src="docs/design/dash-light.webp" width="240" alt="Dash in the light theme">
+  <img src="docs/design/dash-dark.webp" width="240" alt="Dash in the dark theme">
+  <img src="docs/design/log-light.webp" width="240" alt="Log in the light theme">
 </p>
 
 > **Vibe coded with Claude.** This app was designed and built through conversation with
@@ -25,10 +25,10 @@
 ## Contents
 
 - [Features](#features)
-- [Screenshots](#screenshots)
+- [Screens](#screens)
 - [Architecture](#architecture)
 - [Project structure](#project-structure)
-- [Design system: Cockpit](#design-system-cockpit)
+- [Design system](#design-system)
 - [Data model](#data-model)
 - [Getting started](#getting-started)
 - [Testing](#testing)
@@ -46,32 +46,35 @@
 
 **Records: three kinds, kept separate**
 - **Maintenance** visits (with mileage), **Upgrades** (build list) and **Detailing** (car washes)
-- Each record has several items, each split into **parts** and **labour** cost with its own notes
+- Each record has one or more items with their own notes; maintenance and upgrades split the cost into **parts** and **labor**
 - Workshop, visit notes and a **receipt or photo** attached to the record
 - Service names autocomplete from a list that learns your custom entries
-- Edit or delete any record; the total and item count stay pinned at the bottom of the form
+- Edit or delete any record; the total stays on the Save button at the bottom of the form
 
 **Dash**: the picked car at a glance
-- **Total spent, all time**, split by type, plus a by-month bar chart
-- This month compared with last month, and days since the last wash with the average gap between washes
-- **Service reminders by time, not odometer** (oil every 6 months, inspection every 12 …), coloured as on track, due soon or overdue
+- **Total spent**, this month's spend, and the last four months as bars split by type
+- What maintenance, upgrades and detailing cost so far
+- **Service reminders by time, not odometer** (oil every 6 months, inspection every 12 …), coloured as on track, due soon or overdue, plus how long ago the last car wash was
 - Latest records
 
 **Log**
-- Full history grouped by month with monthly totals
+- Full history as a timeline, grouped by month with monthly totals
 - Search within the picked car, type chips, and a filters sheet (service, date range, mileage range)
 
 **Insights**
 - This year or all time: breakdown by type, average spend per month, wash count and cost
 - The **build list**: every upgrade part ranked by cost
+- Where the money went: the workshops and shops you spent the most at
 
 **Settings**
 - Edit service intervals (months per service)
+- **Appearance**: Light, Dark or Same as phone
 - Currency; every amount in the app shows it ("35 JOD")
 - Sign out
 
 **Home-screen widget** (Jetpack Glance)
 - One resizable widget: **small** (total and the most urgent reminder), **medium** (total and three reminders), **large** (a mini Dash)
+- Follows the phone's light or dark mode
 - Refreshes whenever you leave the app and every 3 hours
 
 **Updates**
@@ -79,29 +82,36 @@
 - Driven by Firebase Remote Config, which the release workflow updates, so open apps hear about new releases within seconds
 
 **Polish**
-- Cockpit dark design system with frosted-glass sticky bars (Haze blur)
+- Light and dark themes with equal weight
+- Motion that follows the phone's animation setting: numbers count up, bars grow, and a car's photo travels between screens
+- A failed load says so and offers **Try again**; it never looks like an empty garage
 - Adaptive launcher icon with a themed (Material You) monochrome layer
-- Animated splash screen: the garage's headlights switch on (Android 12+)
+- Animated splash screen: the garage's headlights switch on (Android 12+), light or dark to match the app
 
-## Screenshots
+## Screens
 
-| Garage | Dash | Dash, continued |
+| Garage | Dash | Log |
 |:-:|:-:|:-:|
-| <img src="docs/screenshots/garage.webp" width="240"> | <img src="docs/screenshots/dash.webp" width="240"> | <img src="docs/screenshots/dash2.webp" width="240"> |
-| **Log** | **Filters** | **Record detail** |
-| <img src="docs/screenshots/log.webp" width="240"> | <img src="docs/screenshots/filters.webp" width="240"> | <img src="docs/screenshots/detail.webp" width="240"> |
-| **Add record** | **Insights** | **Settings** |
-| <img src="docs/screenshots/form.webp" width="240"> | <img src="docs/screenshots/insights.webp" width="240"> | <img src="docs/screenshots/settings.webp" width="240"> |
+| <img src="docs/design/garage-light.webp" width="240" alt="Garage"> | <img src="docs/design/dash-light.webp" width="240" alt="Dash"> | <img src="docs/design/log-light.webp" width="240" alt="Log"> |
+| **Filters** | **Add log** | **Record** |
+| <img src="docs/design/filters-light.webp" width="240" alt="Filters"> | <img src="docs/design/add-log-light.webp" width="240" alt="Add log"> | <img src="docs/design/record-light.webp" width="240" alt="Record"> |
+| **Insights** | **Settings** | **Sign in** |
+| <img src="docs/design/insights-light.webp" width="240" alt="Insights"> | <img src="docs/design/settings-light.webp" width="240" alt="Settings"> | <img src="docs/design/sign-in-light.webp" width="240" alt="Sign in"> |
 
-**Widget**: small, medium and large
+**Dark theme**
+
+| Dash | Log | Insights |
+|:-:|:-:|:-:|
+| <img src="docs/design/dash-dark.webp" width="240" alt="Dash, dark"> | <img src="docs/design/log-dark.webp" width="240" alt="Log, dark"> | <img src="docs/design/insights-dark.webp" width="240" alt="Insights, dark"> |
+
+**Widget**: large, medium and small
 
 <p>
-  <img src="docs/screenshots/widget-small.webp" width="180" alt="Small widget">
-  <img src="docs/screenshots/widget-medium.webp" width="350" alt="Medium widget">
-  <img src="docs/screenshots/widget-large.webp" width="300" alt="Large widget">
+  <img src="docs/design/widget-light.webp" width="300" alt="Widget sizes, light">
+  <img src="docs/design/widget-dark.webp" width="300" alt="Widget sizes, dark">
 </p>
 
-Screenshots are from a Galaxy S24 Ultra with real data.
+These pictures are the design mockups the app was built from, not screenshots from a phone.
 
 ## Architecture
 
@@ -109,14 +119,14 @@ A **multi-module, single-activity** app built on these pieces:
 
 | Layer | What it uses |
 |---|---|
-| UI | Jetpack Compose, Material 3 as a base, custom **Cockpit** design system, Haze for glass blur |
+| UI | Jetpack Compose, Material 3 as a base, custom design system |
 | Presentation | **MVI**: a `State`, `Intent` and `Effect` contract per screen, with ViewModels on a shared `BaseMviViewModel` |
 | Navigation | **Navigation 3**: type-safe `NavKey` routes, `entryProvider`, a separate back stack per tab |
 | DI | **Hilt** throughout, plus a Hilt `EntryPoint` for the widget |
 | Domain | Pure Kotlin models and logic (reminders, spending) and repository interfaces |
 | Data | **Firebase Auth**, **Cloud Firestore** (offline cache), **DataStore** for device settings |
 | Widget | **Jetpack Glance** |
-| Build | Gradle convention plugins in `build-logic`, a version catalog, AGP 9, Kotlin 2.3, R8 |
+| Build | Gradle convention plugins in `build-logic`, a version catalog, AGP 9, Kotlin 2.3 |
 
 ```mermaid
 flowchart TD
@@ -142,7 +152,7 @@ flowchart TD
 - Only `:app` depends on feature implementations, because it owns the navigation graph and the DI root.
 - Design-system primitives never import `core.domain`. Anything that knows the domain lives in `core.presentation.shared`.
 
-**App flow**: Sign in → Garage (pick a car) → the car's tabs: **Dash · Log · + · Insights · Settings**. The centre **+** opens the add-record form directly.
+**App flow**: Sign in → Garage (pick a car) → the car's tabs: **Dash · Log · Insights · Settings**. The **+** button beside the bottom bar opens the Add log form.
 
 ## Project structure
 
@@ -153,36 +163,40 @@ MyGarage/
 │   ├── domain/              Models (Vehicle, MaintenanceRecord, RecordType…), reminders + spending logic, repo interfaces, unit tests
 │   ├── data/                Firestore + DataStore repositories, photo/receipt encoding, Hilt modules
 │   └── presentation/
-│       ├── components/      Generic slot-based primitives: GarageButton, GarageCard, GarageTextField, GarageTabs, GarageBottomSheet, GarageGlassScaffold…
+│       ├── components/      Generic slot-based primitives: GarageButton, GarageCard, GarageTextField, GarageTabs, GarageBottomSheet, GarageScaffold…
 │       ├── shared/          Domain-aware pieces: Amount + LocalCurrency, RecordRow, RecordTypeTabs, CarVisual, AttachmentField
-│       └── theme/           Cockpit tokens: colours, typography, spacing, radius, stroke
+│       ├── motion/          Shared animations: entrances, count-up, shared elements, press feedback
+│       └── theme/           Light and dark tokens: colours, typography, spacing, radius, stroke
 ├── authentication/ (+api)   Google sign-in, SignOutUseCase
 ├── garage/ (+api)           Car picker
 ├── vehicle/ (+api)          Dash, Log, Insights, car profile, vehicle form
 ├── maintenance/ (+api)      Add/edit record form, record detail, receipts
-├── settings/ (+api)         Service intervals, currency, account
+├── settings/ (+api)         Service intervals, appearance, currency, account
 ├── resources/               Shared string resources
 ├── build-logic/convention/  Gradle convention plugins (application, library, feature, core)
 ├── design/app-icon/         Icon source SVGs and the Play Store PNG
-├── docs/screenshots/        README and download-page images
+├── docs/design/             README images
+├── docs/screenshots/        App icon and download-page images
 └── site/                    Download page (GitHub Pages)
 ```
 
-## Design system: Cockpit
+## Design system
 
-Dark only, with the **Ice** palette and **sharp** corners.
+Light and dark themes, one blue for actions, round shapes and the **Figtree** typeface.
 
-| Token | Value |
-|---|---|
-| Background / surface | `#080B11` / `#111722` |
-| Primary (Ice blue) | `#5AA9FF` |
-| Text / dim / mute | `#EDF2FA` / `#93A1B7` / `#5A677D` |
-| Maintenance · Upgrades · Detailing | teal `#4FD8C4` · amber `#FFB547` · violet `#B39DFF` |
-| Good · Warning · Danger | `#4FD8C4` · `#FFC857` · `#FF7A85` |
-| Radius | 2–8dp |
+| Token | Light | Dark |
+|---|---|---|
+| Background / surface | `#F0F2F4` / `#FFFFFF` | `#131519` / `#1E2126` |
+| Primary | `#1569CF` | `#6FAAF0` |
+| Text / dim | `#171A1E` / `#59626C` | `#E2E5E9` / `#A3AAB4` |
+| Maintenance (text and icons) | `#0A6355` | `#7FD0BD` |
+| Upgrades (text and icons) | `#8A4700` | `#EBB565` |
+| Detailing (text and icons) | `#4F40B0` | `#B8B0E0` |
+| Good · Warning · Danger | `#0A6355` · `#8A4700` · `#B3261E` | `#7FD0BD` · `#EBB565` · `#F2A199` |
 
-Numbers use monospace tabular figures, and every amount is shown with its currency.
-The design was worked out as HTML mockups (every screen, every component, app icons and widgets), which are kept outside the repo.
+Cards have a 20–24dp radius, fields 16–18dp, and buttons and chips are fully round.
+Each record type keeps its colour everywhere: icons, tiles and chart bars. Every amount is shown with its currency.
+The design was worked out as HTML mockups (every screen, the widget and the app icon), which are kept outside the repo.
 
 ## Data model
 
@@ -197,7 +211,7 @@ users/{uid}
 └── maintenanceServices/{id}               name, custom   (the autocomplete list)
 ```
 
-Device settings live in DataStore: the selected car, currency and service intervals.
+Device settings live in DataStore: the selected car, appearance, currency and service intervals.
 
 ## Getting started
 
@@ -244,17 +258,19 @@ keyPassword=…
 ## Testing
 
 ```bash
-./gradlew :core:domain:test
+./gradlew :app:testDebugUnitTest :core:domain:testDebugUnitTest :core:data:testDebugUnitTest :garage:testDebugUnitTest :maintenance:testDebugUnitTest :vehicle:testDebugUnitTest
+```
+```bash
+./gradlew checkModuleGraph
 ```
 
-Unit tests cover the domain rules: time-based reminder states (`RemindersTest`) and spending totals and monthly splits (`SpendingTest`).
-Every screen, the widget sizes, the launcher icon and the splash were also checked by hand on a Galaxy S24 Ultra and a Galaxy Note 20.
+Unit tests cover the domain rules (reminders, spending, appearance), the ViewModels of the garage, car and record screens, form validation, how an empty offline answer is handled, and the widget's states and layout. `checkModuleGraph` enforces the module and package rules.
 
 ## Releases
 
 Every merge to `main` publishes a new release automatically ([`.github/workflows/release.yml`](.github/workflows/release.yml)). The workflow:
 
-1. Runs the unit tests.
+1. Runs the `:core:domain` unit tests.
 2. Builds the release APK, signed with the release key.
 3. Checks the APK's signature.
 4. Creates a GitHub release `v1.1.<run>` with the APK attached and notes generated from the merged pull requests.
@@ -307,10 +323,10 @@ Without the secret, releases still publish, and the workflow logs a warning that
 
 MyGarage was built by "vibe coding" with **Claude Code**: the owner described what they wanted and Claude did the design and engineering work in the same conversation.
 
-1. **Explore in HTML first.** Three redesign directions were mocked as HTML. "B · Cockpit" was picked, refined over several rounds of feedback, and given colour and corner-radius variants (Ice + Sharp won).
+1. **Explore in HTML first.** Design directions were mocked as HTML and refined over several rounds of feedback. The first look, "Cockpit", was dark only with sharp corners; the current one is light and dark with round shapes.
 2. **Design system before screens.** Claude extracted generic, slot-based primitives (Button, Card, TextField, Tabs…) into `:core:presentation` and documented each one in an HTML design-system page.
 3. **Implement in phases** on a branch: foundations → primitives → shared compositions → data → navigation → each screen → clean-up. Each phase compiled, ran on a connected phone and was checked from screenshots.
-4. **Iterate on device.** Feedback like "make the back button match", "sticky glass toolbar" and "the big widget doesn't show reminders" went straight into fixes that were checked again on the phone.
+4. **Iterate on device.** Feedback like "make the back button match" and "the big widget doesn't show reminders" went straight into fixes that were checked again on the phone.
 5. **Branding the same way.** Twelve app-icon concepts as HTML, narrowed down to the "Night Garage", then turned into adaptive-icon vectors, Figma SVGs and an animated splash.
 
 Claude works from local guide files (a `CLAUDE.md` plus short guides for screens, MVI and modules), so later sessions keep to the same architecture. They're kept out of the repo.
@@ -318,12 +334,11 @@ Claude works from local guide files (a `CLAUDE.md` plus short guides for screens
 ## Roadmap and known gaps
 
 - **Export / import backup**: shown in Settings as "Coming soon"
-- **Distance unit, date format and appearance** are fixed (km, `12 Oct 2026`, dark). They're shown in Settings but can't be changed yet
+- **Distance unit and date format** are fixed (km, `12 Oct 2026`). They're shown in Settings but can't be changed yet
 - **Localisation**: English only; the app is RTL-ready (`supportsRtl`) but has no Arabic strings yet
-- **Mono font**: the system monospace is used. Bundling JetBrains Mono would match the mockups exactly
 - **Widget taps** open the app. They could deep-link to the add form for a specific service
 - **Receipts** are base64 in Firestore, which works for photos under Firestore's 1 MB document limit. Cloud Storage would scale better
-- **Tests**: no UI or instrumentation tests yet. CI runs the unit tests only as part of each release
+- **Tests**: no UI or instrumentation tests yet. CI runs only the `:core:domain` tests, as part of each release
 
 ## License
 

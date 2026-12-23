@@ -1,124 +1,110 @@
 package com.almudier.mygarage.core.presentation.shared
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.almudier.mygarage.core.domain.model.RecordType
-import com.almudier.mygarage.core.domain.model.Vehicle
-import com.almudier.mygarage.core.presentation.GarageThemeWrapper
+import com.almudier.mygarage.core.domain.vehicle.RecordType
+import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.R
-import com.almudier.mygarage.core.presentation.ThemePreviews
-import com.almudier.mygarage.core.presentation.components.GarageCard
-import com.almudier.mygarage.core.presentation.components.GarageCardStyle
-import com.almudier.mygarage.core.presentation.components.GarageIconButton
-import com.almudier.mygarage.core.presentation.components.GarageIconButtonStyle
-import com.almudier.mygarage.core.presentation.components.GarageListItem
-import com.almudier.mygarage.core.presentation.components.GarageTab
-import com.almudier.mygarage.core.presentation.components.GarageTabs
-import com.almudier.mygarage.core.presentation.components.rememberPhotoModel
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
+import com.almudier.mygarage.core.presentation.components.display.rememberPhotoModel
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
+import com.almudier.mygarage.core.presentation.components.input.GarageFieldGroup
+import com.almudier.mygarage.core.presentation.components.input.GarageFieldRow
+import com.almudier.mygarage.core.presentation.motion.GarageMotion
+import com.almudier.mygarage.core.presentation.motion.pressScale
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-/** Maintenance / Upgrade / Detailing tabs on the add screen. */
+/** The Maintenance, Upgrade and Detailing choice on the add screen. */
 @Composable
 fun RecordTypeTabs(selected: RecordType, onSelect: (RecordType) -> Unit, modifier: Modifier = Modifier) {
-    GarageTabs(modifier) {
-        RecordType.entries.forEach { type ->
-            GarageTab(
-                text = stringResource(type.tabLabel),
-                selected = type == selected,
-                onClick = { onSelect(type) },
-                dot = type.color,
-            )
-        }
-    }
-}
-
-private val CarSilhouette = Color(0xFFDBE5F3)
-
-/**
- * The car picture: the user's photo, or a silhouette over a soft glow in the primary color.
- * With [glow] off it renders as a compact tile (for headers).
- */
-@Composable
-fun CarVisual(vehicle: Vehicle, modifier: Modifier = Modifier, glow: Boolean = true) {
-    val colors = GarageDesignTheme.colors
-    val photo = vehicle.photoUri
-    BoxWithConstraints(
-        modifier = modifier
-            .clip(RoundedCornerShape(GarageDesignTheme.radius.xs))
-            .then(if (!glow) Modifier.background(colors.surface) else Modifier),
-        contentAlignment = Alignment.Center,
+    Row(
+        modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val iconSize = minOf(maxWidth * 0.55f, maxHeight * 0.8f)
-        if (photo != null) {
-            AsyncImage(
-                model = rememberPhotoModel(photo),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            val glowColor = colors.primary.copy(alpha = 0.26f)
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (glow) Modifier.drawBehind {
-                            drawOval(
-                                brush = Brush.radialGradient(
-                                    listOf(glowColor, Color.Transparent),
-                                    center = Offset(size.width / 2, size.height * 0.6f),
-                                    radius = size.minDimension * 0.9f,
-                                ),
-                                topLeft = Offset(size.width * 0.05f, size.height * 0.1f),
-                                size = androidx.compose.ui.geometry.Size(size.width * 0.9f, size.height * 0.85f),
-                            )
-                        } else Modifier
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.DirectionsCar,
-                    contentDescription = null,
-                    tint = CarSilhouette,
-                    modifier = Modifier.size(iconSize),
-                )
-            }
+        RecordType.entries.forEach { type ->
+            RecordTypeTile(type, selected = type == selected, onClick = { onSelect(type) }, Modifier.weight(1f))
         }
     }
 }
 
+@Composable
+private fun RecordTypeTile(type: RecordType, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val colors = GarageDesignTheme.colors
+    val accent = type.accent
+    val shape = RoundedCornerShape(GarageDesignTheme.radius.md)
+    val interaction = remember { MutableInteractionSource() }
+    val fill by animateColorAsState(if (selected) accent.container else GarageDesignTheme.controlFill, GarageMotion.quick(), label = "typeFill")
+    val content by animateColorAsState(if (selected) accent.content else colors.text, GarageMotion.quick(), label = "typeContent")
+    val edge by animateColorAsState(if (selected) accent.content else accent.content.copy(alpha = 0f), GarageMotion.quick(), label = "typeEdge")
+    Column(
+        modifier
+            .pressScale(interaction)
+            .heightIn(min = 84.dp)
+            .clip(shape)
+            .drawBehind { drawRect(fill) }
+            .border(GarageDesignTheme.stroke.thick, edge, shape)
+            .selectable(selected = selected, interactionSource = interaction, indication = ripple(), role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = GarageDesignTheme.spacing.xxs, vertical = GarageDesignTheme.spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Icon(type.icon, contentDescription = null, tint = content, modifier = Modifier.size(26.dp))
+        val style = GarageDesignTheme.typography.caption.copy(color = content, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(
+            stringResource(type.label),
+            style = style,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            // Shrinks at large font sizes: "Maintenance" would otherwise break inside the word.
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
+        )
+    }
+}
+
 /**
- * Attach a receipt or photo. Empty: dashed card. Attached: thumbnail with a remove button.
- * [photo] is a content URI or a `data:` URI, like [Vehicle.photoUri].
+ * Attach a receipt or photo, as a row of a [GarageFieldGroup]: a button when empty, a thumbnail
+ * with a remove button when attached. [photo] is a content URI or a `data:` URI, like [Vehicle.photoUri].
+ * [label] is the text while there is no [photo] to show.
  */
 @Composable
 fun AttachmentField(
@@ -129,35 +115,34 @@ fun AttachmentField(
     label: String = stringResource(R.string.attachment_receipt),
 ) {
     val colors = GarageDesignTheme.colors
-    if (photo == null) {
-        GarageCard(
-            modifier = modifier.fillMaxWidth(),
-            style = GarageCardStyle.Dashed,
-            onClick = onPick,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 18.dp, horizontal = 12.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.AutoMirrored.Rounded.ReceiptLong, contentDescription = null, tint = colors.dim, modifier = Modifier.size(22.dp))
-                Text(label, style = GarageDesignTheme.typography.body, color = colors.dim)
-            }
-        }
-    } else {
-        GarageCard(modifier = modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-            GarageListItem(
-                onClick = onPick,
-                leading = {
-                    AsyncImage(
-                        model = rememberPhotoModel(photo),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(GarageDesignTheme.radius.xs)).background(colors.surface1),
-                    )
-                },
-                headline = { Text(stringResource(R.string.attachment_attached)) },
-                trailing = {
-                    GarageIconButton(Icons.Rounded.Close, stringResource(R.string.attachment_remove), onClick = onRemove, style = GarageIconButtonStyle.Ghost)
-                },
+    val spacing = GarageDesignTheme.spacing
+    Row(
+        modifier
+            .fillMaxWidth()
+            .animateContentSize(GarageMotion.standard())
+            .heightIn(min = if (photo == null) 52.dp else 60.dp)
+            .clickable(role = Role.Button, onClick = onPick)
+            .padding(start = spacing.nr, end = if (photo == null) spacing.nr else spacing.xxs, top = spacing.xs, bottom = spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (photo == null) {
+            Icon(GarageIcons.Camera, contentDescription = null, tint = colors.text, modifier = Modifier.size(22.dp))
+        } else {
+            AsyncImage(
+                model = rememberPhotoModel(photo),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(GarageDesignTheme.radius.xs)).background(colors.surface1),
             )
+        }
+        Text(
+            if (photo == null) label else stringResource(R.string.attachment_attached),
+            style = GarageDesignTheme.typography.label,
+            modifier = Modifier.weight(1f),
+        )
+        if (photo != null) {
+            GarageIconButton(GarageIcons.Close, stringResource(R.string.attachment_remove), onClick = onRemove, style = GarageIconButtonStyle.Ghost)
         }
     }
 }
@@ -179,13 +164,10 @@ fun ReceiptPreview(photo: String, modifier: Modifier = Modifier, contentScale: C
 private fun SharedCompositionsPreview() {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         RecordTypeTabs(RecordType.Upgrade, onSelect = {})
-        CarVisual(Vehicle("v", "BMW", "330e", 2020, "M Sport", 48600, "", color = "Grey"), Modifier.fillMaxWidth().height(120.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
-            Amount(2290.0, size = AmountSize.Hero)
-            Amount(755.0, size = AmountSize.Large)
-            Amount(35.0)
-            Amount(0.0)
+        GarageFieldGroup {
+            GarageFieldRow(isFirst = true) { AttachmentField(photo = null, onPick = {}, onRemove = {}) }
+            GarageFieldRow { AttachmentField(photo = null, onPick = {}, onRemove = {}, label = stringResource(R.string.attachment_saved)) }
+            GarageFieldRow(isLast = true) { AttachmentField(photo = "content://receipt", onPick = {}, onRemove = {}) }
         }
-        AttachmentField(photo = null, onPick = {}, onRemove = {})
     }
 }

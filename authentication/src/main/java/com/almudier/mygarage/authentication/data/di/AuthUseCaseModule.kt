@@ -1,7 +1,7 @@
 package com.almudier.mygarage.authentication.data.di
 
 import com.almudier.mygarage.authentication.api.SignOutUseCase
-import com.almudier.mygarage.authentication.domain.usecase.SignOutUseCaseImpl
+import com.almudier.mygarage.authentication.domain.auth.SignOutUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

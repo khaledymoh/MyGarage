@@ -1,13 +1,13 @@
 package com.almudier.mygarage.core.data.di
 
-import com.almudier.mygarage.core.data.repository.MaintenanceServiceRepositoryImpl
-import com.almudier.mygarage.core.data.repository.AppSettingsRepositoryImpl
-import com.almudier.mygarage.core.data.repository.MaintenanceRepositoryImpl
-import com.almudier.mygarage.core.data.repository.VehicleRepositoryImpl
-import com.almudier.mygarage.core.domain.repository.AppSettingsRepository
-import com.almudier.mygarage.core.domain.repository.MaintenanceRepository
-import com.almudier.mygarage.core.domain.repository.MaintenanceServiceRepository
-import com.almudier.mygarage.core.domain.repository.VehicleRepository
+import com.almudier.mygarage.core.data.maintenance.MaintenanceServiceRepositoryImpl
+import com.almudier.mygarage.core.data.settings.AppSettingsRepositoryImpl
+import com.almudier.mygarage.core.data.maintenance.MaintenanceRepositoryImpl
+import com.almudier.mygarage.core.data.vehicle.VehicleRepositoryImpl
+import com.almudier.mygarage.core.domain.settings.AppSettingsRepository
+import com.almudier.mygarage.core.domain.maintenance.MaintenanceRepository
+import com.almudier.mygarage.core.domain.maintenance.MaintenanceServiceRepository
+import com.almudier.mygarage.core.domain.vehicle.VehicleRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Binds
 import dagger.Module

@@ -2,4 +2,6 @@
 <resources>
     <!-- Match the launcher's own widget corner radius. -->
     <dimen name="widget_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <!-- The smallest it gets. The widget rounds further when the launcher's radius is larger (innerRadius). -->
+    <dimen name="widget_inner_radius">8dp</dimen>
 </resources>

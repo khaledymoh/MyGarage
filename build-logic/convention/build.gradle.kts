@@ -32,5 +32,9 @@ gradlePlugin {
             id = libs.plugins.app.android.application.get().pluginId
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("appModuleGraph") {
+            id = libs.plugins.app.module.graph.get().pluginId
+            implementationClass = "ModuleGraphConventionPlugin"
+        }
     }
 }

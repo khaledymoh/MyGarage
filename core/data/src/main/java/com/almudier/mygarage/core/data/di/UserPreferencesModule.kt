@@ -5,8 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
+import com.almudier.mygarage.core.data.datastore.UserPreferences
 import com.almudier.mygarage.core.data.datastore.UserPreferencesSerializer
-import com.almudier.mygarage.core.data.model.UserPreferences
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

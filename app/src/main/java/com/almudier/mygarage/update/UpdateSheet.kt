@@ -4,27 +4,29 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.almudier.mygarage.R
-import com.almudier.mygarage.core.presentation.components.GarageBottomSheet
-import com.almudier.mygarage.core.presentation.components.GarageButton
-import com.almudier.mygarage.core.presentation.components.GarageButtonStyle
+import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
+import com.almudier.mygarage.core.presentation.components.buttons.GarageButtonStyle
+import com.almudier.mygarage.core.presentation.components.display.GarageArt
+import com.almudier.mygarage.core.presentation.components.overlay.GarageBottomSheet
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
-import com.almudier.mygarage.core.presentation.R as PresentationR
 
 /**
  * Offers a newer release. A required update can't be dismissed (no swipe, back or tap outside);
@@ -32,47 +34,36 @@ import com.almudier.mygarage.core.presentation.R as PresentationR
  */
 @Composable
 fun UpdateSheet(update: AppUpdate, onLater: () -> Unit) {
-    val colors = GarageDesignTheme.colors
     val context = LocalContext.current
     GarageBottomSheet(onDismissRequest = onLater, dismissible = !update.required) {
-        Column(
-            Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Image(
-                painterResource(PresentationR.drawable.garage_logo),
-                contentDescription = null,
-                modifier = Modifier.size(width = 96.dp, height = 80.dp),
-            )
-            Text(
-                stringResource(if (update.required) R.string.update_required_title else R.string.update_available_title),
-                style = GarageDesignTheme.typography.h2,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                stringResource(
-                    if (update.required) R.string.update_required_text else R.string.update_available_text,
-                    update.versionName,
-                ),
-                style = GarageDesignTheme.typography.body.copy(color = colors.dim),
-                textAlign = TextAlign.Center,
-            )
-        }
-        Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        UpdateContent(update.versionName, update.required, onUpdate = { openInChrome(context, update.url) }, onLater = onLater)
+    }
+}
+
+@Composable
+private fun UpdateContent(versionName: String, required: Boolean, onUpdate: () -> Unit, onLater: () -> Unit) {
+    val spacing = GarageDesignTheme.spacing
+    val typography = GarageDesignTheme.typography
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        GarageArt(Modifier.width(96.dp))
+        Text(
+            stringResource(if (required) R.string.update_required_title else R.string.update_available_title),
+            style = typography.h2.copy(textAlign = TextAlign.Center),
+            modifier = Modifier.padding(top = spacing.sm),
+        )
+        Text(
+            stringResource(if (required) R.string.update_required_text else R.string.update_available_text, versionName),
+            style = typography.body.copy(color = GarageDesignTheme.colors.dim, textAlign = TextAlign.Center),
+            modifier = Modifier.padding(top = spacing.xs, bottom = spacing.md),
+        )
+        GarageButton(stringResource(R.string.update_action), onClick = onUpdate, modifier = Modifier.fillMaxWidth())
+        if (!required) {
             GarageButton(
-                stringResource(R.string.update_action),
-                onClick = { openInChrome(context, update.url) },
-                modifier = Modifier.fillMaxWidth(),
+                stringResource(R.string.update_later),
+                onClick = onLater,
+                style = GarageButtonStyle.Secondary,
+                modifier = Modifier.padding(top = spacing.xs).fillMaxWidth(),
             )
-            if (!update.required) {
-                GarageButton(
-                    stringResource(R.string.update_later),
-                    onClick = onLater,
-                    style = GarageButtonStyle.Secondary,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
         }
     }
 }
@@ -91,3 +82,20 @@ private fun openInChrome(context: Context, url: String) {
 }
 
 private const val CHROME_PACKAGE = "com.android.chrome"
+
+@Composable
+private fun UpdatePreviewContent(required: Boolean) {
+    Box(Modifier.background(GarageDesignTheme.colors.surface).padding(GarageDesignTheme.spacing.nr)) {
+        UpdateContent("1.4.0", required, onUpdate = {}, onLater = {})
+    }
+}
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun UpdateAvailablePreview() = UpdatePreviewContent(required = false)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun UpdateRequiredPreview() = UpdatePreviewContent(required = true)

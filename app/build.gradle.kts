@@ -53,8 +53,6 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.authentication)
     implementation(projects.authentication.api)
-    implementation(projects.welcome)
-    implementation(projects.welcome.api)
     implementation(projects.garage)
     implementation(projects.garage.api)
     implementation(projects.vehicle)
@@ -65,8 +63,13 @@ dependencies {
     implementation(projects.settings.api)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.preview)
     implementation(projects.core.domain)
     implementation(projects.core.presentation)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.glance.appwidget.preview)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -5,15 +5,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.almudier.mygarage.core.presentation.R
 
+/** Figtree in the only three weights the design uses. Scripts it lacks fall back to the system font. */
 val GarageFont = FontFamily(
-    fonts = listOf(
-        Font(resId = R.font.inter_regular, weight = FontWeight.Normal),
-        Font(resId = R.font.inter_medium, weight = FontWeight.Medium),
-        Font(resId = R.font.inter_semi_bold, weight = FontWeight.SemiBold),
-        Font(resId = R.font.inter_bold, weight = FontWeight.Bold),
-        Font(resId = R.font.inter_black, weight = FontWeight.Black),
-    )
+    Font(R.font.figtree_regular, FontWeight.Normal),
+    Font(R.font.figtree_medium, FontWeight.Medium),
+    Font(R.font.figtree_semi_bold, FontWeight.SemiBold),
 )
-
-/** Numbers, money, plates and VINs. System monospace until JetBrains Mono is bundled. */
-val GarageMonoFont: FontFamily = FontFamily.Monospace

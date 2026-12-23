@@ -3,6 +3,7 @@ package com.almudier.mygarage.core.presentation.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 @Immutable
 data class GarageSpacing(
@@ -18,53 +19,62 @@ data class GarageSpacing(
 
 @Immutable
 data class GarageRadius(
+    /** Bars in charts. */
     val xxs: Dp,
+    /** Thumbnails. */
     val xs: Dp,
+    /** Fields and tiles inside a card. */
     val sm: Dp,
+    /** Fields joined in one box. */
+    val group: Dp,
+    /** Cards and list groups. */
     val md: Dp,
+    /** Large cards: the hero card, car photos. */
     val lg: Dp,
+    /** Sheets and dialogs. */
     val xl: Dp,
+    /** Buttons, chips, icon tiles. */
     val full: Dp,
-    val xxfull: Dp,
 )
 
 @Immutable
 data class GarageStroke(
     val thin: Dp,
     val medium: Dp,
+    /** The edge of a selected, focused or invalid element. */
     val thick: Dp,
 )
 
-val LocalGarageSpacing = staticCompositionLocalOf {
-    GarageSpacing(
-        xxs = Dp.Unspecified,
-        xs = Dp.Unspecified,
-        sm = Dp.Unspecified,
-        nr = Dp.Unspecified,
-        md = Dp.Unspecified,
-        lr = Dp.Unspecified,
-        xl = Dp.Unspecified,
-        xxl = Dp.Unspecified,
-    )
-}
+internal val garageSpacing = GarageSpacing(
+    xxs = 4.dp,
+    xs = 8.dp,
+    sm = 12.dp,
+    nr = 16.dp,
+    md = 20.dp,
+    lr = 24.dp,
+    xl = 32.dp,
+    xxl = 48.dp,
+)
 
-val LocalGarageRadius = staticCompositionLocalOf {
-    GarageRadius(
-        xxs = Dp.Unspecified,
-        xs = Dp.Unspecified,
-        sm = Dp.Unspecified,
-        md = Dp.Unspecified,
-        lg = Dp.Unspecified,
-        xl = Dp.Unspecified,
-        full = Dp.Unspecified,
-        xxfull = Dp.Unspecified,
-    )
-}
+internal val garageRadius = GarageRadius(
+    xxs = 3.dp,
+    xs = 12.dp,
+    sm = 16.dp,
+    group = 18.dp,
+    md = 20.dp,
+    lg = 24.dp,
+    xl = 28.dp,
+    full = 1000.dp,
+)
 
-val LocalGarageStroke = staticCompositionLocalOf {
-    GarageStroke(
-        thin = Dp.Unspecified,
-        medium = Dp.Unspecified,
-        thick = Dp.Unspecified,
-    )
-}
+internal val garageStroke = GarageStroke(
+    thin = 1.dp,
+    medium = 1.5.dp,
+    thick = 2.dp,
+)
+
+val LocalGarageSpacing = staticCompositionLocalOf { garageSpacing }
+
+val LocalGarageRadius = staticCompositionLocalOf { garageRadius }
+
+val LocalGarageStroke = staticCompositionLocalOf { garageStroke }

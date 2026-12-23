@@ -1,7 +1,7 @@
 package com.almudier.mygarage.core.data.network
 
-import com.almudier.mygarage.core.domain.NetworkError
-import com.almudier.mygarage.core.domain.NetworkException
+import com.almudier.mygarage.core.domain.network.NetworkError
+import com.almudier.mygarage.core.domain.network.NetworkException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthException

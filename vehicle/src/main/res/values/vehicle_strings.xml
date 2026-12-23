@@ -4,62 +4,66 @@
     <string name="vehicle_form_edit_title">Edit vehicle</string>
     <string name="vehicle_form_add_title">Add vehicle</string>
     <string name="vehicle_form_save_changes">Save changes</string>
-    <string name="vehicle_form_photo_label">Photo (optional)</string>
-    <string name="vehicle_form_photo_hint">JPG, PNG, or WebP. Stored only on this device.</string>
-    <string name="vehicle_form_manufacturer_label">Manufacturer *</string>
+    <string name="vehicle_form_photo_label">Add a photo</string>
+    <string name="vehicle_form_photo_hint">Saved to your account</string>
+    <string name="vehicle_form_photo_change">Change photo</string>
+    <string name="vehicle_form_photo_remove">Remove photo</string>
+    <string name="vehicle_form_optional">Optional</string>
+    <string name="vehicle_form_missing_manufacturer">Enter the manufacturer</string>
+    <string name="vehicle_form_missing_model">Enter the model</string>
+    <string name="vehicle_form_missing_year">Enter the model year</string>
+    <string name="vehicle_form_missing_mileage">Enter the current mileage</string>
+    <string name="vehicle_form_manufacturer_label">Manufacturer</string>
     <string name="vehicle_form_manufacturer_placeholder">e.g. Ford</string>
-    <string name="vehicle_form_model_label">Model *</string>
+    <string name="vehicle_form_model_label">Model</string>
     <string name="vehicle_form_model_placeholder">e.g. Fusion</string>
-    <string name="vehicle_form_year_label">Model year *</string>
+    <string name="vehicle_form_year_label">Model year</string>
     <string name="vehicle_form_year_placeholder">Year</string>
     <string name="vehicle_form_trim_label">Trim</string>
-    <string name="vehicle_form_trim_placeholder">e.g. Titanium</string>
-    <string name="vehicle_form_mileage_label">Current mileage (km) *</string>
+    <string name="vehicle_form_mileage_label">Current mileage</string>
     <string name="vehicle_form_mileage_placeholder">0</string>
     <string name="vehicle_form_mileage_below_service">Must be at least %1$s km, the mileage of the latest service</string>
     <string name="vehicle_form_plate_label">License plate</string>
-    <string name="vehicle_form_plate_placeholder">e.g. 12-34567</string>
     <string name="vehicle_form_vin_label">VIN</string>
     <string name="vehicle_form_vin_hint">17 characters, optional</string>
     <string name="vehicle_form_color_label">Color</string>
-    <string name="vehicle_form_color_placeholder">e.g. Deep blue</string>
 
 
-    <!-- Cockpit: car header, Dash -->
+    <!-- car header, Dash -->
     <string name="car_switch">Switch car</string>
-    <string name="dash_total_title">Total spent · all time</string>
-    <plurals name="dash_total_caption">
-        <item quantity="one">%1$d record since %2$s</item>
-        <item quantity="other">%1$d records since %2$s</item>
-    </plurals>
-    <string name="dash_by_month">By month</string>
-    <string name="dash_this_month">This month</string>
-    <string name="dash_vs_last_less">%1$d%% less than %2$s</string>
-    <string name="dash_vs_last_more">%1$d%% more than %2$s</string>
-    <string name="dash_vs_last_none">Nothing logged in %1$s</string>
-    <string name="dash_last_wash">Last wash</string>
-    <string name="dash_last_wash_value">%dd</string>
-    <string name="dash_last_wash_avg">avg every %d days</string>
-    <string name="dash_last_wash_none">No washes yet</string>
+    <string name="dash_total_title">Total spent</string>
+    <string name="dash_this_month">%s this month</string>
     <string name="dash_reminders">Service reminders</string>
-    <string name="dash_reminders_by_time">by time</string>
+    <string name="dash_car_wash">Car wash</string>
+    <string name="dash_wash_today">today</string>
+    <plurals name="dash_wash_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
     <string name="dash_latest">Latest</string>
     <string name="dash_empty_title">No records yet</string>
     <string name="dash_empty_text">Log a service, upgrade or wash and the charts and reminders fill in on their own.</string>
     <string name="dash_empty_action">Add the first record</string>
     <string name="dash_records_none">Nothing logged yet</string>
 
-    <!-- Cockpit: Log -->
+    <!-- Records couldn't be loaded: Dash, Log, Insights and the car page -->
+    <string name="records_load_failed_title">Couldn\'t load your records</string>
+    <string name="records_load_failed_text">Your records are safe. Check your connection and try again.</string>
+    <string name="vehicle_form_load_failed_title">Couldn\'t load this car</string>
+    <string name="vehicle_form_load_failed_text">Nothing was changed. Check your connection and try again.</string>
+
+    <!-- Log -->
+    <string name="log_title">Log</string>
+    <string name="log_search">Search records</string>
+    <string name="log_close_search">Close search</string>
     <string name="log_search_placeholder">Search this car\'s records…</string>
     <string name="log_filters">Filters</string>
-    <string name="log_clear_search">Clear search</string>
-    <string name="log_all">All %d</string>
-    <string name="log_month_total">%1$s · %2$s</string>
+    <string name="log_all">All</string>
+    <string name="log_no_date">No date</string>
     <plurals name="log_results">
-        <item quantity="one">%1$d result · %2$s</item>
-        <item quantity="other">%1$d results · %2$s</item>
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
     </plurals>
-    <string name="log_filters_title">Filters · %s</string>
     <string name="log_reset">Reset</string>
     <string name="log_type">Type</string>
     <string name="log_service">Service</string>
@@ -70,8 +74,11 @@
     <string name="log_when_90">3 months</string>
     <string name="log_when_year">This year</string>
     <string name="log_mileage">Mileage</string>
-    <string name="log_min_km">Min km</string>
-    <string name="log_max_km">Max km</string>
+    <string name="log_min">Min</string>
+    <string name="log_min_hint">0</string>
+    <string name="log_max">Max</string>
+    <string name="log_max_hint">Any</string>
+    <string name="log_km">km</string>
     <plurals name="log_show_results">
         <item quantity="one">Show %d result</item>
         <item quantity="other">Show %d results</item>
@@ -83,12 +90,13 @@
     <string name="log_empty_car_title">No records yet</string>
     <string name="log_empty_car_text">Tap + to log a service, upgrade or wash.</string>
 
-    <!-- Cockpit: vehicle form + profile -->
+    <!-- vehicle form + profile -->
     <string name="vehicle_form_use_mileage">Use %s km</string>
     <string name="profile_back">Back</string>
     <string name="profile_edit">Edit vehicle</string>
     <string name="profile_delete">Delete vehicle</string>
     <string name="profile_last_odometer">Last odometer</string>
+    <string name="profile_km">%s km</string>
     <string name="profile_plate">Plate</string>
     <string name="profile_color">Color</string>
     <string name="profile_year">Year</string>
@@ -99,21 +107,23 @@
         <item quantity="one">%d visit</item>
         <item quantity="other">%d visits</item>
     </plurals>
-    <plurals name="profile_upgrades">
-        <item quantity="one">%1$d record · %2$d items</item>
-        <item quantity="other">%1$d records · %2$d items</item>
+    <plurals name="profile_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
     </plurals>
     <plurals name="profile_washes">
         <item quantity="one">%d wash</item>
         <item quantity="other">%d washes</item>
     </plurals>
+    <string name="profile_delete_text_no_records">This removes the car and any records it has. This can\'t be undone.</string>
     <string name="profile_delete_title">Delete %s?</string>
     <plurals name="profile_delete_text">
-        <item quantity="one">This removes the vehicle and its %1$d record (%2$s of history). This can\'t be undone.</item>
-        <item quantity="other">This removes the vehicle and all %1$d of its records (%2$s of history). This can\'t be undone.</item>
+        <item quantity="one">This removes the car and its %1$d record (%2$s). This can\'t be undone.</item>
+        <item quantity="other">This removes the car and its %1$d records (%2$s). This can\'t be undone.</item>
     </plurals>
 
-    <!-- Cockpit: Insights -->
+    <!-- Insights -->
+    <string name="insights_title">Insights</string>
     <string name="insights_this_year">This year</string>
     <string name="insights_all_time">All time</string>
     <string name="insights_breakdown">Breakdown</string>

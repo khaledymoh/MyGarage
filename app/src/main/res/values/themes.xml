@@ -1,14 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="Theme.MyGarage" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.MyGarage" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/garage_background</item>
-        <item name="android:statusBarColor">@color/garage_background</item>
     </style>
 
-    <style name="Theme.MyGarage.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/garage_background</item>
+    <!-- The splash that follows the phone; values-night has the dark one. -->
+    <style name="Theme.MyGarage.Splash" parent="Theme.MyGarage.Splash.Light" />
+
+    <!-- Android 12+ remembers the names of these two styles (see MainActivity), so don't rename them. -->
+    <style name="Theme.MyGarage.Splash.Light" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_light</item>
+        <item name="postSplashScreenTheme">@style/Theme.MyGarage</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+    </style>
+
+    <style name="Theme.MyGarage.Splash.Dark" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="postSplashScreenTheme">@style/Theme.MyGarage</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
     </style>
 </resources>

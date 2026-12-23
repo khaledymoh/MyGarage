@@ -3,7 +3,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_reminders">Reminders</string>
     <string name="settings_intervals">Service intervals</string>
-    <string name="settings_intervals_hint">Reminders count down by time, no odometer needed</string>
+    <string name="settings_intervals_hint">Counted by time, not mileage</string>
     <plurals name="settings_intervals_count">
         <item quantity="one">%d set</item>
         <item quantity="other">%d set</item>
@@ -13,22 +13,22 @@
         <item quantity="one">%d mo</item>
         <item quantity="other">%d mo</item>
     </plurals>
-    <string name="settings_units">Units &amp; format</string>
+    <string name="settings_months_fewer">Fewer months for %s</string>
+    <string name="settings_months_more">More months for %s</string>
+    <string name="settings_units">Units and format</string>
     <string name="settings_currency">Currency</string>
     <string name="settings_distance">Distance</string>
     <string name="settings_km">km</string>
     <string name="settings_date_format">Date format</string>
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_light">Light</string>
     <string name="settings_dark">Dark</string>
+    <string name="settings_same_as_phone">Same as phone</string>
+    <string name="settings_same_as_phone_hint">Changes with your phone setting</string>
     <string name="settings_data">Your data</string>
     <string name="settings_export">Export backup</string>
     <string name="settings_import">Import backup</string>
     <string name="settings_coming_soon">Coming soon</string>
-    <string name="settings_clear">Clear local garage</string>
-    <string name="settings_clear_hint">Show the empty-garage welcome screen</string>
-    <string name="settings_clear_title">Clear this local garage?</string>
-    <string name="settings_clear_text">This opens the welcome screen. Your records stay saved in your account.</string>
-    <string name="settings_clear_confirm">Clear garage</string>
     <string name="settings_account">Account</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_sign_out_title">Sign out of MyGarage?</string>

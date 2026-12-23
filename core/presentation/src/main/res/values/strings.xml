@@ -1,31 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="common_search">Search</string>
     <string name="common_edit">Edit</string>
     <string name="common_upgrade">Upgrade</string>
     <string name="common_detailing">Detailing</string>
-    <string name="common_add">Add</string>
     <string name="common_back">Back</string>
     <string name="common_save">Save</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_add_custom">Add \"%1$s\"</string>
     <string name="common_close">Close</string>
-    <string name="common_remove">Remove</string>
-    <string name="common_vehicle">Vehicle</string>
-    <string name="common_no_maintenance">No maintenance yet</string>
-    <string name="common_visits_label">%d visits</string>
-    <string name="common_garage">Garage</string>
+    <string name="common_try_again">Try again</string>
     <string name="common_settings">Settings</string>
     <string name="common_maintenance">Maintenance</string>
-    <string name="type_tab_maintenance">Maint.</string>
-    <string name="type_tab_upgrade">Upgrade</string>
-    <string name="type_tab_detailing">Detailing</string>
     <string name="type_plural_maintenance">Maintenance</string>
     <string name="type_plural_upgrade">Upgrades</string>
     <string name="type_plural_detailing">Detailing</string>
     <string name="attachment_receipt">Attach receipt or photo</string>
     <string name="attachment_remove">Remove attachment</string>
     <string name="attachment_attached">Receipt attached</string>
+    <string name="attachment_saved">Receipt saved</string>
     <string name="record_more_items">%1$s +%2$d</string>
     <string name="reminder_due_days">due in %d days</string>
     <string name="reminder_due_weeks">due in %d weeks</string>
@@ -37,14 +29,23 @@
         <item quantity="one">%d record</item>
         <item quantity="other">%d records</item>
     </plurals>
+    <string name="garage_title">My garage</string>
+    <string name="garage_add_first">Add your first car</string>
+    <string name="intro_title">Take better care of every car you own</string>
+    <string name="intro_text">Keep services, upgrades, washes, costs and receipts together in one private log.</string>
+    <string name="intro_tracks">What you\'ll track</string>
+    <string name="intro_track_maintenance">Services and time-based reminders</string>
+    <string name="intro_track_upgrades">Your build list and what it cost</string>
+    <string name="intro_track_detailing">Washes and care</string>
+    <string name="date_sheet_title">Choose a date</string>
+    <string name="date_previous_month">Previous month</string>
+    <string name="date_next_month">Next month</string>
+    <string name="date_choose_year">Choose a year</string>
+    <string name="date_confirm">OK</string>
     <string name="picker_search_hint">Search or type a new one</string>
+    <string name="picker_search_only_hint">Search</string>
     <string name="picker_choose">Choose…</string>
-    <string name="picker_all">All services</string>
-    <string name="picker_matches">Matches</string>
-    <plurals name="picker_count">
-        <item quantity="one">%d service</item>
-        <item quantity="other">%d services</item>
-    </plurals>
     <string name="picker_add_hint">Saved to your list for next time</string>
+    <string name="picker_clear_search">Clear search</string>
     <string name="picker_empty">No services yet</string>
 </resources>

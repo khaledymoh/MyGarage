@@ -1,6 +1,8 @@
 package com.almudier.mygarage
 
+import android.content.res.Resources
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -68,6 +70,7 @@ class MainActivity : ComponentActivity() {
                 AppearanceMode.Dark -> true
                 AppearanceMode.System, null -> isSystemInDarkTheme()
             }
+            LaunchedEffect(appearance) { appearance?.let(::rememberSplashTheme) }
             GarageTheme(darkTheme = dark) {
                 val background = GarageDesignTheme.colors.background
                 LaunchedEffect(dark) {
@@ -106,6 +109,21 @@ class MainActivity : ComponentActivity() {
             SystemBarStyle.light(Color.TRANSPARENT, darkScrim = LEGACY_BAR_SCRIM)
         }
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
+    /**
+     * The system draws the splash before the app runs, so it is told now which one the next start needs.
+     * Before Android 12 this isn't possible and the splash follows the phone.
+     */
+    private fun rememberSplashTheme(appearance: AppearanceMode) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        splashScreen.setSplashScreenTheme(
+            when (appearance) {
+                AppearanceMode.Light -> R.style.Theme_MyGarage_Splash_Light
+                AppearanceMode.Dark -> R.style.Theme_MyGarage_Splash_Dark
+                AppearanceMode.System -> Resources.ID_NULL
+            },
+        )
     }
 
     /** Leaving the app is when records or settings may have changed: refresh the home-screen widget. */

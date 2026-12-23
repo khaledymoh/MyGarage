@@ -4,4 +4,5 @@
         <item name="android:windowBackground">@color/garage_background</item>
     </style>
 
+    <style name="Theme.MyGarage.Splash" parent="Theme.MyGarage.Splash.Dark" />
 </resources>

@@ -461,6 +461,7 @@ private fun SmallWidgetPreview() = GarageWidgetContent(previewState())
 
 @OptIn(ExperimentalGlancePreviewApi::class)
 @Preview(widthDp = 358, heightDp = 172)
+@Preview(widthDp = 373, heightDp = 244)
 @Preview(widthDp = 230, heightDp = 110)
 @Composable
 private fun MediumWidgetPreview() = GarageWidgetContent(previewState())

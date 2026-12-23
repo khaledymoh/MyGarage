@@ -63,14 +63,22 @@ class GarageWidgetRoomTest {
         assertEquals(WidgetLayout.Small, widgetLayout(small, 1f))
         assertEquals(WidgetLayout.Small, widgetLayout(DpSize(173.dp, 364.dp), 1f))
         assertEquals(WidgetLayout.Medium, widgetLayout(medium, 1f))
-        assertEquals(WidgetLayout.Medium, widgetLayout(DpSize(230.dp, 229.dp), 1f))
-        assertEquals(WidgetLayout.Large, widgetLayout(DpSize(230.dp, 230.dp), 1f))
-        assertEquals(WidgetLayout.Large, widgetLayout(DpSize(230.dp, 230.dp), 1.3f))
+        assertEquals(WidgetLayout.Medium, widgetLayout(DpSize(230.dp, 299.dp), 1f))
+        assertEquals(WidgetLayout.Large, widgetLayout(DpSize(230.dp, 300.dp), 1f))
+        assertEquals(WidgetLayout.Large, widgetLayout(DpSize(230.dp, 300.dp), 1.3f))
+        assertEquals(WidgetLayout.Large, widgetLayout(large, 1f))
+    }
+
+    @Test
+    fun `two rows on a phone with tall cells are medium with three services`() {
+        val size = DpSize(373.dp, 244.dp)
+        assertEquals(WidgetLayout.Medium, widgetLayout(size, 1f))
+        assertEquals(3, mediumRoom(size, 1f).services)
     }
 
     @Test
     fun `large becomes medium when the font leaves no room for a service`() {
-        assertEquals(WidgetLayout.Medium, widgetLayout(DpSize(230.dp, 230.dp), 2f))
+        assertEquals(WidgetLayout.Medium, widgetLayout(DpSize(230.dp, 300.dp), 2f))
     }
 
     @Test

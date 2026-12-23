@@ -118,10 +118,13 @@ internal fun lineCount(text: String, size: Float, width: Dp, fontScale: Float): 
 
 internal enum class WidgetLayout { Small, Medium, Large }
 
-/** The layout for a widget of [size]. Large falls back to medium when a large font leaves no room for a single service. */
+/**
+ * The layout for a widget of [size]. Large starts at 300dp high, because two rows of a home screen can be 244dp. It falls
+ * back to medium when a large font leaves no room for a single service.
+ */
 internal fun widgetLayout(size: DpSize, fontScale: Float): WidgetLayout = when {
     size.width < 230.dp -> WidgetLayout.Small
-    size.height < 230.dp || largeRoom(size, fontScale, tilesFit = false).services == 0 -> WidgetLayout.Medium
+    size.height < 300.dp || largeRoom(size, fontScale, tilesFit = false).services == 0 -> WidgetLayout.Medium
     else -> WidgetLayout.Large
 }
 

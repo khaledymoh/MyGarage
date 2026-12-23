@@ -45,9 +45,9 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.almudier.mygarage.MainActivity
 import com.almudier.mygarage.R
-import com.almudier.mygarage.core.domain.model.RecordType
-import com.almudier.mygarage.core.domain.model.ReminderState
-import com.almudier.mygarage.core.domain.model.ReminderStatus
+import com.almudier.mygarage.core.domain.maintenance.ReminderState
+import com.almudier.mygarage.core.domain.maintenance.ReminderStatus
+import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.presentation.shared.formatAmount
 import com.almudier.mygarage.core.presentation.shared.formatMoney
 import java.time.format.DateTimeFormatter

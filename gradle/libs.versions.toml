@@ -102,3 +102,4 @@ app-android-library = { id = "app.android.library", version = "unspecified" }
 app-android-application = { id = "app.android.application", version = "unspecified" }
 app-feature = { id = "app.feature", version = "unspecified" }
 app-core = { id = "app.core", version = "unspecified" }
+app-module-graph = { id = "app.module.graph", version = "unspecified" }

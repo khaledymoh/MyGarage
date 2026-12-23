@@ -31,22 +31,22 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.almudier.mygarage.R
-import com.almudier.mygarage.core.presentation.Motion
-import com.almudier.mygarage.core.presentation.components.GarageBottomNavigation
-import com.almudier.mygarage.core.presentation.components.GarageIconButton
-import com.almudier.mygarage.core.presentation.components.GarageIconButtonSize
-import com.almudier.mygarage.core.presentation.components.GarageIconButtonStyle
-import com.almudier.mygarage.core.presentation.components.GarageNavItem
-import com.almudier.mygarage.core.presentation.components.LocalMainBottomBarInset
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonSize
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
+import com.almudier.mygarage.core.presentation.components.navigation.GarageBottomNavigation
+import com.almudier.mygarage.core.presentation.components.navigation.GarageNavItem
+import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
+import com.almudier.mygarage.core.presentation.theme.Motion
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
 import com.almudier.mygarage.settings.api.SettingsRoute
-import com.almudier.mygarage.settings.settingsNavGraph
+import com.almudier.mygarage.settings.navigation.settingsNavGraph
 import com.almudier.mygarage.vehicle.api.DashRoute
 import com.almudier.mygarage.vehicle.api.InsightsRoute
 import com.almudier.mygarage.vehicle.api.LogRoute
-import com.almudier.mygarage.vehicle.vehicleNavGraph
+import com.almudier.mygarage.vehicle.navigation.vehicleNavGraph
 import com.almudier.mygarage.core.presentation.R as CoreR
 
 private data class Tab(val route: NavKey, @param:StringRes val label: Int, val icon: ImageVector)

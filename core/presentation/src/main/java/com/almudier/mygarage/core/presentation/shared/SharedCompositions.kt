@@ -31,19 +31,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.almudier.mygarage.core.domain.model.RecordType
-import com.almudier.mygarage.core.domain.model.Vehicle
-import com.almudier.mygarage.core.presentation.GarageThemeWrapper
+import com.almudier.mygarage.core.domain.vehicle.RecordType
+import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.R
-import com.almudier.mygarage.core.presentation.ThemePreviews
-import com.almudier.mygarage.core.presentation.components.GarageCard
-import com.almudier.mygarage.core.presentation.components.GarageCardStyle
-import com.almudier.mygarage.core.presentation.components.GarageIconButton
-import com.almudier.mygarage.core.presentation.components.GarageIconButtonStyle
-import com.almudier.mygarage.core.presentation.components.GarageListItem
-import com.almudier.mygarage.core.presentation.components.GarageTab
-import com.almudier.mygarage.core.presentation.components.GarageTabs
-import com.almudier.mygarage.core.presentation.components.rememberPhotoModel
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
+import com.almudier.mygarage.core.presentation.components.display.rememberPhotoModel
+import com.almudier.mygarage.core.presentation.components.layout.GarageCard
+import com.almudier.mygarage.core.presentation.components.layout.GarageCardStyle
+import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
+import com.almudier.mygarage.core.presentation.components.navigation.GarageTab
+import com.almudier.mygarage.core.presentation.components.navigation.GarageTabs
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
 /** Maintenance / Upgrade / Detailing tabs on the add screen. */

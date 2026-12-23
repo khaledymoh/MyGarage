@@ -1,7 +1,7 @@
 package com.almudier.mygarage.authentication.data.di
 
-import com.almudier.mygarage.authentication.data.remote.AuthRemoteDataSource
-import com.almudier.mygarage.authentication.data.remote.AuthRemoteDataSourceImpl
+import com.almudier.mygarage.authentication.data.auth.AuthRemoteDataSource
+import com.almudier.mygarage.authentication.data.auth.AuthRemoteDataSourceImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

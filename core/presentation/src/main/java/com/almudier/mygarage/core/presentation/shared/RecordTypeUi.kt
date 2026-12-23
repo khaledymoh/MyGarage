@@ -7,7 +7,7 @@ import androidx.compose.material.icons.rounded.CarRepair
 import androidx.compose.material.icons.rounded.LocalCarWash
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.almudier.mygarage.core.domain.model.RecordType
+import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.presentation.R
 
 // The only place a record type maps to its color, icon and labels.

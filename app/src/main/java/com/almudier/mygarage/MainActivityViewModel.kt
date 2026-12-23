@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import com.almudier.mygarage.authentication.api.AuthRoute
 import com.almudier.mygarage.core.data.datastore.UserPreferencesDataSource
-import com.almudier.mygarage.core.domain.repository.AppSettingsRepository
+import com.almudier.mygarage.core.domain.settings.AppSettingsRepository
 import com.almudier.mygarage.garage.api.GarageRoute
 import com.almudier.mygarage.update.AppUpdate
 import com.almudier.mygarage.update.AppUpdateChecker

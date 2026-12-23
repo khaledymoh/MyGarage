@@ -18,8 +18,8 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.almudier.mygarage.core.presentation.components.GarageSnackbarHost
-import com.almudier.mygarage.core.presentation.components.SnackbarManager
+import com.almudier.mygarage.core.presentation.components.snackbar.GarageSnackbarHost
+import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.theme.GarageTheme
 import com.almudier.mygarage.navigation.AppNavDisplay

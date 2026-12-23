@@ -1,0 +1,104 @@
+import org.gradle.api.GradleException
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.api.artifacts.ProjectDependency
+
+/**
+ * `app.module.graph` (root project only): registers `checkModuleGraph`, which fails the build when a module depends
+ * on something the architecture forbids. It also runs `checkPackageStructure`, which fails on misplaced classes and
+ * separate preview files. The rules are in [ModuleRules] and [PackageRules].
+ */
+class ModuleGraphConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) {
+        check(target == target.rootProject) { "app.module.graph must be applied to the root project" }
+        val violations = target.provider {
+            target.subprojects
+                .flatMap { module ->
+                    module.configurations
+                        .filter { it.name in ModuleRules.checkedConfigurations }
+                        .flatMap { configuration ->
+                            configuration.dependencies.withType(ProjectDependency::class.java).map { module.path to it.path }
+                        }
+                }
+                .distinct()
+                .mapNotNull { (from, to) -> ModuleRules.violation(from, to) }
+        }
+        val rootDir = target.rootDir
+        val sources = target.files(
+            target.subprojects.map { module ->
+                module.fileTree(module.projectDir) { include("src/**/*.kt", "src/**/*.java") }
+            },
+        )
+        val packageStructure = target.tasks.register("checkPackageStructure") {
+            group = "verification"
+            description = "Fails when a class isn't in a screen or concept package, or previews have their own file."
+            inputs.files(sources)
+            doLast {
+                val found = sources.files
+                    .map { it.relativeTo(rootDir).invariantSeparatorsPath }
+                    .sorted()
+                    .mapNotNull(PackageRules::violation)
+                if (found.isNotEmpty()) {
+                    throw GradleException(
+                        "Package structure violations (see Packages in AGENTS.md):\n" + found.joinToString("\n") { "  - $it" },
+                    )
+                }
+                logger.lifecycle("Package structure OK")
+            }
+        }
+        target.tasks.register("checkModuleGraph") {
+            group = "verification"
+            dependsOn(packageStructure)
+            description = "Fails when a module depends on a module the architecture rules forbid."
+            inputs.property("violations", violations)
+            doLast {
+                val found = violations.get()
+                if (found.isNotEmpty()) {
+                    throw GradleException("Module graph violations:\n" + found.joinToString("\n") { "  - $it" })
+                }
+                logger.lifecycle("Module graph OK")
+            }
+        }
+    }
+}
+
+/** The dependency rules from the architecture-overview skill, as code. */
+object ModuleRules {
+    val checkedConfigurations = setOf(
+        "api", "implementation", "compileOnly", "runtimeOnly", "debugImplementation", "releaseImplementation",
+    )
+
+    private val pureKotlin = setOf(":core:domain", ":core:common")
+
+    private enum class Kind { App, Core, Resources, Api, Feature }
+
+    private fun kind(path: String): Kind = when {
+        path == ":app" -> Kind.App
+        path == ":core" || path.startsWith(":core:") -> Kind.Core
+        path == ":resources" -> Kind.Resources
+        path.endsWith(":api") -> Kind.Api
+        else -> Kind.Feature
+    }
+
+    fun violation(from: String, to: String): String? {
+        val fromKind = kind(from)
+        val toKind = kind(to)
+        return when {
+            // Holds only strings, and the convention plugins add it to every module.
+            toKind == Kind.Resources -> null
+            from == ":core:common" ->
+                "$from is the bottom layer and must not depend on $to"
+            from in pureKotlin && to != ":core:common" ->
+                "$from is pure Kotlin and may depend only on :core:common, not $to"
+            from == ":core:presentation" && to == ":core:data" ->
+                ":core:presentation must not depend on :core:data (go through :core:domain)"
+            fromKind == Kind.Core && (toKind == Kind.Feature || toKind == Kind.Api) ->
+                "core module $from must not depend on feature module $to"
+            fromKind == Kind.Api && toKind != Kind.Api && to !in pureKotlin ->
+                "$from is an :api module and may depend only on :core:domain, :core:common or other :api modules, not $to"
+            toKind == Kind.Feature && fromKind != Kind.App ->
+                "$from depends on the feature implementation $to; depend on $to:api instead"
+            else -> null
+        }
+    }
+}

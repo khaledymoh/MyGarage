@@ -1,16 +1,16 @@
 package com.almudier.mygarage.widget
 
 import android.content.Context
-import com.almudier.mygarage.core.domain.model.DefaultServiceIntervals
-import com.almudier.mygarage.core.domain.model.RecordType
-import com.almudier.mygarage.core.domain.model.ReminderStatus
-import com.almudier.mygarage.core.domain.model.cost
-import com.almudier.mygarage.core.domain.model.firstRecordDate
-import com.almudier.mygarage.core.domain.model.reminderStatuses
-import com.almudier.mygarage.core.domain.model.totalsByType
-import com.almudier.mygarage.core.domain.repository.AppSettingsRepository
-import com.almudier.mygarage.core.domain.repository.MaintenanceRepository
-import com.almudier.mygarage.core.domain.repository.VehicleRepository
+import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
+import com.almudier.mygarage.core.domain.maintenance.MaintenanceRepository
+import com.almudier.mygarage.core.domain.maintenance.ReminderStatus
+import com.almudier.mygarage.core.domain.maintenance.cost
+import com.almudier.mygarage.core.domain.maintenance.firstRecordDate
+import com.almudier.mygarage.core.domain.maintenance.reminderStatuses
+import com.almudier.mygarage.core.domain.maintenance.totalsByType
+import com.almudier.mygarage.core.domain.settings.AppSettingsRepository
+import com.almudier.mygarage.core.domain.vehicle.RecordType
+import com.almudier.mygarage.core.domain.vehicle.VehicleRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors

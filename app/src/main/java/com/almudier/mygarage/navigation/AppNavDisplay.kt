@@ -9,17 +9,17 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.almudier.mygarage.authentication.presentation.authNavGraph
-import com.almudier.mygarage.core.presentation.Motion
+import com.almudier.mygarage.authentication.navigation.authNavGraph
+import com.almudier.mygarage.core.presentation.theme.Motion
 import com.almudier.mygarage.core.presentation.navigation.NavigationCommand
 import com.almudier.mygarage.core.presentation.navigation.Navigator
-import com.almudier.mygarage.garage.garageNavGraph
+import com.almudier.mygarage.garage.navigation.garageNavGraph
 import com.almudier.mygarage.garage.api.GarageRoute
 import com.almudier.mygarage.main.mainNavGraph
-import com.almudier.mygarage.maintenance.maintenanceNavGraph
-import com.almudier.mygarage.settings.settingsNavGraph
-import com.almudier.mygarage.vehicle.vehicleNavGraph
-import com.almudier.mygarage.welcome.welcomeNavGraph
+import com.almudier.mygarage.maintenance.navigation.maintenanceNavGraph
+import com.almudier.mygarage.settings.navigation.settingsNavGraph
+import com.almudier.mygarage.vehicle.navigation.vehicleNavGraph
+import com.almudier.mygarage.welcome.navigation.welcomeNavGraph
 
 @Composable
 fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {

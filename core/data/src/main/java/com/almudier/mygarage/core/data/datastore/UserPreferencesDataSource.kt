@@ -1,6 +1,5 @@
 package com.almudier.mygarage.core.data.datastore
 
-import com.almudier.mygarage.core.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 
 interface UserPreferencesDataSource {

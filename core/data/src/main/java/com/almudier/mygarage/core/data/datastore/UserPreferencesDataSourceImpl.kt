@@ -1,7 +1,6 @@
 package com.almudier.mygarage.core.data.datastore
 
 import androidx.datastore.core.DataStore
-import com.almudier.mygarage.core.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first

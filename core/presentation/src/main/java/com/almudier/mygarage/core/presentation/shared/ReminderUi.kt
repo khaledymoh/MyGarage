@@ -3,8 +3,8 @@ package com.almudier.mygarage.core.presentation.shared
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import com.almudier.mygarage.core.domain.model.ReminderState
-import com.almudier.mygarage.core.domain.model.ReminderStatus
+import com.almudier.mygarage.core.domain.maintenance.ReminderState
+import com.almudier.mygarage.core.domain.maintenance.ReminderStatus
 import com.almudier.mygarage.core.presentation.R
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 

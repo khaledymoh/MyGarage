@@ -20,9 +20,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.almudier.mygarage.R
-import com.almudier.mygarage.core.presentation.components.GarageBottomSheet
-import com.almudier.mygarage.core.presentation.components.GarageButton
-import com.almudier.mygarage.core.presentation.components.GarageButtonStyle
+import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
+import com.almudier.mygarage.core.presentation.components.buttons.GarageButtonStyle
+import com.almudier.mygarage.core.presentation.components.overlay.GarageBottomSheet
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.core.presentation.R as PresentationR
 

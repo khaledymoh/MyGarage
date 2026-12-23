@@ -53,8 +53,6 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.authentication)
     implementation(projects.authentication.api)
-    implementation(projects.welcome)
-    implementation(projects.welcome.api)
     implementation(projects.garage)
     implementation(projects.garage.api)
     implementation(projects.vehicle)

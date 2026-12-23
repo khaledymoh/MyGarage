@@ -123,7 +123,6 @@ flowchart TD
     app[":app<br/>MainActivity · nav graph · widget"] --> features
     subgraph features[Feature modules]
         auth[":authentication"]
-        welcome[":welcome"]
         garage[":garage"]
         vehicle[":vehicle"]
         maint[":maintenance"]
@@ -158,7 +157,6 @@ MyGarage/
 │       ├── shared/          Domain-aware pieces: Amount + LocalCurrency, RecordRow, RecordTypeTabs, CarVisual, AttachmentField
 │       └── theme/           Cockpit tokens: colours, typography, spacing, radius, stroke
 ├── authentication/ (+api)   Google sign-in, SignOutUseCase
-├── welcome/ (+api)          Empty-garage welcome
 ├── garage/ (+api)           Car picker
 ├── vehicle/ (+api)          Dash, Log, Insights, car profile, vehicle form
 ├── maintenance/ (+api)      Add/edit record form, record detail, receipts

@@ -27,7 +27,6 @@ import com.almudier.mygarage.main.mainNavGraph
 import com.almudier.mygarage.maintenance.navigation.maintenanceNavGraph
 import com.almudier.mygarage.settings.navigation.settingsNavGraph
 import com.almudier.mygarage.vehicle.navigation.vehicleNavGraph
-import com.almudier.mygarage.welcome.navigation.welcomeNavGraph
 
 @Composable
 fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {
@@ -65,7 +64,6 @@ fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {
             entryProvider = entryProvider {
                 mainNavGraph(navigator)
                 authNavGraph { navigator.replaceAll(GarageRoute) }
-                welcomeNavGraph()
                 garageNavGraph()
                 vehicleNavGraph()
                 maintenanceNavGraph()

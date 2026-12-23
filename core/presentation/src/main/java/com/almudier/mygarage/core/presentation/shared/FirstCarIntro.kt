@@ -44,7 +44,7 @@ import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
 /**
  * The garage before it has a car: what the app keeps track of, and one action to add the first car.
- * Used by the welcome screen and by the empty garage. [actions] are the round buttons beside the title.
+ * Used by the empty garage. [actions] are the round buttons beside the title.
  */
 @Composable
 fun FirstCarIntro(onAddCar: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {

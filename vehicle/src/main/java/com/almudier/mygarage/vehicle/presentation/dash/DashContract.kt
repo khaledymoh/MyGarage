@@ -16,10 +16,13 @@ object DashContract {
         val records: List<MaintenanceRecord> = emptyList(),
         val intervals: List<ServiceInterval> = emptyList(),
         val isLoading: Boolean = true,
+        /** Loading ended without any records to show. */
+        val loadFailed: Boolean = false,
     ) : UiState
 
     sealed interface Intent : UiIntent {
         data class Load(val vehicleId: String) : Intent
+        data object Retry : Intent
         data object OpenProfile : Intent
         data object SwitchCar : Intent
         data object AddRecord : Intent

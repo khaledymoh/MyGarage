@@ -85,6 +85,7 @@ import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.vehicle.R
 import com.almudier.mygarage.vehicle.api.DashRoute
 import com.almudier.mygarage.vehicle.presentation.components.CarHeader
+import com.almudier.mygarage.vehicle.presentation.components.RecordsLoadFailed
 import java.time.LocalDate
 import java.time.format.TextStyle as MonthNameStyle
 import java.time.temporal.ChronoUnit
@@ -109,6 +110,7 @@ fun DashScreen(route: DashRoute, viewModel: DashViewModel = hiltViewModel()) {
         records = state.records,
         intervals = state.intervals,
         isLoading = state.isLoading,
+        loadFailed = state.loadFailed,
         onEvent = viewModel::onEvent,
     )
 }
@@ -119,11 +121,12 @@ fun DashScreenContent(
     records: List<MaintenanceRecord>,
     intervals: List<ServiceInterval>,
     isLoading: Boolean,
+    loadFailed: Boolean,
     onEvent: (DashContract.Intent) -> Unit,
     today: LocalDate = remember { LocalDate.now() },
 ) {
     val spacing = GarageDesignTheme.spacing
-    if (vehicle.id.isBlank()) {
+    if (vehicle.id.isBlank() && !loadFailed) {
         LateSpinner()
         return
     }
@@ -136,11 +139,17 @@ fun DashScreenContent(
             .padding(horizontal = spacing.nr)
             .padding(bottom = LocalMainBottomBarInset.current + spacing.xl),
     ) {
-        CarHeader(
-            vehicle = vehicle,
-            onOpenProfile = { onEvent(DashContract.Intent.OpenProfile) },
-            onSwitchCar = { onEvent(DashContract.Intent.SwitchCar) },
-        )
+        if (vehicle.id.isNotBlank()) {
+            CarHeader(
+                vehicle = vehicle,
+                onOpenProfile = { onEvent(DashContract.Intent.OpenProfile) },
+                onSwitchCar = { onEvent(DashContract.Intent.SwitchCar) },
+            )
+        }
+        if (loadFailed) {
+            GarageCard(Modifier.fillMaxWidth().padding(top = 6.dp)) { RecordsLoadFailed(onRetry = { onEvent(DashContract.Intent.Retry) }) }
+            return@Column
+        }
         if (isLoading) {
             LateSpinner(Modifier.fillMaxWidth().padding(top = 160.dp))
             return@Column
@@ -324,8 +333,13 @@ private val previewRecords = listOf(
 )
 
 @Composable
-private fun DashPreviewContent(vehicle: Vehicle = previewVehicle, records: List<MaintenanceRecord> = previewRecords, isLoading: Boolean = false) {
-    DashScreenContent(vehicle, records, DefaultServiceIntervals, isLoading, onEvent = {}, today = LocalDate.of(2026, 10, 16))
+private fun DashPreviewContent(
+    vehicle: Vehicle = previewVehicle,
+    records: List<MaintenanceRecord> = previewRecords,
+    isLoading: Boolean = false,
+    loadFailed: Boolean = false,
+) {
+    DashScreenContent(vehicle, records, DefaultServiceIntervals, isLoading, loadFailed, onEvent = {}, today = LocalDate.of(2026, 10, 16))
 }
 
 @ThemePreviews
@@ -337,6 +351,11 @@ private fun DashScreenPreview() = DashPreviewContent()
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun DashScreenLoadingPreview() = DashPreviewContent(isLoading = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun DashScreenLoadFailedPreview() = DashPreviewContent(records = emptyList(), loadFailed = true)
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

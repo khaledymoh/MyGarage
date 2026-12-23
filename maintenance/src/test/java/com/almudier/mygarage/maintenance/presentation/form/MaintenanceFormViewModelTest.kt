@@ -129,6 +129,48 @@ class MaintenanceFormViewModelTest {
     }
 
     @Test
+    fun `labor typed before switching to detailing is neither counted nor saved`() = runTest {
+        val form = newForm()
+        form.fillFirstItem()
+        form.onEvent(Intent.SetType(RecordType.Detailing))
+        assertEquals(30.0, form.uiState.value.totalCost, 0.0)
+
+        form.onEvent(Intent.Save)
+
+        val saved = repository.saved.single()
+        assertEquals(30.0, saved.totalCost!!, 0.0)
+        assertEquals(listOf(MaintenanceItem("Brake pads", 30.0, 0.0)), saved.items)
+    }
+
+    @Test
+    fun `switching back from detailing brings the labor back`() = runTest {
+        val form = newForm()
+        form.fillFirstItem()
+        form.onEvent(Intent.SetType(RecordType.Detailing))
+        form.onEvent(Intent.SetType(RecordType.Maintenance))
+        assertEquals("5", form.uiState.value.items.single().laborCost)
+        assertEquals(35.0, form.uiState.value.totalCost, 0.0)
+    }
+
+    @Test
+    fun `an old detailing record with labor keeps its total`() = runTest {
+        val record = MaintenanceRecord(
+            "r1", "car", "2026-10-16", 0, "", 0.3,
+            items = listOf(MaintenanceItem("Car wash", 0.1, 0.2)), type = RecordType.Detailing,
+        )
+        repository.record = flowOf(record)
+        val form = MaintenanceFormViewModel(navigator, repository, snackbar, services)
+        form.onEvent(Intent.Load("car", "r1"))
+        assertEquals("0.3", form.uiState.value.items.single().cost)
+        assertEquals("", form.uiState.value.items.single().laborCost)
+        assertEquals(0.3, form.uiState.value.totalCost, 0.0)
+
+        form.onEvent(Intent.Save)
+
+        assertEquals(record.copy(items = listOf(MaintenanceItem("Car wash", 0.3))), repository.saved.single())
+    }
+
+    @Test
     fun `when saving fails the form stays open with everything typed`() = runTest {
         repository.saveResult = Result.failure(NetworkException(NetworkError.NoConnection))
         val errors = errors()

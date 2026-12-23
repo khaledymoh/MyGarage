@@ -380,7 +380,7 @@ private fun ItemEditor(
 ) {
     fun update(field: String, value: String) = onEvent(Intent.UpdateItem(index, field, value))
     val currency = LocalCurrency.current
-    val hasLabor = type != RecordType.Detailing
+    val hasLabor = type.tracksLabor
     val chooseService = stringResource(if (type == RecordType.Upgrade) R.string.form_choose_upgrade else R.string.form_choose_service)
     val serviceField = FormField.Service(item.id)
     val costField = FormField.Cost(item.id)
@@ -492,7 +492,7 @@ private fun FormPreviewContent(
         receipt = receipt,
         items = items,
         services = emptyList(),
-        totalCost = items.sumOf { it.total },
+        totalCost = items.sumOf { it.total(type) },
         missing = missingFields(type, "2026-10-16", "98000", items),
         showMissing = showMissing,
         isSaving = isSaving,

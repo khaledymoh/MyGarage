@@ -80,6 +80,7 @@ import com.almudier.mygarage.core.presentation.shared.pluralLabel
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.vehicle.R
 import com.almudier.mygarage.vehicle.api.LogRoute
+import com.almudier.mygarage.vehicle.presentation.components.RecordsLoadFailed
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -94,6 +95,7 @@ fun LogScreen(route: LogRoute, viewModel: LogViewModel = hiltViewModel()) {
         filters = state.filters,
         draft = state.draft,
         isLoading = state.isLoading,
+        loadFailed = state.loadFailed,
         onEvent = viewModel::onEvent,
     )
 }
@@ -104,6 +106,7 @@ fun LogScreenContent(
     filters: LogFilters,
     draft: LogFilters?,
     isLoading: Boolean,
+    loadFailed: Boolean,
     onEvent: (LogContract.Intent) -> Unit,
     today: LocalDate = remember { LocalDate.now() },
 ) {
@@ -117,6 +120,7 @@ fun LogScreenContent(
             isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = GarageDesignTheme.colors.primary)
             }
+            loadFailed -> RecordsLoadFailed(onRetry = { onEvent(LogContract.Intent.Retry) }, Modifier.padding(top = spacing.xl))
             records.isEmpty() -> GarageEmptyState(
                 icon = GarageIcons.Log,
                 title = stringResource(R.string.log_empty_car_title),
@@ -361,8 +365,9 @@ private fun LogPreviewContent(
     records: List<MaintenanceRecord> = previewRecords,
     filters: LogFilters = LogFilters(),
     isLoading: Boolean = false,
+    loadFailed: Boolean = false,
 ) {
-    LogScreenContent(records, filters, draft = null, isLoading, onEvent = {}, today = LocalDate.of(2026, 10, 16))
+    LogScreenContent(records, filters, draft = null, isLoading, loadFailed, onEvent = {}, today = LocalDate.of(2026, 10, 16))
 }
 
 @ThemePreviews
@@ -394,6 +399,11 @@ private fun LogScreenEmptyPreview() = LogPreviewContent(records = emptyList())
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun LogScreenLoadingPreview() = LogPreviewContent(records = emptyList(), isLoading = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun LogScreenLoadFailedPreview() = LogPreviewContent(records = emptyList(), loadFailed = true)
 
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

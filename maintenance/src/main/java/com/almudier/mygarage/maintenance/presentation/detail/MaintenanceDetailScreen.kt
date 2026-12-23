@@ -262,7 +262,7 @@ private fun ItemRow(item: MaintenanceItem, type: RecordType) {
             Text(item.service, style = typography.h3, modifier = Modifier.weight(1f))
             Text(formatMoney(item.cost + item.laborCost, currency), style = typography.h3)
         }
-        if (type != RecordType.Detailing) {
+        if (type.tracksLabor) {
             FlowRow(Modifier.padding(top = GarageDesignTheme.spacing.xxs), horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.lr)) {
                 CostPart(stringResource(R.string.form_parts), item.cost)
                 CostPart(stringResource(R.string.form_labor), item.laborCost)

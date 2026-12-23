@@ -5,7 +5,7 @@
     <string name="vehicle_form_add_title">Add vehicle</string>
     <string name="vehicle_form_save_changes">Save changes</string>
     <string name="vehicle_form_photo_label">Add a photo</string>
-    <string name="vehicle_form_photo_hint">Stored only on this device</string>
+    <string name="vehicle_form_photo_hint">Saved to your account</string>
     <string name="vehicle_form_photo_change">Change photo</string>
     <string name="vehicle_form_photo_remove">Remove photo</string>
     <string name="vehicle_form_optional">Optional</string>
@@ -45,6 +45,11 @@
     <string name="dash_empty_text">Log a service, upgrade or wash and the charts and reminders fill in on their own.</string>
     <string name="dash_empty_action">Add the first record</string>
     <string name="dash_records_none">Nothing logged yet</string>
+
+    <!-- Records couldn't be loaded: Dash, Log, Insights and the car page -->
+    <string name="records_load_failed_title">Couldn\'t load your records</string>
+    <string name="records_load_failed_text">Your records are safe. Check your connection and try again.</string>
+    <string name="records_load_failed_retry">Try again</string>
 
     <!-- Log -->
     <string name="log_title">Log</string>

@@ -116,15 +116,7 @@ class MaintenanceFormViewModel @Inject constructor(
                         workshop = record.workshop,
                         notes = record.notes,
                         type = record.type,
-                        items = record.items.map {
-                            MaintenanceFormContract.ItemForm(
-                                id = nextItemId(),
-                                service = it.service,
-                                cost = it.cost.asInput(),
-                                laborCost = it.laborCost.asInput(),
-                                notes = it.notes,
-                            )
-                        }.ifEmpty { listOf(MaintenanceFormContract.ItemForm()) },
+                        items = record.items.map { it.toForm(record.type) }.ifEmpty { listOf(MaintenanceFormContract.ItemForm()) },
                     )
                 }
             }
@@ -155,7 +147,7 @@ class MaintenanceFormViewModel @Inject constructor(
                 MaintenanceItem(
                     service = it.service.trim(),
                     cost = it.cost.toDouble(),
-                    laborCost = it.laborCost.toDoubleOrNull() ?: 0.0,
+                    laborCost = it.labor(state.type),
                     notes = it.notes.trim(),
                 )
             },
@@ -172,6 +164,16 @@ class MaintenanceFormViewModel @Inject constructor(
             setState { copy(isSaving = false) }
         }
     }
+
+    private fun MaintenanceItem.toForm(type: RecordType) = MaintenanceFormContract.ItemForm(
+        id = nextItemId(),
+        service = service,
+        // Older records of a type without a labor field can still have labor: it becomes part of the cost, so the total stays the same.
+        // Added as decimals, because 0.1 + 0.2 as doubles would show as 0.30000000000000004 in the field.
+        cost = (if (type.tracksLabor) cost else (cost.toBigDecimal() + laborCost.toBigDecimal()).toDouble()).asInput(),
+        laborCost = if (type.tracksLabor) laborCost.asInput() else "",
+        notes = notes,
+    )
 
     private fun nextItemId(): Int = ++lastItemId
 

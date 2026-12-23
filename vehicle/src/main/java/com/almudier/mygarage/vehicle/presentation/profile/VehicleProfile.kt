@@ -46,6 +46,7 @@ import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButt
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
 import com.almudier.mygarage.core.presentation.components.display.LateSpinner
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
+import com.almudier.mygarage.core.presentation.components.layout.GarageCard
 import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
 import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
 import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
@@ -81,6 +82,7 @@ import com.almudier.mygarage.vehicle.R
 import com.almudier.mygarage.vehicle.api.VehicleFormRoute
 import com.almudier.mygarage.vehicle.api.VehicleProfileRoute
 import com.almudier.mygarage.vehicle.presentation.common.CarRecordsLoader
+import com.almudier.mygarage.vehicle.presentation.components.RecordsLoadFailed
 import com.almudier.mygarage.vehicle.presentation.profile.VehicleProfileContract.Intent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -96,12 +98,15 @@ object VehicleProfileContract {
         val vehicle: Vehicle = EmptyVehicle,
         val records: List<MaintenanceRecord> = emptyList(),
         val isLoading: Boolean = true,
+        /** Loading ended without any records to show. */
+        val loadFailed: Boolean = false,
         val showDelete: Boolean = false,
         val isDeleting: Boolean = false,
     ) : UiState
 
     sealed interface Intent : UiIntent {
         data class Load(val vehicleId: String) : Intent
+        data object Retry : Intent
         data object Back : Intent
         data object Edit : Intent
         data object AskDelete : Intent
@@ -127,9 +132,10 @@ class VehicleProfileViewModel @Inject constructor(
     override fun onEvent(intent: Intent) {
         when (intent) {
             is Intent.Load -> load(intent.vehicleId)
+            Intent.Retry -> retry()
             Intent.Back -> navigator.back()
             Intent.Edit -> vehicleId?.let { navigator.navigate(VehicleFormRoute(it)) }
-            Intent.AskDelete -> setState { copy(showDelete = !isLoading) }
+            Intent.AskDelete -> setState { copy(showDelete = !isLoading && !loadFailed) }
             Intent.CancelDelete -> setState { copy(showDelete = false) }
             Intent.ConfirmDelete -> delete()
         }
@@ -138,11 +144,24 @@ class VehicleProfileViewModel @Inject constructor(
     private fun load(id: String) {
         if (vehicleId == id) return
         vehicleId = id
-        loadJob?.cancel()
         loader.knownCar(id)?.let { car -> setState { copy(vehicle = car) } }
+        follow(id)
+    }
+
+    private fun retry() {
+        val id = vehicleId ?: return
+        setState { copy(isLoading = true, loadFailed = false) }
+        follow(id)
+    }
+
+    private fun follow(id: String) {
+        loadJob?.cancel()
         loadJob = loader.observe(id)
             .onEach { data -> if (data != null) setState { copy(vehicle = data.vehicle, records = data.records, isLoading = false) } }
-            .catch { snackbarManager.showError(it.toErrorMessageRes()) }
+            .catch {
+                setState { copy(vehicle = if (isLoading) loader.knownCar(id) ?: vehicle else vehicle, isLoading = false, loadFailed = isLoading) }
+                snackbarManager.showError(it.toErrorMessageRes())
+            }
             .launchIn(viewModelScope)
     }
 
@@ -161,8 +180,7 @@ class VehicleProfileViewModel @Inject constructor(
                     setState { copy(isDeleting = false) }
                     snackbarManager.showError(it.toErrorMessageRes())
                     // The car is still there: follow it again.
-                    vehicleId = null
-                    load(id)
+                    follow(id)
                 }
         }
     }
@@ -176,6 +194,7 @@ fun VehicleProfileScreen(route: VehicleProfileRoute, viewModel: VehicleProfileVi
         vehicle = state.vehicle,
         records = state.records,
         isLoading = state.isLoading,
+        loadFailed = state.loadFailed,
         showDelete = state.showDelete,
         isDeleting = state.isDeleting,
         onEvent = viewModel::onEvent,
@@ -187,6 +206,7 @@ fun VehicleProfileContent(
     vehicle: Vehicle,
     records: List<MaintenanceRecord>,
     isLoading: Boolean,
+    loadFailed: Boolean,
     showDelete: Boolean,
     isDeleting: Boolean,
     onEvent: (Intent) -> Unit,
@@ -205,13 +225,13 @@ fun VehicleProfileContent(
                         stringResource(R.string.profile_delete),
                         onClick = { onEvent(Intent.AskDelete) },
                         style = GarageIconButtonStyle.Danger,
-                        enabled = !isLoading && !isDeleting,
+                        enabled = !isLoading && !loadFailed && !isDeleting,
                     )
                 },
             )
         },
     ) { barPadding ->
-        if (vehicle.id.isBlank()) {
+        if (vehicle.id.isBlank() && !loadFailed) {
             LateSpinner()
             return@GarageScaffold
         }
@@ -224,9 +244,15 @@ fun VehicleProfileContent(
                 .navigationBarsPadding()
                 .padding(bottom = spacing.lr),
         ) {
-            CarVisual(vehicle, Modifier.garageSharedElement(carPhotoKey(vehicle.id)).fillMaxWidth().height(190.dp))
+            if (vehicle.id.isNotBlank()) {
+                CarVisual(vehicle, Modifier.garageSharedElement(carPhotoKey(vehicle.id)).fillMaxWidth().height(190.dp))
+            }
             if (isLoading) {
                 LateSpinner(Modifier.fillMaxWidth().padding(top = 120.dp))
+                return@Column
+            }
+            if (loadFailed) {
+                GarageCard(Modifier.fillMaxWidth().padding(top = 10.dp)) { RecordsLoadFailed(onRetry = { onEvent(Intent.Retry) }) }
                 return@Column
             }
             Specs(vehicle, Modifier.padding(top = 10.dp).enterStagger(0, play))
@@ -358,9 +384,10 @@ private fun ProfilePreviewContent(
     vehicle: Vehicle = previewCar,
     records: List<MaintenanceRecord> = previewRecords,
     isLoading: Boolean = false,
+    loadFailed: Boolean = false,
     showDelete: Boolean = false,
 ) {
-    VehicleProfileContent(vehicle, records, isLoading, showDelete, isDeleting = false, onEvent = {})
+    VehicleProfileContent(vehicle, records, isLoading, loadFailed, showDelete, isDeleting = false, onEvent = {})
 }
 
 @ThemePreviews
@@ -377,6 +404,11 @@ private fun VehicleProfileDeletePreview() = ProfilePreviewContent(showDelete = t
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun VehicleProfileLoadingPreview() = ProfilePreviewContent(isLoading = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun VehicleProfileLoadFailedPreview() = ProfilePreviewContent(records = emptyList(), loadFailed = true)
 
 @Preview
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

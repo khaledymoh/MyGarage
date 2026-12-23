@@ -7,6 +7,7 @@ import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
 import com.almudier.mygarage.garage.api.GarageRoute
 import com.almudier.mygarage.vehicle.presentation.common.CarRecordsLoader
+import com.almudier.mygarage.vehicle.presentation.common.FailingRecords
 import com.almudier.mygarage.vehicle.presentation.common.FakeAppSettings
 import com.almudier.mygarage.vehicle.presentation.common.FakeMaintenanceRepository
 import com.almudier.mygarage.vehicle.presentation.common.FakeNavigator
@@ -36,6 +37,7 @@ class VehicleProfileViewModelTest {
     private val maintenance = FakeMaintenanceRepository(records)
     private val settings = FakeAppSettings()
     private val navigator = FakeNavigator()
+    private val noConnection = NetworkException(NetworkError.NoConnection)
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -84,5 +86,58 @@ class VehicleProfileViewModelTest {
 
         vehicles.car.value = car.copy(color = "Black")
         assertEquals("Black", profile.uiState.value.vehicle.color)
+    }
+
+    private fun profileOf(failing: FailingRecords) = VehicleProfileViewModel(
+        navigator, CarRecordsLoader(vehicles, FakeMaintenanceRepository(failing.flow), settings, navigator), vehicles, settings, SnackbarManager(),
+    ).apply { onEvent(Intent.Load("car")) }
+
+    @Test
+    fun `when nothing can be loaded the page says so and the car can't be deleted`() = runTest {
+        val profile = profileOf(FailingRecords(Result.failure(noConnection)))
+        assertFalse(profile.uiState.value.isLoading)
+        assertTrue(profile.uiState.value.loadFailed)
+        assertEquals(car, profile.uiState.value.vehicle)
+
+        profile.onEvent(Intent.AskDelete)
+        assertFalse(profile.uiState.value.showDelete)
+    }
+
+    @Test
+    fun `trying again shows the records`() = runTest {
+        val failing = FailingRecords(Result.failure(noConnection))
+        val profile = profileOf(failing)
+        failing.answer = Result.success(listOf(record))
+
+        profile.onEvent(Intent.Retry)
+
+        assertFalse(profile.uiState.value.isLoading)
+        assertFalse(profile.uiState.value.loadFailed)
+        assertEquals(listOf(record), profile.uiState.value.records)
+    }
+
+    @Test
+    fun `a failure after records were shown keeps them`() = runTest {
+        val failing = FailingRecords(Result.success(listOf(record)))
+        val profile = profileOf(failing)
+        val shown = profile.uiState.value
+
+        failing.fail(noConnection)
+
+        assertEquals(shown, profile.uiState.value)
+        assertEquals(listOf(record), shown.records)
+    }
+
+    @Test
+    fun `records stay when both deleting and following the car again fail`() = runTest {
+        vehicles.deleteResult = Result.failure(noConnection)
+        val failing = FailingRecords(Result.success(listOf(record)))
+        val profile = profileOf(failing)
+        failing.answer = Result.failure(noConnection)
+
+        profile.onEvent(Intent.ConfirmDelete)
+
+        assertFalse(profile.uiState.value.loadFailed)
+        assertEquals(listOf(record), profile.uiState.value.records)
     }
 }

@@ -11,8 +11,10 @@ import com.almudier.mygarage.core.domain.vehicle.VehicleRepository
 import com.almudier.mygarage.core.presentation.navigation.NavigationCommand
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 
 /** Holds one [car]. Saves and deletions are only noted, and answer with [saveResult] and [deleteResult]. */
 class FakeVehicleRepository(car: Vehicle? = null) : VehicleRepository {
@@ -36,6 +38,20 @@ class FakeVehicleRepository(car: Vehicle? = null) : VehicleRepository {
         saved += vehicle
         return saveResult.map { vehicle }
     }
+}
+
+/**
+ * Records that can fail. Each collection answers with [answer] as it is at that moment, then waits; [fail] ends it with an error.
+ */
+class FailingRecords(var answer: Result<List<MaintenanceRecord>>) {
+    private val failures = MutableSharedFlow<Throwable>()
+
+    val flow: Flow<List<MaintenanceRecord>> = flow {
+        emit(answer.getOrThrow())
+        failures.collect { throw it }
+    }
+
+    suspend fun fail(error: Throwable) = failures.emit(error)
 }
 
 class FakeMaintenanceRepository(var records: Flow<List<MaintenanceRecord>>) : MaintenanceRepository {

@@ -37,6 +37,7 @@ class DashViewModel @Inject constructor(
     override fun onEvent(intent: DashContract.Intent) {
         when (intent) {
             is DashContract.Intent.Load -> load(intent.vehicleId)
+            DashContract.Intent.Retry -> vehicleId?.let(::follow)
             DashContract.Intent.OpenProfile -> vehicleId?.let { navigator.navigate(VehicleProfileRoute(it)) }
             DashContract.Intent.SwitchCar -> loader.switchCar()
             DashContract.Intent.AddRecord -> vehicleId?.let { navigator.navigate(MaintenanceFormRoute(it, type = RecordType.Maintenance.name)) }
@@ -47,8 +48,13 @@ class DashViewModel @Inject constructor(
     private fun load(id: String) {
         if (vehicleId == id) return
         vehicleId = id
-        loadJob?.cancel()
         loader.knownCar(id)?.let { car -> setState { copy(vehicle = car) } }
+        follow(id)
+    }
+
+    private fun follow(id: String) {
+        loadJob?.cancel()
+        setState { copy(isLoading = true, loadFailed = false) }
         loadJob = loader.observe(id)
             .onEach { data ->
                 if (data == null) {
@@ -57,7 +63,10 @@ class DashViewModel @Inject constructor(
                 }
                 setState { copy(vehicle = data.vehicle, records = data.records, isLoading = false) }
             }
-            .catch { snackbarManager.showError(it.toErrorMessageRes()) }
+            .catch {
+                setState { copy(vehicle = if (isLoading) loader.knownCar(id) ?: vehicle else vehicle, isLoading = false, loadFailed = isLoading) }
+                snackbarManager.showError(it.toErrorMessageRes())
+            }
             .launchIn(viewModelScope)
     }
 }

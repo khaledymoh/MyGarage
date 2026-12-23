@@ -32,8 +32,7 @@ fun missingFields(
     items.forEach { item ->
         if (item.service.isBlank()) add(FormField.Service(item.id))
         if (item.cost.toDoubleOrNull() == null) add(FormField.Cost(item.id))
-        // Detailing has no labour field, so a value typed under another type must not block saving.
-        val hasLabor = type != RecordType.Detailing
-        if (hasLabor && item.laborCost.isNotBlank() && item.laborCost.toDoubleOrNull() == null) add(FormField.Labor(item.id))
+        // Without a labor field on the screen, a value typed under another type must not block saving.
+        if (type.tracksLabor && item.laborCost.isNotBlank() && item.laborCost.toDoubleOrNull() == null) add(FormField.Labor(item.id))
     }
 }

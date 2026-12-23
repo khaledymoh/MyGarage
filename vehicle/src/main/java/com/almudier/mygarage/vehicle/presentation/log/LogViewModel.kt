@@ -29,6 +29,7 @@ class LogViewModel @Inject constructor(
     override fun onEvent(intent: LogContract.Intent) {
         when (intent) {
             is LogContract.Intent.Load -> load(intent.vehicleId)
+            LogContract.Intent.Retry -> vehicleId?.let(::follow)
             is LogContract.Intent.Query -> setState { copy(filters = filters.copy(query = intent.value)) }
             is LogContract.Intent.QuickType -> setState {
                 copy(filters = filters.copy(types = intent.type?.let { setOf(it) } ?: emptySet()))
@@ -47,7 +48,12 @@ class LogViewModel @Inject constructor(
     private fun load(id: String) {
         if (vehicleId == id) return
         vehicleId = id
+        follow(id)
+    }
+
+    private fun follow(id: String) {
         loadJob?.cancel()
+        setState { copy(isLoading = true, loadFailed = false) }
         loadJob = loader.observe(id)
             .onEach { data ->
                 if (data == null) {
@@ -56,7 +62,10 @@ class LogViewModel @Inject constructor(
                 }
                 setState { copy(vehicle = data.vehicle, records = data.records, isLoading = false) }
             }
-            .catch { snackbarManager.showError(it.toErrorMessageRes()) }
+            .catch {
+                setState { copy(isLoading = false, loadFailed = isLoading) }
+                snackbarManager.showError(it.toErrorMessageRes())
+            }
             .launchIn(viewModelScope)
     }
 }

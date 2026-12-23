@@ -81,6 +81,7 @@ import com.almudier.mygarage.vehicle.R
 import com.almudier.mygarage.vehicle.api.InsightsRoute
 import com.almudier.mygarage.vehicle.api.VehicleProfileRoute
 import com.almudier.mygarage.vehicle.presentation.common.CarRecordsLoader
+import com.almudier.mygarage.vehicle.presentation.components.RecordsLoadFailed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -100,10 +101,13 @@ object InsightsContract {
         val records: List<MaintenanceRecord> = emptyList(),
         val period: InsightsPeriod = InsightsPeriod.ThisYear,
         val isLoading: Boolean = true,
+        /** Loading ended without any records to show. */
+        val loadFailed: Boolean = false,
     ) : UiState
 
     sealed interface Intent : UiIntent {
         data class Load(val vehicleId: String) : Intent
+        data object Retry : Intent
         data class SetPeriod(val period: InsightsPeriod) : Intent
         data object OpenProfile : Intent
         data object SwitchCar : Intent
@@ -125,6 +129,7 @@ class InsightsViewModel @Inject constructor(
     override fun onEvent(intent: InsightsContract.Intent) {
         when (intent) {
             is InsightsContract.Intent.Load -> load(intent.vehicleId)
+            InsightsContract.Intent.Retry -> vehicleId?.let(::follow)
             is InsightsContract.Intent.SetPeriod -> setState { copy(period = intent.period) }
             InsightsContract.Intent.OpenProfile -> vehicleId?.let { navigator.navigate(VehicleProfileRoute(it)) }
             InsightsContract.Intent.SwitchCar -> loader.switchCar()
@@ -134,7 +139,12 @@ class InsightsViewModel @Inject constructor(
     private fun load(id: String) {
         if (vehicleId == id) return
         vehicleId = id
+        follow(id)
+    }
+
+    private fun follow(id: String) {
         loadJob?.cancel()
+        setState { copy(isLoading = true, loadFailed = false) }
         loadJob = loader.observe(id)
             .onEach { data ->
                 if (data == null) {
@@ -143,7 +153,10 @@ class InsightsViewModel @Inject constructor(
                 }
                 setState { copy(vehicle = data.vehicle, records = data.records, isLoading = false) }
             }
-            .catch { snackbarManager.showError(it.toErrorMessageRes()) }
+            .catch {
+                setState { copy(isLoading = false, loadFailed = isLoading) }
+                snackbarManager.showError(it.toErrorMessageRes())
+            }
             .launchIn(viewModelScope)
     }
 }
@@ -152,7 +165,7 @@ class InsightsViewModel @Inject constructor(
 fun InsightsScreen(route: InsightsRoute, viewModel: InsightsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(route.vehicleId) { viewModel.onEvent(InsightsContract.Intent.Load(route.vehicleId)) }
-    InsightsContent(state.records, state.period, state.isLoading, viewModel::onEvent)
+    InsightsContent(state.records, state.period, state.isLoading, state.loadFailed, viewModel::onEvent)
 }
 
 private val CardGap = 10.dp
@@ -162,6 +175,7 @@ fun InsightsContent(
     records: List<MaintenanceRecord>,
     period: InsightsPeriod,
     isLoading: Boolean,
+    loadFailed: Boolean,
     onEvent: (InsightsContract.Intent) -> Unit,
     today: LocalDate = remember { LocalDate.now() },
 ) {
@@ -184,6 +198,10 @@ fun InsightsContent(
             .padding(bottom = LocalMainBottomBarInset.current + spacing.xl),
     ) {
         GarageTabTitle(stringResource(R.string.insights_title))
+        if (loadFailed) {
+            GarageCard(Modifier.fillMaxWidth().padding(top = spacing.xxs)) { RecordsLoadFailed(onRetry = { onEvent(InsightsContract.Intent.Retry) }) }
+            return@Column
+        }
         GarageTabs(Modifier.padding(top = spacing.xxs, bottom = CardGap)) {
             GarageTab(stringResource(R.string.insights_this_year), period == InsightsPeriod.ThisYear, { onEvent(InsightsContract.Intent.SetPeriod(InsightsPeriod.ThisYear)) })
             GarageTab(stringResource(R.string.insights_all_time), period == InsightsPeriod.AllTime, { onEvent(InsightsContract.Intent.SetPeriod(InsightsPeriod.AllTime)) })
@@ -329,8 +347,8 @@ private val previewRecords = listOf(
 )
 
 @Composable
-private fun InsightsPreviewContent(records: List<MaintenanceRecord> = previewRecords, isLoading: Boolean = false) {
-    InsightsContent(records, InsightsPeriod.ThisYear, isLoading, onEvent = {}, today = LocalDate.of(2026, 10, 16))
+private fun InsightsPreviewContent(records: List<MaintenanceRecord> = previewRecords, isLoading: Boolean = false, loadFailed: Boolean = false) {
+    InsightsContent(records, InsightsPeriod.ThisYear, isLoading, loadFailed, onEvent = {}, today = LocalDate.of(2026, 10, 16))
 }
 
 @ThemePreviews
@@ -352,6 +370,11 @@ private fun InsightsEmptyPreview() = InsightsPreviewContent(emptyList())
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun InsightsLoadingPreview() = InsightsPreviewContent(isLoading = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun InsightsLoadFailedPreview() = InsightsPreviewContent(emptyList(), loadFailed = true)
 
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

@@ -61,10 +61,13 @@ object LogContract {
         /** Draft edited in the filter sheet; applied with "Show results". */
         val draft: LogFilters? = null,
         val isLoading: Boolean = true,
+        /** Loading ended without any records to show. */
+        val loadFailed: Boolean = false,
     ) : UiState
 
     sealed interface Intent : UiIntent {
         data class Load(val vehicleId: String) : Intent
+        data object Retry : Intent
         data class Query(val value: String) : Intent
         /** Quick chip: null = all types. */
         data class QuickType(val type: RecordType?) : Intent

@@ -12,11 +12,14 @@ object MaintenanceFormContract {
         val id: Int = 0,
         val service: String = "",
         val cost: String = "",
+        /** Kept while the record's type has no labor field, so that switching back brings it back. */
         val laborCost: String = "",
         val notes: String = "",
     ) {
-        val total: Double
-            get() = (cost.toDoubleOrNull() ?: 0.0) + (laborCost.toDoubleOrNull() ?: 0.0)
+        /** The labor that counts for a record of [type]. */
+        fun labor(type: RecordType): Double = if (type.tracksLabor) laborCost.toDoubleOrNull() ?: 0.0 else 0.0
+
+        fun total(type: RecordType): Double = (cost.toDoubleOrNull() ?: 0.0) + labor(type)
     }
 
     data class State(
@@ -43,7 +46,7 @@ object MaintenanceFormContract {
             get() = !isLoading && vehicleId.isNotBlank() && items.isNotEmpty() && missing.isEmpty()
 
         val totalCost: Double
-            get() = items.sumOf { it.total }
+            get() = items.sumOf { it.total(type) }
     }
 
     sealed interface Intent : UiIntent {

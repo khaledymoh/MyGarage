@@ -51,11 +51,12 @@ data class MaintenanceRecord(
     val receipt: String? = null,
 )
 
-/** Maintenance visits track mileage; upgrades and detailing don't. */
+/** Only maintenance visits track mileage, and only detailing has no separate labor cost. */
 enum class RecordType {
     Maintenance, Upgrade, Detailing;
 
     val tracksMileage: Boolean get() = this == Maintenance
+    val tracksLabor: Boolean get() = this != Detailing
 
     companion object {
         fun fromName(name: String?): RecordType? = entries.firstOrNull { it.name.equals(name, ignoreCase = true) }

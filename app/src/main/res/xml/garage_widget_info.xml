@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One resizable widget: 2x2 shows the total and the most urgent reminder, 4x2 adds three
-     reminders, 4x4 is a mini Dash. Refreshes every 3 hours so "days left" stays right. -->
+<!-- One resizable widget: 2x2 shows the total and the most urgent service, 4x2 adds three
+     services, 4x4 is a mini Dash. Refreshes every 3 hours so "days left" stays right. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"

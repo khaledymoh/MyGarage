@@ -65,8 +65,13 @@ dependencies {
     implementation(projects.settings.api)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.preview)
     implementation(projects.core.domain)
     implementation(projects.core.presentation)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.glance.appwidget.preview)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

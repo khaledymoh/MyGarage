@@ -62,7 +62,8 @@ data class GarageColors(
     val accent3: GarageAccent,
 )
 
-internal val garageColorsLight = GarageColors(
+/** The light palette. In a composition read [GarageDesignTheme.colors]; use this only where there is no theme, such as the widget. */
+val garageColorsLight = GarageColors(
     isDark = false,
     background = Color(0xFFF0F2F4),
     surface = Color(0xFFFFFFFF),
@@ -98,7 +99,8 @@ internal val garageColorsLight = GarageColors(
     ),
 )
 
-internal val garageColorsDark = GarageColors(
+/** The dark palette; see [garageColorsLight]. */
+val garageColorsDark = GarageColors(
     isDark = true,
     background = Color(0xFF131519),
     surface = Color(0xFF1E2126),

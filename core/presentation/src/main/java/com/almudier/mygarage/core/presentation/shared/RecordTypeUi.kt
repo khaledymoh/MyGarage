@@ -7,16 +7,19 @@ import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.presentation.R
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.theme.GarageAccent
+import com.almudier.mygarage.core.presentation.theme.GarageColors
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-/** The only place a record type maps to its colour. */
 val RecordType.accent: GarageAccent
     @Composable
-    get() = when (this) {
-        RecordType.Maintenance -> GarageDesignTheme.colors.accent1
-        RecordType.Upgrade -> GarageDesignTheme.colors.accent2
-        RecordType.Detailing -> GarageDesignTheme.colors.accent3
-    }
+    get() = GarageDesignTheme.colors.accentOf(this)
+
+/** The only place a record type maps to its colour. In a composition use [accent]. */
+fun GarageColors.accentOf(type: RecordType): GarageAccent = when (type) {
+    RecordType.Maintenance -> accent1
+    RecordType.Upgrade -> accent2
+    RecordType.Detailing -> accent3
+}
 
 val RecordType.icon: ImageVector
     get() = when (this) {

@@ -41,6 +41,8 @@ data class GarageColors(
     val onHero: Color,
     /** Dividers and empty bar tracks. */
     val line: Color,
+    /** The line that joins the steps of a timeline. */
+    val connector: Color,
     /** Edges that must be seen: fields, sheet handles, dashed cards. */
     val outline: Color,
     val text: Color,
@@ -72,6 +74,7 @@ internal val garageColorsLight = GarageColors(
     hero = Color(0xFF1569CF),
     onHero = Color(0xFFFFFFFF),
     line = Color(0xFFE3E7EB),
+    connector = Color(0xFFCDD4DB),
     outline = Color(0xFF7D8792),
     text = Color(0xFF171A1E),
     dim = Color(0xFF59626C),
@@ -107,6 +110,7 @@ internal val garageColorsDark = GarageColors(
     hero = Color(0xFF1F4270),
     onHero = Color(0xFFFFFFFF),
     line = Color(0xFF2E333A),
+    connector = Color(0xFF323A47),
     outline = Color(0xFF6E7783),
     text = Color(0xFFE2E5E9),
     dim = Color(0xFFA3AAB4),

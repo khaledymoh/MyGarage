@@ -6,16 +6,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.almudier.mygarage.core.presentation.motion.rememberCountUp
 import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
@@ -23,17 +28,29 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import java.text.NumberFormat
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /** The user's currency code, provided at the app root from settings. */
 val LocalCurrency = staticCompositionLocalOf { "JOD" }
 
 /** Grouped number, decimals only when the value isn't whole (max 2): 1,480 · 12.5. */
-fun formatAmount(value: Double): String = formatAmount(value, decimals = if (value % 1.0 == 0.0) 0 else 2)
+fun formatAmount(value: Double): String = formatAmount(value, decimals = decimalsOf(value))
+
+/** How many decimals [value] is shown with. */
+private fun decimalsOf(value: Double): Int {
+    val cents = (value * 100).roundToLong()
+    return when {
+        cents % 100 == 0L -> 0
+        cents % 10 == 0L -> 1
+        else -> 2
+    }
+}
 
 private fun formatAmount(value: Double, decimals: Int): String {
     val format = NumberFormat.getNumberInstance().apply {
         maximumFractionDigits = decimals
-        minimumFractionDigits = 0
+        minimumFractionDigits = decimals
     }
     return format.format(value)
 }
@@ -44,6 +61,9 @@ fun formatMoney(value: Double, currency: String): String = "${formatAmount(value
 enum class AmountSize {
     /** The big total of a screen. */
     Hero,
+
+    /** The total at the top of a card. */
+    Title,
 
     /** The value of a stat tile. */
     Large,
@@ -59,7 +79,8 @@ enum class AmountSize {
  * Money with its currency, in one style: "2,187 JOD".
  *
  * @param animated count up to [value] the first time it is shown and move to a new value when it
- * changes. Only for the main total of a screen. TalkBack always reads the final value.
+ * changes. For totals, not for the rows of a list. TalkBack always reads the final value. An animated
+ * amount stays on one line and shrinks when it would not fit.
  */
 @Composable
 fun Amount(
@@ -73,6 +94,7 @@ fun Amount(
     val typography = GarageDesignTheme.typography
     val style = when (size) {
         AmountSize.Hero -> typography.numberHero
+        AmountSize.Title -> typography.display
         AmountSize.Large -> typography.number
         AmountSize.Medium -> typography.label
         AmountSize.Small -> typography.caption.copy(fontWeight = FontWeight.Medium, color = GarageDesignTheme.colors.text)
@@ -89,12 +111,34 @@ fun Amount(
 private fun CountingAmount(value: Double, currency: String, style: TextStyle, modifier: Modifier) {
     val shown by rememberCountUp(value, play = rememberPlayOnce())
     val finalText = formatMoney(value, currency)
-    val decimals = if (value % 1.0 == 0.0) 0 else 2
+    val decimals = remember(value) { decimalsOf(value) }
+    val measurer = rememberTextMeasurer()
     Text(
         if (shown == value) finalText else "${formatAmount(shown, decimals)} $currency",
-        modifier.clearAndSetSemantics { text = AnnotatedString(finalText) },
+        modifier
+            .clearAndSetSemantics { text = AnnotatedString(finalText) }
+            .shrinkToFit { measurer.measure(finalText, style, maxLines = 1, softWrap = false).size.width },
         style = style,
+        maxLines = 1,
+        softWrap = false,
     )
+}
+
+/**
+ * Scales the content down when it is wider than the space it has. [fullWidth] is the width of the
+ * final text: using it from the start keeps the size steady while the digits count.
+ */
+private fun Modifier.shrinkToFit(fullWidth: () -> Int): Modifier = layout { measurable, constraints ->
+    val content = measurable.measure(Constraints())
+    val widest = maxOf(fullWidth(), content.width)
+    val scale = if (constraints.hasBoundedWidth && widest > constraints.maxWidth) constraints.maxWidth / widest.toFloat() else 1f
+    layout((content.width * scale).roundToInt(), (content.height * scale).roundToInt()) {
+        content.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
+    }
 }
 
 @ThemePreviews

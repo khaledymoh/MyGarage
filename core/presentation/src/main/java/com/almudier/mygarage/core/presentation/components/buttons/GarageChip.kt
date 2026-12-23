@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.motion.GarageMotion
 import com.almudier.mygarage.core.presentation.motion.pressScale
+import com.almudier.mygarage.core.presentation.motion.settleWhenSelected
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageAccent
@@ -53,15 +54,23 @@ sealed interface GarageChipStyle {
     data class Tinted(val accent: GarageAccent) : GarageChipStyle
 }
 
-private val ChipHeight = 40.dp
+/** The height of a [GarageChip]. Both sizes have a 48dp touch target. */
+enum class GarageChipSize(internal val height: Dp) {
+    /** A row of filters above a list. */
+    Regular(40.dp),
 
-/** A round choice. It is 40dp high inside a 48dp touch target. */
+    /** A choice in a form or a sheet. */
+    Large(44.dp),
+}
+
+/** A round choice. */
 @Composable
 fun GarageChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: GarageChipStyle = GarageChipStyle.Filter,
+    size: GarageChipSize = GarageChipSize.Regular,
     leading: (@Composable () -> Unit)? = null,
     label: @Composable () -> Unit,
 ) {
@@ -99,7 +108,8 @@ fun GarageChip(
         Row(
             modifier = Modifier
                 .pressScale(interaction)
-                .heightIn(min = ChipHeight)
+                .settleWhenSelected(selected)
+                .heightIn(min = size.height)
                 .clip(CircleShape)
                 .drawBehind { drawRect(fill) }
                 .then(
@@ -110,7 +120,7 @@ fun GarageChip(
                     },
                 )
                 .indication(interaction, ripple())
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = if (leading == null) 12.dp else 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -131,6 +141,7 @@ fun GarageChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: GarageChipStyle = GarageChipStyle.Filter,
+    size: GarageChipSize = GarageChipSize.Regular,
     dot: Color? = null,
     icon: ImageVector? = null,
 ) {
@@ -139,6 +150,7 @@ fun GarageChip(
         onClick = onClick,
         modifier = modifier,
         style = style,
+        size = size,
         leading = when {
             dot != null -> ({ GarageDot(dot) })
             icon != null -> ({
@@ -167,6 +179,7 @@ private fun GarageChipPreview() {
         GarageChip("Filters", selected = false, onClick = {}, icon = GarageIcons.Filters)
         GarageChip("Maintenance", selected = true, onClick = {}, style = GarageChipStyle.Tinted(colors.accent1), icon = GarageIcons.Maintenance)
         GarageChip("Upgrade", selected = false, onClick = {}, style = GarageChipStyle.Tinted(colors.accent2), icon = GarageIcons.Upgrade)
+        GarageChip("Any time", selected = true, onClick = {}, size = GarageChipSize.Large)
         GarageChip("Detailing", selected = false, onClick = {}, style = GarageChipStyle.Tinted(colors.accent3), dot = colors.accent3.chart)
     }
 }

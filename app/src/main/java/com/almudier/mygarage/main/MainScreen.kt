@@ -3,6 +3,7 @@ package com.almudier.mygarage.main
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -38,6 +41,8 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageBotto
 import com.almudier.mygarage.core.presentation.components.navigation.GarageNavItem
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.motion.GarageSharedShell
+import com.almudier.mygarage.core.presentation.motion.enterTab
+import com.almudier.mygarage.core.presentation.motion.tabPredictiveBack
 import com.almudier.mygarage.core.presentation.motion.tabSwitch
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -76,8 +81,8 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
     }
     val tabBackStacks: List<NavBackStack<NavKey>> = tabs.map { rememberNavBackStack(it.route) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    // 1 when the last chosen tab is after the one before it, -1 when it comes earlier.
-    var direction by remember { mutableIntStateOf(1) }
+    // 1 when the last chosen tab is after the one before it, -1 when it comes earlier, 0 before any choice.
+    var direction by remember { mutableIntStateOf(0) }
     val selectTab = { index: Int ->
         if (index != selectedTab) {
             direction = if (index > selectedTab) 1 else -1
@@ -126,20 +131,29 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
         },
     ) { innerPadding ->
         val activeStack = tabBackStacks[selectedTab]
+        val activeEntry by rememberUpdatedState(activeStack.last().toString())
+        val chosenOffset by rememberUpdatedState(slidePx * direction)
+        val tabEntrance = remember {
+            NavEntryDecorator<NavKey> { entry ->
+                // The back gesture shows Dash before it is the chosen tab; the finger moves it then.
+                Box(Modifier.enterTab(if (entry.contentKey == activeEntry) chosenOffset else 0)) { entry.Content() }
+            }
+        }
         GarageSharedShell {
             CompositionLocalProvider(LocalMainBottomBarInset provides innerPadding.calculateBottomPadding()) {
                 NavDisplay(
                     modifier = Modifier.fillMaxSize(),
                     backStack = displayedBackStack,
-                    transitionSpec = { tabSwitch(slidePx * direction) },
-                    popTransitionSpec = { tabSwitch(-slidePx) },
-                    predictivePopTransitionSpec = { tabSwitch(-slidePx) },
+                    transitionSpec = { tabSwitch() },
+                    popTransitionSpec = { tabSwitch() },
+                    predictivePopTransitionSpec = { tabPredictiveBack(-slidePx) },
                     onBack = {
                         if (activeStack.size > 1) activeStack.removeAt(activeStack.lastIndex) else selectTab(0)
                     },
                     entryDecorators = listOf(
                         rememberSaveableStateHolderNavEntryDecorator(),
                         rememberViewModelStoreNavEntryDecorator(),
+                        tabEntrance,
                     ),
                     entryProvider = entryProvider {
                         vehicleNavGraph()

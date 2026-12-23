@@ -15,17 +15,18 @@ private val Rise = 12.dp
 
 /**
  * Entrance of a list or a column of cards: item [index] fades in and rises, a little after the one
- * before it. Items past the sixth just appear, so a long list never keeps the user waiting.
+ * before it. Items past the sixth come in with the sixth, so a long list never keeps the user waiting.
  *
  * @param play from [rememberPlayOnce], called once by the screen and not by each item: an item
  * scrolled into view later must not play.
  */
 @Composable
 fun Modifier.enterStagger(index: Int, play: Boolean): Modifier {
-    if (!play || index >= STAGGERED_ITEMS) return this
+    if (!play) return this
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(GarageMotion.STANDARD, delayMillis = index * STAGGER_MILLIS, easing = GarageMotion.EaseOut))
+        val delay = index.coerceAtMost(STAGGERED_ITEMS - 1) * STAGGER_MILLIS
+        progress.animateTo(1f, tween(GarageMotion.STANDARD, delayMillis = delay, easing = GarageMotion.EaseOut))
     }
     return graphicsLayer {
         alpha = progress.value

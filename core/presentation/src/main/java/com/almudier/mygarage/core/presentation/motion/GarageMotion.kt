@@ -3,6 +3,7 @@ package com.almudier.mygarage.core.presentation.motion
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -50,7 +51,7 @@ object GarageMotion {
 }
 
 private const val SCREEN_SLIDE_FRACTION = 8
-private const val TAB_DURATION = 200
+internal const val TAB_DURATION = 200
 
 /** Opening a screen: it slides in a short way from the end edge while the old one fades. */
 fun AnimatedContentTransitionScope<*>.screenForward(): ContentTransform = screenSlide(SlideDirection.Start)
@@ -78,15 +79,17 @@ fun AnimatedContentTransitionScope<*>.screenPredictiveBack(): ContentTransform {
 
 private fun <T> linear(): FiniteAnimationSpec<T> = tween(GarageMotion.STANDARD, easing = LinearEasing)
 
+/** Switching tab: the old content fades away quickly. The new one brings its own entrance, [enterTab]. */
+fun tabSwitch(): ContentTransform =
+    EnterTransition.None togetherWith fadeOut(tween(TAB_DURATION / 2, easing = GarageMotion.EaseOut))
+
 /**
- * Switching tab: the content comes in from the side of the chosen tab.
+ * Going back to the first tab with the predictive back gesture. The finger drives its progress.
  *
  * @param offsetPx where the new content starts, in pixels: positive when it comes from the right.
  */
-fun tabSwitch(offsetPx: Int): ContentTransform {
-    val enter = slideInHorizontally(tween(TAB_DURATION, easing = GarageMotion.EaseOut)) { offsetPx } +
-        fadeIn(tween(TAB_DURATION, easing = GarageMotion.EaseOut))
-    val exit = slideOutHorizontally(tween(TAB_DURATION, easing = GarageMotion.EaseOut)) { -offsetPx } +
-        fadeOut(tween(TAB_DURATION / 2, easing = GarageMotion.EaseOut))
+fun tabPredictiveBack(offsetPx: Int): ContentTransform {
+    val enter = slideInHorizontally(linear()) { offsetPx } + fadeIn(linear())
+    val exit = slideOutHorizontally(linear()) { -offsetPx } + fadeOut(linear())
     return enter togetherWith exit
 }

@@ -1,7 +1,6 @@
 package com.almudier.mygarage.core.presentation.components.navigation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -22,16 +21,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +41,7 @@ import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButt
 import com.almudier.mygarage.core.presentation.components.buttons.floatingShadow
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.motion.GarageMotion
+import com.almudier.mygarage.core.presentation.motion.settleWhenSelected
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -58,8 +54,6 @@ private val BottomGap = 24.dp
 
 /** Space kept between the bar and the system navigation area when that area is tall (3-button mode). */
 private val SystemBarGap = 8.dp
-
-private const val UNSETTLED_SCALE = 0.9f
 
 /**
  * Floating bottom bar: a rounded bar with the tab items from [content] (use [GarageNavItem]) and a
@@ -109,15 +103,6 @@ fun RowScope.GarageNavItem(
 ) {
     val colors = GarageDesignTheme.colors
     val color by animateColorAsState(if (selected) colors.primary else colors.dim, GarageMotion.quick(), label = "navItemColor")
-    val iconScale = remember { Animatable(1f) }
-    var wasSelected by remember { mutableStateOf(selected) }
-    LaunchedEffect(selected) {
-        if (selected && !wasSelected) {
-            iconScale.snapTo(UNSETTLED_SCALE)
-            iconScale.animateTo(1f, GarageMotion.touchSpring())
-        }
-        wasSelected = selected
-    }
     Column(
         modifier = modifier
             .weight(1f)
@@ -136,10 +121,7 @@ fun RowScope.GarageNavItem(
             if (selected) selectedIcon else icon,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(24.dp).graphicsLayer {
-                scaleX = iconScale.value
-                scaleY = iconScale.value
-            },
+            modifier = Modifier.size(24.dp).settleWhenSelected(selected),
         )
         Text(
             label,

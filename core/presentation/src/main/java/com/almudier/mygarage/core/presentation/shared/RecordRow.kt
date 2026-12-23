@@ -57,7 +57,7 @@ fun RecordRow(
         onClick = onClick,
         leading = { RecordTypeIcon(record.type) },
         headline = {
-            Text(highlighted(recordTitle(record), highlight), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(highlightMatch(recordTitle(record), highlight), maxLines = 2, overflow = TextOverflow.Ellipsis)
         },
         supporting = { Text(formatShortDate(record.date)) },
         trailing = { Amount(record.totalCost ?: 0.0) },
@@ -70,8 +70,9 @@ fun RecordTypeIcon(type: RecordType, modifier: Modifier = Modifier, size: Dp = 4
     GarageListIcon(type.icon, modifier, tint = type.accent.content, background = type.accent.container, size = size)
 }
 
+/** [text] with the part that matches [query] marked. */
 @Composable
-private fun highlighted(text: String, query: String?): AnnotatedString {
+fun highlightMatch(text: String, query: String?): AnnotatedString {
     val term = query?.trim().orEmpty()
     val start = if (term.isEmpty()) -1 else text.indexOf(term, ignoreCase = true)
     if (start < 0) return AnnotatedString(text)

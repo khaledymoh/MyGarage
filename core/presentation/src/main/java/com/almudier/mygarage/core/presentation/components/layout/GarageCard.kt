@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +42,9 @@ enum class GarageCardStyle {
     /** A nested surface inside another card. */
     Raised,
 
+    /** The one strongly coloured card of a screen, for its main number. */
+    Hero,
+
     /** A placeholder for adding something (attach a receipt, add another item). */
     Dashed,
 }
@@ -57,11 +62,16 @@ fun GarageCard(
 ) {
     val colors = GarageDesignTheme.colors
     val stroke = GarageDesignTheme.stroke
-    val radius = if (style == GarageCardStyle.Raised) GarageDesignTheme.radius.sm else GarageDesignTheme.radius.md
+    val radius = when (style) {
+        GarageCardStyle.Raised -> GarageDesignTheme.radius.sm
+        GarageCardStyle.Hero -> GarageDesignTheme.radius.lg
+        else -> GarageDesignTheme.radius.md
+    }
     val shape = RoundedCornerShape(radius)
     val fill = when (style) {
         GarageCardStyle.Filled -> colors.surface
         GarageCardStyle.Raised -> colors.surface1
+        GarageCardStyle.Hero -> colors.hero
         GarageCardStyle.Dashed -> Color.Transparent
     }
     val interaction = remember { MutableInteractionSource() }
@@ -90,7 +100,11 @@ fun GarageCard(
             content = content,
         )
     }
-    if (style == GarageCardStyle.Filled) OnSurface(column) else column()
+    when (style) {
+        GarageCardStyle.Filled -> OnSurface(column)
+        GarageCardStyle.Hero -> CompositionLocalProvider(LocalContentColor provides colors.onHero, content = column)
+        else -> column()
+    }
 }
 
 fun Modifier.dashedBorder(width: Dp, color: Color, cornerRadius: Dp): Modifier = drawBehind {
@@ -114,6 +128,9 @@ private fun GarageCardPreview() {
             GarageCard(Modifier.fillMaxWidth().padding(top = 8.dp), style = GarageCardStyle.Raised) {
                 Text("Raised, nested", style = GarageDesignTheme.typography.body)
             }
+        }
+        GarageCard(Modifier.fillMaxWidth(), style = GarageCardStyle.Hero) {
+            Text("Hero", style = GarageDesignTheme.typography.h3, color = GarageDesignTheme.colors.onHero)
         }
         GarageCard(Modifier.fillMaxWidth(), selected = true) { Text("Selected", style = GarageDesignTheme.typography.h3) }
         GarageCard(Modifier.fillMaxWidth(), style = GarageCardStyle.Dashed, onClick = {}) {

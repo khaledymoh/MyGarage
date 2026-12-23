@@ -8,23 +8,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
+import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
+import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.CarVisual
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.vehicle.R
 
 /**
- * Top of Dash, Log and Insights: tap the car for its profile, ⇄ to go back to the garage.
+ * Top of Dash: tap the car for its profile, or the arrows to go back to the garage.
  * There are no car tabs; the whole app follows the car picked in the garage.
  */
 @Composable
@@ -34,31 +40,50 @@ fun CarHeader(
     onSwitchCar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val typography = GarageDesignTheme.typography
     Row(
         modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
     ) {
         Row(
-            Modifier.weight(1f).clickable(onClick = onOpenProfile),
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(GarageDesignTheme.radius.lg))
+                .clickable(role = Role.Button, onClick = onOpenProfile),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
         ) {
             CarVisual(vehicle, Modifier.size(48.dp), shape = CircleShape)
             Column(Modifier.weight(1f)) {
                 Text(
-                    "${vehicle.manufacturer} ${vehicle.year}",
-                    style = GarageDesignTheme.typography.caption,
+                    listOf(vehicle.model, vehicle.trim).filter { it.isNotBlank() }.joinToString(" "),
+                    style = typography.h3.copy(fontSize = 20.sp, lineHeight = 25.sp),
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    listOf(vehicle.model, vehicle.trim).filter { it.isNotBlank() }.joinToString(" "),
-                    style = GarageDesignTheme.typography.h3,
+                    "${vehicle.manufacturer} ${vehicle.year}",
+                    style = typography.caption,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        GarageIconButton(Icons.Rounded.SwapHoriz, stringResource(R.string.car_switch), onClick = onSwitchCar)
+        GarageIconButton(GarageIcons.Swap, stringResource(R.string.car_switch), onClick = onSwitchCar)
+    }
+}
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun CarHeaderPreview() {
+    Column(Modifier.padding(16.dp)) {
+        CarHeader(Vehicle("v", "BMW", "330e", 2020, "M Sport", 48600, "", color = ""), onOpenProfile = {}, onSwitchCar = {})
+        CarHeader(
+            Vehicle("v", "Mercedes-Benz", "E 300 de Estate", 2023, "AMG Line Premium Plus Night Edition", 48600, "", color = ""),
+            onOpenProfile = {},
+            onSwitchCar = {},
+        )
     }
 }

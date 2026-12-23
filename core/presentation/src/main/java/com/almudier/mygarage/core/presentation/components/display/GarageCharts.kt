@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +48,9 @@ private val StackedGap = 3.dp
 private val StackedMinSegment = 10.dp
 private val ColumnGap = 7.dp
 private val ColumnSegmentGap = 2.dp
-private val ColumnMinSegment = 3.dp
+private val ColumnMinSegment = 5.dp
+private val ColumnStub = 3.dp
+private val ColumnRadius = 4.dp
 private val MaxColumnWidth = 36.dp
 
 /** Thin linear progress. [progress] is clamped to 0..1. It grows from zero the first time it is shown. */
@@ -81,14 +87,19 @@ fun GarageStackedBar(segments: List<BarSegment>, modifier: Modifier = Modifier) 
             return@Canvas
         }
         val gap = StackedGap.toPx()
-        val available = size.width - gap * (shares.count { it > 0f } - 1)
-        val minWidth = StackedMinSegment.toPx()
-        val fullWidths = shares.map { if (it > 0f) (it * available).coerceAtLeast(minWidth) else 0f }
-        val scale = available / fullWidths.sum()
+        // The lengths on their way to their shares. They add up to less than 1 only while the bar grows.
+        val lengths = shares.indices.map { motion[it] }
+        val grown = lengths.sum()
+        if (grown <= 0f) return@Canvas
+        val available = size.width - gap * (lengths.count { it > 0f } - 1)
+        val fullWidths = lengths.mapIndexed { i, length ->
+            val minWidth = if (shares[i] > 0f) StackedMinSegment.toPx() * (length / shares[i]).coerceAtMost(1f) else 0f
+            (length / grown * available).coerceAtLeast(minWidth)
+        }
+        val scale = available / fullWidths.sum() * grown.coerceAtMost(1f)
         var x = 0f
         segments.forEachIndexed { i, segment ->
-            if (shares[i] <= 0f) return@forEachIndexed
-            val width = fullWidths[i] * scale * (motion[i] / shares[i])
+            val width = fullWidths[i] * scale
             if (width > 0f) {
                 drawRoundRect(segment.color, topLeft = Offset(startX(x, width), 0f), size = Size(width, size.height), cornerRadius = corner)
                 x += width + gap
@@ -119,34 +130,45 @@ fun GarageBarChart(
     labelColor: Color = GarageDesignTheme.colors.dim,
     highlightColor: Color = GarageDesignTheme.colors.text,
 ) {
-    val radius = GarageDesignTheme.radius.xxs
     val groupSize = columns.maxOfOrNull { it.size }?.coerceAtLeast(1) ?: 1
     val highest = columns.maxOfOrNull { column -> column.sumOf { it.value.toDouble() } }?.toFloat()?.coerceAtLeast(1f) ?: 1f
     val shares = columns.flatMap { column -> List(groupSize) { i -> (column.getOrNull(i)?.value ?: 0f) / highest } }
     val motion = rememberBarMotion(shares, play = rememberPlayOnce(), groupSize = groupSize)
+    val outline = remember { Path() }
     Column(modifier.fillMaxWidth()) {
         Canvas(Modifier.fillMaxWidth().height(chartHeight)) {
             if (columns.isEmpty()) return@Canvas
             val gap = ColumnGap.toPx()
             val slot = (size.width - gap * (columns.size - 1)) / columns.size
             val width = slot.coerceAtMost(MaxColumnWidth.toPx())
-            val corner = CornerRadius(radius.toPx())
+            val corner = CornerRadius(ColumnRadius.toPx())
             val segmentGap = ColumnSegmentGap.toPx()
             val minHeight = ColumnMinSegment.toPx()
             val tallest = size.height - segmentGap * (groupSize - 1)
             columns.forEachIndexed { column, segments ->
                 val x = startX(column * (slot + gap) + (slot - width) / 2, width)
-                var bottom = size.height
-                segments.forEachIndexed { i, segment ->
+                val heights = segments.indices.map { i ->
                     val share = motion[column * groupSize + i]
-                    if (share > 0f) {
-                        val height = (share * tallest).coerceAtLeast(minHeight)
-                        drawRoundRect(segment.color, Offset(x, bottom - height), Size(width, height), corner)
-                        bottom -= height + segmentGap
+                    if (share > 0f) (share * tallest).coerceAtLeast(minHeight) else 0f
+                }
+                val shown = heights.count { it > 0f }
+                if (shown > 0) {
+                    val top = size.height - heights.sum() - segmentGap * (shown - 1)
+                    outline.rewind()
+                    outline.addRoundRect(RoundRect(x, top, x + width, size.height, corner))
+                    clipPath(outline) {
+                        var bottom = size.height
+                        segments.forEachIndexed { i, segment ->
+                            if (heights[i] > 0f) {
+                                drawRect(segment.color, Offset(x, bottom - heights[i]), Size(width, heights[i]))
+                                bottom -= heights[i] + segmentGap
+                            }
+                        }
                     }
                 }
                 if (segments.none { it.value > 0f }) {
-                    drawRoundRect(stubColor, Offset(x, size.height - minHeight), Size(width, minHeight), corner)
+                    val stub = ColumnStub.toPx()
+                    drawRoundRect(stubColor, Offset(x, size.height - stub), Size(width, stub), CornerRadius(stub / 2))
                 }
             }
         }

@@ -52,6 +52,9 @@ enum class GarageIconButtonStyle {
 enum class GarageIconButtonSize(internal val container: Dp, internal val icon: Dp) {
     Regular(48.dp, 22.dp),
 
+    /** Fits a list row. The touch target is still 48dp, so leave a little room around it. */
+    Compact(44.dp, 22.dp),
+
     /** The floating Add button. It casts a shadow. */
     Large(64.dp, 28.dp),
 }
@@ -138,6 +141,7 @@ private fun GarageIconButtonPreview() {
         GarageIconButton(GarageIcons.Edit, "Edit", onClick = {}, enabled = false)
         GarageIconButton(GarageIcons.Delete, "Delete", onClick = {}, style = GarageIconButtonStyle.Danger)
         GarageIconButton(GarageIcons.Close, "Close", onClick = {}, style = GarageIconButtonStyle.Ghost)
+        GarageIconButton(GarageIcons.Remove, "Fewer", onClick = {}, size = GarageIconButtonSize.Compact)
         GarageIconButton(GarageIcons.Add, "Add", onClick = {}, style = GarageIconButtonStyle.Filled, size = GarageIconButtonSize.Large)
     }
 }

@@ -68,11 +68,31 @@ fun GarageTopBarTitle(title: String) {
     Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
 }
 
+/**
+ * The large title of a tab, with optional round buttons at its end. It adds no side padding, so it
+ * lines up with the content of the screen that holds it.
+ */
+@Composable
+fun GarageTabTitle(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 64.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.xs),
+    ) {
+        Text(title, style = GarageDesignTheme.typography.h1, modifier = Modifier.weight(1f).semantics { heading() })
+        actions()
+    }
+}
+
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun GarageTopBarPreview() {
     Column {
+        GarageTabTitle("Log", Modifier.padding(horizontal = 16.dp)) {
+            GarageIconButton(GarageIcons.Search, "Search", onClick = {})
+            GarageIconButton(GarageIcons.Filters, "Filters", onClick = {})
+        }
         GarageTopBar(
             navigationIcon = { GarageIconButton(GarageIcons.Close, "Close", onClick = {}) },
             title = { GarageTopBarTitle("Add log") },

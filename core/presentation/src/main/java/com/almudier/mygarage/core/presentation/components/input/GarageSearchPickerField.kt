@@ -50,9 +50,15 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
+/** Can't clash with an option: options are never blank. */
+private const val NONE_KEY = ""
+
 /**
  * A read-only field that opens a searchable sheet of [options]. Matches are highlighted, the
  * current value is checked, and typing something new offers "Add …" as the first row.
+ *
+ * @param allowCustom false when only [options] make sense, for example in a filter.
+ * @param noneLabel when set, a first row with this text clears the value.
  */
 @Composable
 fun GarageSearchPickerField(
@@ -61,8 +67,10 @@ fun GarageSearchPickerField(
     label: String,
     options: List<String>,
     modifier: Modifier = Modifier,
-    searchHint: String = stringResource(R.string.picker_search_hint),
+    allowCustom: Boolean = true,
+    searchHint: String = stringResource(if (allowCustom) R.string.picker_search_hint else R.string.picker_search_only_hint),
     placeholder: String? = null,
+    noneLabel: String? = null,
 ) {
     var showSheet by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -87,6 +95,8 @@ fun GarageSearchPickerField(
             value = value,
             options = options,
             searchHint = searchHint,
+            allowCustom = allowCustom,
+            noneLabel = noneLabel,
             onPick = {
                 onValueChange(it)
                 showSheet = false
@@ -102,6 +112,8 @@ private fun PickerSheet(
     value: String,
     options: List<String>,
     searchHint: String,
+    allowCustom: Boolean,
+    noneLabel: String?,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -113,7 +125,7 @@ private fun PickerSheet(
         else options.filter { it.contains(trimmed, ignoreCase = true) }
             .sortedBy { if (it.startsWith(trimmed, ignoreCase = true)) 0 else 1 }
     }
-    val canAddCustom = trimmed.isNotEmpty() && options.none { it.equals(trimmed, ignoreCase = true) }
+    val canAddCustom = allowCustom && trimmed.isNotEmpty() && options.none { it.equals(trimmed, ignoreCase = true) }
     val focus = remember { FocusRequester() }
     val maxListHeight = (LocalConfiguration.current.screenHeightDp * 0.6f).dp
 
@@ -163,6 +175,12 @@ private fun PickerSheet(
             GarageEmptyState(GarageIcons.Search, stringResource(R.string.picker_empty))
         } else if (filtered.isNotEmpty()) {
             LazyColumn(Modifier.fillMaxWidth().padding(top = GarageDesignTheme.spacing.xs).heightIn(max = maxListHeight)) {
+                if (noneLabel != null && trimmed.isEmpty()) {
+                    item(key = NONE_KEY) {
+                        PickerRow(AnnotatedString(noneLabel), selected = value.isEmpty(), onClick = { onPick("") })
+                        Box(Modifier.fillMaxWidth().height(GarageDesignTheme.stroke.thin).background(colors.line))
+                    }
+                }
                 itemsIndexed(filtered, key = { _, option -> option }) { index, option ->
                     if (index > 0) Box(Modifier.fillMaxWidth().height(GarageDesignTheme.stroke.thin).background(colors.line))
                     PickerRow(
@@ -174,7 +192,8 @@ private fun PickerSheet(
             }
         }
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Without custom values the list is short enough to pick from, so the keyboard stays away.
+    LaunchedEffect(Unit) { if (allowCustom) runCatching { focus.requestFocus() } }
 }
 
 @Composable

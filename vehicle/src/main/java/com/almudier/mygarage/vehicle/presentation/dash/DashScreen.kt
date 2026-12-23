@@ -1,20 +1,28 @@
 package com.almudier.mygarage.vehicle.presentation.dash
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,17 +30,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
 import com.almudier.mygarage.core.domain.maintenance.MonthSpend
-import com.almudier.mygarage.core.domain.maintenance.ReminderStatus
 import com.almudier.mygarage.core.domain.maintenance.ServiceInterval
-import com.almudier.mygarage.core.domain.maintenance.firstRecordDate
 import com.almudier.mygarage.core.domain.maintenance.monthlySpend
 import com.almudier.mygarage.core.domain.maintenance.reminderStatuses
 import com.almudier.mygarage.core.domain.maintenance.totalsByType
@@ -40,23 +54,29 @@ import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
+import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
-import com.almudier.mygarage.core.presentation.components.buttons.GarageDot
+import com.almudier.mygarage.core.presentation.components.buttons.GarageButtonSize
 import com.almudier.mygarage.core.presentation.components.display.BarSegment
 import com.almudier.mygarage.core.presentation.components.display.GarageBarChart
 import com.almudier.mygarage.core.presentation.components.display.GarageEmptyState
-import com.almudier.mygarage.core.presentation.components.display.GarageProgressBar
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
-import com.almudier.mygarage.core.presentation.components.display.GarageStackedBar
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.components.layout.GarageCard
+import com.almudier.mygarage.core.presentation.components.layout.GarageCardStyle
 import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
+import com.almudier.mygarage.core.presentation.motion.enterStagger
+import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.AmountSize
+import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.RecordRow
 import com.almudier.mygarage.core.presentation.shared.accent
+import com.almudier.mygarage.core.presentation.shared.formatMoney
+import com.almudier.mygarage.core.presentation.shared.icon
 import com.almudier.mygarage.core.presentation.shared.pluralLabel
 import com.almudier.mygarage.core.presentation.shared.reminderColor
 import com.almudier.mygarage.core.presentation.shared.reminderDueText
@@ -65,12 +85,16 @@ import com.almudier.mygarage.vehicle.R
 import com.almudier.mygarage.vehicle.api.DashRoute
 import com.almudier.mygarage.vehicle.presentation.components.CarHeader
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
+import java.time.format.TextStyle as MonthNameStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
+
+private const val CHART_MONTHS = 4
+private const val SHOWN_REMINDERS = 3
+private const val LATEST_RECORDS = 3
+
+private val CardGap = 10.dp
+private val SectionHeight = 44.dp
 
 @Composable
 fun DashScreen(route: DashRoute, viewModel: DashViewModel = hiltViewModel()) {
@@ -101,6 +125,7 @@ fun DashScreenContent(
         }
         return
     }
+    val play = rememberPlayOnce()
     Column(
         Modifier
             .fillMaxSize()
@@ -108,167 +133,216 @@ fun DashScreenContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.nr)
             .padding(bottom = LocalMainBottomBarInset.current + spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         CarHeader(
             vehicle = vehicle,
             onOpenProfile = { onEvent(DashContract.Intent.OpenProfile) },
             onSwitchCar = { onEvent(DashContract.Intent.SwitchCar) },
         )
-        val months = remember(records, today) { monthlySpend(records, 7, today) }
-        SpendCard(records, months, today)
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            ThisMonthTile(months, Modifier.weight(1f))
-            LastWashTile(records, today, Modifier.weight(1f))
-        }
+        SpendCard(records, today, Modifier.padding(top = 6.dp))
+        Spacer(Modifier.height(CardGap))
         if (records.isEmpty()) {
             GarageCard(Modifier.fillMaxWidth()) {
                 GarageEmptyState(
-                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                    icon = GarageIcons.Log,
                     title = stringResource(R.string.dash_empty_title),
                     text = stringResource(R.string.dash_empty_text),
-                    action = { GarageButton(stringResource(R.string.dash_empty_action), onClick = { onEvent(DashContract.Intent.AddRecord) }) },
+                    action = {
+                        GarageButton(
+                            stringResource(R.string.dash_empty_action),
+                            onClick = { onEvent(DashContract.Intent.AddRecord) },
+                            size = GarageButtonSize.Small,
+                        )
+                    },
                 )
             }
-        } else {
-            val reminders = remember(records, intervals, today) { reminderStatuses(intervals, records, today).take(3) }
-            if (reminders.isNotEmpty()) RemindersCard(reminders)
-            GarageSectionHeader(stringResource(R.string.dash_latest), Modifier.padding(top = spacing.xs))
-            GarageListGroup(Modifier.fillMaxWidth()) {
-                records.take(3).forEach { record ->
-                    RecordRow(record, onClick = { onEvent(DashContract.Intent.OpenRecord(record.id)) })
-                }
-            }
+            return@Column
         }
-    }
-}
-
-private val monthYear = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
-
-/** Total spent, all time, split by type; then spend by month. */
-@Composable
-private fun SpendCard(records: List<MaintenanceRecord>, months: List<MonthSpend>, today: LocalDate) {
-    val totals = remember(records) { totalsByType(records) }
-    val total = totals.values.sum()
-    GarageCard(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.dash_total_title), style = GarageDesignTheme.typography.caption)
-        Amount(total, size = AmountSize.Hero, animated = true, modifier = Modifier.padding(top = 2.dp))
-        val since = firstRecordDate(records)
-        Text(
-            if (since == null) stringResource(R.string.dash_records_none)
-            else pluralStringResource(R.plurals.dash_total_caption, records.size, records.size, since.format(monthYear)),
-            style = GarageDesignTheme.typography.caption,
-        )
-        GarageStackedBar(
-            RecordType.entries.map { BarSegment(totals.getValue(it).toFloat(), it.accent.chart) },
-            Modifier.padding(top = 12.dp, bottom = 8.dp),
-        )
-        RecordType.entries.forEach { type ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                GarageDot(type.accent.chart)
-                Text(
-                    stringResource(type.pluralLabel),
-                    style = GarageDesignTheme.typography.body.copy(color = GarageDesignTheme.colors.dim),
-                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+        TypeTiles(records)
+        SectionTitle(stringResource(R.string.dash_reminders))
+        Reminders(records, intervals, today)
+        SectionTitle(stringResource(R.string.dash_latest))
+        GarageListGroup(Modifier.fillMaxWidth()) {
+            records.take(LATEST_RECORDS).forEachIndexed { index, record ->
+                RecordRow(
+                    record,
+                    onClick = { onEvent(DashContract.Intent.OpenRecord(record.id)) },
+                    modifier = Modifier.enterStagger(index, play),
                 )
-                Amount(totals.getValue(type), size = AmountSize.Small)
             }
         }
-        Text(stringResource(R.string.dash_by_month), style = GarageDesignTheme.typography.caption, modifier = Modifier.padding(top = 12.dp))
-        GarageBarChart(
-            columns = months.map { month -> listOf(RecordType.Detailing, RecordType.Maintenance, RecordType.Upgrade).map { BarSegment(month.byType.getValue(it).toFloat(), it.accent.chart) } },
-            labels = months.map { it.month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) },
-            highlightIndex = months.lastIndex,
-            modifier = Modifier.padding(top = 4.dp),
-        )
     }
 }
 
 @Composable
-private fun ThisMonthTile(months: List<MonthSpend>, modifier: Modifier) {
-    val current = months.lastOrNull()?.total ?: 0.0
-    val previous = months.getOrNull(months.lastIndex - 1)
-    val previousName = previous?.month?.month?.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).orEmpty()
-    val caption = when {
-        previous == null || previous.total == 0.0 -> stringResource(R.string.dash_vs_last_none, previousName)
-        else -> {
-            val change = ((current - previous.total) / previous.total * 100).roundToInt()
-            if (change <= 0) stringResource(R.string.dash_vs_last_less, abs(change), previousName)
-            else stringResource(R.string.dash_vs_last_more, change, previousName)
-        }
-    }
-    StatTile(stringResource(R.string.dash_this_month), caption, modifier) { Amount(current, size = AmountSize.Large) }
+private fun SectionTitle(title: String) {
+    Box(Modifier.heightIn(min = SectionHeight), contentAlignment = Alignment.CenterStart) { GarageSectionHeader(title) }
 }
 
+/** Everything spent on the car, this month's share, and the last months as bars split by type. */
 @Composable
-private fun LastWashTile(records: List<MaintenanceRecord>, today: LocalDate, modifier: Modifier) {
-    val washes = remember(records) {
-        records.filter { it.type == RecordType.Detailing }
-            .mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }
-            .sorted()
-    }
-    val last = washes.lastOrNull()
-    val avgGap = if (washes.size >= 2) ChronoUnit.DAYS.between(washes.first(), washes.last()) / (washes.size - 1) else null
-    StatTile(
-        label = stringResource(R.string.dash_last_wash),
-        caption = when {
-            last == null -> stringResource(R.string.dash_last_wash_none)
-            avgGap != null -> stringResource(R.string.dash_last_wash_avg, avgGap.toInt())
-            else -> null
-        },
-        modifier = modifier,
+private fun SpendCard(records: List<MaintenanceRecord>, today: LocalDate, modifier: Modifier = Modifier) {
+    val colors = GarageDesignTheme.colors
+    val total = remember(records) { totalsByType(records).values.sum() }
+    val months = remember(records, today) { monthlySpend(records, CHART_MONTHS, today) }
+    val text = GarageDesignTheme.typography.body.copy(color = colors.onHero, fontSize = 15.sp, lineHeight = 20.sp)
+    GarageCard(
+        modifier.fillMaxWidth(),
+        style = GarageCardStyle.Hero,
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
     ) {
-        Text(
-            if (last == null) "—" else stringResource(R.string.dash_last_wash_value, ChronoUnit.DAYS.between(last, today).toInt()),
-            style = GarageDesignTheme.typography.number.copy(color = if (last == null) GarageDesignTheme.colors.dim else GarageDesignTheme.colors.text),
-        )
-    }
-}
-
-/** A small number tile: label, value slot, caption. */
-@Composable
-private fun StatTile(label: String, caption: String?, modifier: Modifier = Modifier, value: @Composable () -> Unit) {
-    GarageCard(modifier) {
-        Text(label, style = GarageDesignTheme.typography.caption)
-        Spacer(Modifier.height(4.dp))
-        value()
-        if (caption != null) Text(caption, style = GarageDesignTheme.typography.caption, maxLines = 2)
-    }
-}
-
-/** Time-based service reminders, most urgent first. No odometer needed. */
-@Composable
-private fun RemindersCard(reminders: List<ReminderStatus>) {
-    GarageCard(Modifier.fillMaxWidth()) {
-        GarageSectionHeader(stringResource(R.string.dash_reminders), inset = false, trailing = { Text(stringResource(R.string.dash_reminders_by_time)) })
-        reminders.forEach { status ->
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(status.interval.name, style = GarageDesignTheme.typography.label, modifier = Modifier.weight(1f))
-                Text(reminderDueText(status), style = GarageDesignTheme.typography.caption.copy(color = reminderColor(status.state)))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 106.dp).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text(stringResource(R.string.dash_total_title), style = text)
+                    Amount(total, size = AmountSize.Hero, color = colors.onHero, animated = true)
+                }
+                Text(
+                    if (records.isEmpty()) stringResource(R.string.dash_records_none)
+                    else stringResource(R.string.dash_this_month, formatMoney(months.last().total, LocalCurrency.current)),
+                    style = text.copy(fontWeight = FontWeight.Medium),
+                )
             }
-            GarageProgressBar(status.elapsed, reminderColor(status.state), Modifier.padding(top = 7.dp))
+            MonthChart(months)
         }
     }
+}
+
+@Composable
+private fun MonthChart(months: List<MonthSpend>) {
+    val colors = GarageDesignTheme.colors
+    // The month names grow with the font size, so their columns do too.
+    val width = 109.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    GarageBarChart(
+        columns = months.map { month -> RecordType.entries.map { BarSegment(month.byType.getValue(it).toFloat(), it.accent.onHero) } },
+        labels = months.map { it.month.month.getDisplayName(MonthNameStyle.SHORT, Locale.ENGLISH) },
+        modifier = Modifier.width(width),
+        chartHeight = 72.dp,
+        stubColor = colors.onHero.copy(alpha = 0.45f),
+        labelColor = colors.onHero,
+        highlightColor = colors.onHero,
+    )
+}
+
+/** All-time spend of each record type, in its own colour. */
+@Composable
+private fun TypeTiles(records: List<MaintenanceRecord>) {
+    val totals = remember(records) { totalsByType(records) }
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+        RecordType.entries.forEach { type -> TypeTile(type, totals.getValue(type), Modifier.weight(1f).fillMaxHeight()) }
+    }
+}
+
+@Composable
+private fun TypeTile(type: RecordType, amount: Double, modifier: Modifier) {
+    val accent = type.accent
+    val typography = GarageDesignTheme.typography
+    Column(
+        modifier
+            .heightIn(min = 104.dp)
+            .clip(RoundedCornerShape(GarageDesignTheme.radius.md))
+            .background(accent.container)
+            .padding(GarageDesignTheme.spacing.sm)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Icon(type.icon, contentDescription = null, tint = accent.content, modifier = Modifier.size(24.dp))
+        Column(Modifier.padding(top = GarageDesignTheme.spacing.xs)) {
+            FittingText(formatMoney(amount, LocalCurrency.current), typography.h3.copy(color = accent.onContainer))
+            FittingText(stringResource(type.pluralLabel), typography.caption.copy(color = accent.content))
+        }
+    }
+}
+
+/** One line that shrinks instead of being cut: a tile is a third of the screen wide, and an amount can be long. */
+@Composable
+private fun FittingText(text: String, style: TextStyle) {
+    Text(text, style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp))
+}
+
+/** The most urgent services by time, no odometer needed, and how long ago the car was washed. */
+@Composable
+private fun Reminders(records: List<MaintenanceRecord>, intervals: List<ServiceInterval>, today: LocalDate) {
+    val reminders = remember(records, intervals, today) { reminderStatuses(intervals, records, today).take(SHOWN_REMINDERS) }
+    val tiles = reminders.map { Reminder(it.interval.name, reminderDueText(it), reminderColor(it.state)) } +
+        Reminder(stringResource(R.string.dash_car_wash), lastWashText(records, today), GarageDesignTheme.colors.dim)
+    Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
+        tiles.chunked(2).forEach { pair ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+                pair.forEach { ReminderTile(it, Modifier.weight(1f).fillMaxHeight()) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+private data class Reminder(val name: String, val status: String, val color: Color)
+
+@Composable
+private fun ReminderTile(reminder: Reminder, modifier: Modifier) {
+    val typography = GarageDesignTheme.typography
+    GarageCard(
+        modifier.semantics(mergeDescendants = true) {},
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = GarageDesignTheme.spacing.sm),
+    ) {
+        Text(reminder.name, style = typography.label.copy(fontWeight = FontWeight.SemiBold))
+        Text(reminder.status, style = typography.caption.copy(color = reminder.color, lineHeight = 20.sp))
+    }
+}
+
+@Composable
+private fun lastWashText(records: List<MaintenanceRecord>, today: LocalDate): String {
+    val last = remember(records) {
+        records.filter { it.type == RecordType.Detailing }.mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }.maxOrNull()
+    } ?: return stringResource(CoreR.string.reminder_no_record)
+    val days = ChronoUnit.DAYS.between(last, today).coerceAtLeast(0).toInt()
+    return if (days == 0) stringResource(R.string.dash_wash_today) else pluralStringResource(R.plurals.dash_wash_days_ago, days, days)
+}
+
+private val previewVehicle = Vehicle("v", "BMW", "330e", 2020, "M Sport", 48600, "21-88330", color = "Grey")
+
+private val previewRecords = listOf(
+    MaintenanceRecord("1", "v", "2026-10-15", 0, "Tune Lab", 50.0, items = listOf(MaintenanceItem("Resonator install")), type = RecordType.Upgrade),
+    MaintenanceRecord("2", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
+    MaintenanceRecord("3", "v", "2026-10-12", 48600, "Bavaria Motors", 50.0, items = listOf(MaintenanceItem("Brake oil"))),
+    MaintenanceRecord("4", "v", "2026-10-12", 0, "Tune Lab", 900.0, items = listOf(MaintenanceItem("Valvetronic catback exhaust")), type = RecordType.Upgrade),
+    MaintenanceRecord("5", "v", "2026-09-22", 0, "Tune Lab", 1165.0, items = listOf(MaintenanceItem("Diffuser")), type = RecordType.Upgrade),
+    MaintenanceRecord("6", "v", "2026-09-06", 0, "", 17.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
+)
+
+@Composable
+private fun DashPreviewContent(vehicle: Vehicle = previewVehicle, records: List<MaintenanceRecord> = previewRecords, isLoading: Boolean = false) {
+    DashScreenContent(vehicle, records, DefaultServiceIntervals, isLoading, onEvent = {}, today = LocalDate.of(2026, 10, 16))
 }
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun DashScreenPreview() {
-    val records = listOf(
-        MaintenanceRecord("1", "v", "2026-10-15", 0, "Tune Lab", 60.0, items = listOf(MaintenanceItem("Resonator install")), type = RecordType.Upgrade),
-        MaintenanceRecord("2", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
-        MaintenanceRecord("3", "v", "2026-10-12", 48600, "Bavaria Motors", 35.0, items = listOf(MaintenanceItem("Brake fluid"))),
-        MaintenanceRecord("4", "v", "2026-09-22", 0, "Tune Lab", 1480.0, items = listOf(MaintenanceItem("Body kit")), type = RecordType.Upgrade),
-        MaintenanceRecord("5", "v", "2026-09-06", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
-        MaintenanceRecord("6", "v", "2026-05-06", 47000, "Bavaria Motors", 68.0, items = listOf(MaintenanceItem("Oil change"))),
-    )
-    DashScreenContent(
-        vehicle = Vehicle("v", "BMW", "330e", 2020, "M Sport", 48600, "21-88330", color = "Grey"),
-        records = records,
-        intervals = DefaultServiceIntervals,
-        isLoading = false,
-        onEvent = {},
-        today = LocalDate.of(2026, 10, 16),
-    )
-}
+private fun DashScreenPreview() = DashPreviewContent()
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun DashScreenLoadingPreview() = DashPreviewContent(isLoading = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun DashScreenEmptyPreview() = DashPreviewContent(records = emptyList())
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun DashScreenOneRecordPreview() = DashPreviewContent(records = previewRecords.take(1))
+
+@Preview(fontScale = 1.3f)
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun DashScreenLongTextPreview() = DashPreviewContent(
+    vehicle = previewVehicle.copy(manufacturer = "Mercedes-Benz", model = "E 300 de Estate", trim = "AMG Line Premium Plus"),
+    records = previewRecords.map { it.copy(totalCost = (it.totalCost ?: 0.0) * 137.25, items = listOf(MaintenanceItem("Full front and rear brake discs with ceramic pads"))) },
+)

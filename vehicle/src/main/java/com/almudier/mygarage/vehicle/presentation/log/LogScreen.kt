@@ -1,80 +1,84 @@
 package com.almudier.mygarage.vehicle.presentation.log
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
-import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButtonSize
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButtonStyle
 import com.almudier.mygarage.core.presentation.components.buttons.GarageChip
-import com.almudier.mygarage.core.presentation.components.buttons.GarageChipStyle
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
-import com.almudier.mygarage.core.presentation.components.buttons.GarageTextButton
 import com.almudier.mygarage.core.presentation.components.display.GarageEmptyState
-import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.components.input.GarageTextField
 import com.almudier.mygarage.core.presentation.components.input.GarageTextFieldStyle
+import com.almudier.mygarage.core.presentation.components.navigation.GarageTabTitle
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
-import com.almudier.mygarage.core.presentation.components.overlay.GarageBottomSheet
+import com.almudier.mygarage.core.presentation.motion.GarageMotion
+import com.almudier.mygarage.core.presentation.motion.enterStagger
+import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
-import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
-import com.almudier.mygarage.core.presentation.shared.RecordRow
-import com.almudier.mygarage.core.presentation.shared.accent
 import com.almudier.mygarage.core.presentation.shared.formatMoney
-import com.almudier.mygarage.core.presentation.shared.icon
-import com.almudier.mygarage.core.presentation.shared.label
 import com.almudier.mygarage.core.presentation.shared.pluralLabel
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.vehicle.R
 import com.almudier.mygarage.vehicle.api.LogRoute
-import com.almudier.mygarage.vehicle.presentation.components.CarHeader
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -85,7 +89,6 @@ fun LogScreen(route: LogRoute, viewModel: LogViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(route.vehicleId) { viewModel.onEvent(LogContract.Intent.Load(route.vehicleId)) }
     LogScreenContent(
-        vehicle = state.vehicle,
         records = state.records,
         filters = state.filters,
         draft = state.draft,
@@ -94,12 +97,8 @@ fun LogScreen(route: LogRoute, viewModel: LogViewModel = hiltViewModel()) {
     )
 }
 
-private val monthTitle = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LogScreenContent(
-    vehicle: Vehicle,
     records: List<MaintenanceRecord>,
     filters: LogFilters,
     draft: LogFilters?,
@@ -108,182 +107,289 @@ fun LogScreenContent(
     today: LocalDate = remember { LocalDate.now() },
 ) {
     val spacing = GarageDesignTheme.spacing
-    val colors = GarageDesignTheme.colors
-    val currency = LocalCurrency.current
     val results = remember(records, filters, today) { filters.apply(records, today) }
-    val byMonth = remember(results) {
-        results.groupBy { runCatching { YearMonth.from(LocalDate.parse(it.date)) }.getOrNull() }
-    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Column(Modifier.padding(horizontal = spacing.nr)) {
-            CarHeader(vehicle, onOpenProfile = { onEvent(LogContract.Intent.OpenProfile) }, onSwitchCar = { onEvent(LogContract.Intent.SwitchCar) })
-            GarageTextField(
-                value = filters.query,
-                onValueChange = { onEvent(LogContract.Intent.Query(it)) },
-                style = GarageTextFieldStyle.Search,
-                placeholder = stringResource(R.string.log_search_placeholder),
-                leading = { Icon(Icons.Rounded.Search, contentDescription = null, Modifier.size(22.dp)) },
-                trailing = {
-                    if (filters.query.isNotEmpty()) {
-                        GarageIconButton(Icons.Rounded.Close, stringResource(R.string.log_clear_search), onClick = { onEvent(LogContract.Intent.Query("")) }, style = GarageIconButtonStyle.Ghost)
-                    } else {
-                        GarageIconButton(Icons.Rounded.Tune, stringResource(R.string.log_filters), onClick = { onEvent(LogContract.Intent.OpenFilters) }, style = GarageIconButtonStyle.Ghost)
-                    }
-                },
-                modifier = Modifier.padding(top = spacing.xs),
-            )
-        }
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = spacing.nr, vertical = spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            GarageChip(stringResource(R.string.log_all, records.size), selected = filters.types.isEmpty(), onClick = { onEvent(LogContract.Intent.QuickType(null)) })
-            RecordType.entries.forEach { type ->
-                GarageChip(
-                    text = stringResource(type.pluralLabel),
-                    selected = filters.types == setOf(type),
-                    onClick = { onEvent(LogContract.Intent.QuickType(type)) },
-                    dot = type.accent.chart,
-                )
-            }
-            GarageChip(stringResource(R.string.log_filters), selected = false, onClick = { onEvent(LogContract.Intent.OpenFilters) }, icon = Icons.Rounded.Tune)
-        }
-
+        LogTopRow(filters.query, onEvent, Modifier.padding(horizontal = spacing.nr))
+        TypeChips(filters.types, onSelect = { onEvent(LogContract.Intent.QuickType(it)) })
         when {
-            isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = colors.primary) }
+            isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = GarageDesignTheme.colors.primary)
+            }
             records.isEmpty() -> GarageEmptyState(
-                icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                icon = GarageIcons.Log,
                 title = stringResource(R.string.log_empty_car_title),
                 text = stringResource(R.string.log_empty_car_text),
                 modifier = Modifier.padding(top = spacing.xl),
             )
             results.isEmpty() -> GarageEmptyState(
-                icon = Icons.Rounded.SearchOff,
+                icon = GarageIcons.Search,
                 title = stringResource(R.string.log_empty_title),
                 text = if (filters.query.isNotBlank()) stringResource(R.string.log_empty_search, filters.query.trim()) else stringResource(R.string.log_empty_filters),
-                action = { GarageButton(stringResource(R.string.log_clear_filters), onClick = { onEvent(LogContract.Intent.ClearFilters) }, style = GarageButtonStyle.Secondary, size = GarageButtonSize.Small) },
+                action = {
+                    GarageButton(
+                        stringResource(R.string.log_clear_filters),
+                        onClick = { onEvent(LogContract.Intent.ClearFilters) },
+                        style = GarageButtonStyle.Secondary,
+                        size = GarageButtonSize.Small,
+                    )
+                },
                 modifier = Modifier.padding(top = spacing.xl),
             )
-            else -> LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = spacing.nr, end = spacing.nr, bottom = LocalMainBottomBarInset.current + spacing.xl),
-            ) {
-                if (filters.isActive) {
-                    item {
-                        Text(
-                            pluralStringResource(R.plurals.log_results, results.size, results.size, formatMoney(results.sumOf { it.cost }, currency)),
-                            style = GarageDesignTheme.typography.caption,
-                            modifier = Modifier.padding(bottom = 4.dp),
-                        )
-                    }
-                }
-                byMonth.forEach { (month, monthRecords) ->
-                    stickyHeader(key = "h-$month") {
-                        GarageSectionHeader(
-                            title = month?.format(monthTitle) ?: "—",
-                            trailing = { Amount(monthRecords.sumOf { it.cost }) },
-                            modifier = Modifier.background(colors.background).padding(top = 14.dp, bottom = 6.dp),
-                        )
-                    }
-                    items(monthRecords, key = { it.id }) { record ->
-                        Column {
-                            RecordRow(record, onClick = { onEvent(LogContract.Intent.OpenRecord(record.id)) }, highlight = filters.query)
-                            Box(Modifier.fillMaxWidth().height(GarageDesignTheme.stroke.thin).background(colors.line))
-                        }
-                    }
-                }
-            }
+            else -> Timeline(results, filters, today, onOpen = { onEvent(LogContract.Intent.OpenRecord(it)) })
         }
     }
 
-    if (draft != null) {
-        FilterSheet(vehicle, records, draft, today, onEvent)
+    if (draft != null) FilterSheet(records, draft, today, onEvent)
+}
+
+/** The tab's title with search and filters. Searching swaps the title for the field. */
+@Composable
+private fun LogTopRow(query: String, onEvent: (LogContract.Intent) -> Unit, modifier: Modifier = Modifier) {
+    var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
+    // Only a tap on search brings up the keyboard, not coming back to a tab that was searching.
+    var focusField by remember { mutableStateOf(false) }
+    val showField = searching || query.isNotEmpty()
+    val close = {
+        searching = false
+        onEvent(LogContract.Intent.Query(""))
+    }
+    BackHandler(enabled = showField, onBack = close)
+    AnimatedContent(
+        showField,
+        modifier,
+        transitionSpec = { fadeIn(GarageMotion.standard()) togetherWith fadeOut(GarageMotion.quick()) },
+        contentAlignment = Alignment.CenterStart,
+        label = "logTopRow",
+    ) { field ->
+        if (field) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SearchField(query, onEvent, onClose = close, takeFocus = focusField, onFocused = { focusField = false }, Modifier.weight(1f))
+                FilterButton(onEvent)
+            }
+        } else {
+            GarageTabTitle(stringResource(R.string.log_title)) {
+                GarageIconButton(
+                    GarageIcons.Search,
+                    stringResource(R.string.log_search),
+                    onClick = {
+                        focusField = true
+                        searching = true
+                    },
+                )
+                FilterButton(onEvent)
+            }
+        }
     }
 }
 
-/** Every filter today's search offers (service, dates, mileage) plus record type. No vehicle filter. */
 @Composable
-private fun FilterSheet(
-    vehicle: Vehicle,
-    records: List<MaintenanceRecord>,
-    draft: LogFilters,
-    today: LocalDate,
+private fun FilterButton(onEvent: (LogContract.Intent) -> Unit) {
+    GarageIconButton(GarageIcons.Filters, stringResource(R.string.log_filters), onClick = { onEvent(LogContract.Intent.OpenFilters) })
+}
+
+@Composable
+private fun SearchField(
+    query: String,
     onEvent: (LogContract.Intent) -> Unit,
+    onClose: () -> Unit,
+    takeFocus: Boolean,
+    onFocused: () -> Unit,
+    modifier: Modifier,
 ) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (takeFocus) {
+            focus.requestFocus()
+            onFocused()
+        }
+    }
+    GarageTextField(
+        value = query,
+        onValueChange = { onEvent(LogContract.Intent.Query(it)) },
+        style = GarageTextFieldStyle.Search,
+        placeholder = stringResource(R.string.log_search_placeholder),
+        leading = { Icon(GarageIcons.Search, contentDescription = null, Modifier.size(22.dp)) },
+        trailing = {
+            GarageIconButton(GarageIcons.Close, stringResource(R.string.log_close_search), onClick = onClose, style = GarageIconButtonStyle.Ghost)
+        },
+        modifier = modifier.focusRequester(focus),
+    )
+}
+
+@Composable
+private fun TypeChips(selected: Set<RecordType>, onSelect: (RecordType?) -> Unit) {
     val spacing = GarageDesignTheme.spacing
-    val count = remember(records, draft, today) { draft.apply(records, today).size }
-    fun edit(change: LogFilters.() -> LogFilters) = onEvent(LogContract.Intent.EditDraft(draft.change()))
-    GarageBottomSheet(
-        onDismissRequest = { onEvent(LogContract.Intent.CloseFilters) },
-        title = { Text(stringResource(R.string.log_filters_title, "${vehicle.manufacturer} ${vehicle.model}")) },
-        titleAction = { GarageTextButton(stringResource(R.string.log_reset), onClick = { onEvent(LogContract.Intent.EditDraft(LogFilters(query = draft.query))) }) },
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = spacing.nr).padding(bottom = spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        GarageSectionHeader(stringResource(R.string.log_type))
-        FlowRow(Modifier.padding(top = spacing.xs, bottom = spacing.nr), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            RecordType.entries.forEach { type ->
-                GarageChip(
-                    text = stringResource(type.label),
-                    selected = type in draft.types,
-                    onClick = { edit { copy(types = if (type in types) types - type else types + type) } },
-                    style = GarageChipStyle.Tinted(type.accent),
-                    icon = type.icon,
+        GarageChip(stringResource(R.string.log_all), selected = selected.isEmpty(), onClick = { onSelect(null) })
+        RecordType.entries.forEach { type ->
+            GarageChip(stringResource(type.pluralLabel), selected = selected == setOf(type), onClick = { onSelect(type) })
+        }
+    }
+}
+
+private const val LINE_MILLIS = 500
+private const val LINE_ROWS = 10
+
+/** The one-time entrance of the Log: rows rise in and the line that joins them is drawn downward. */
+@Stable
+private class LogEntrance(play: Boolean) {
+    val line = Animatable(if (play) 0f else 1f)
+
+    /** False once the entrance is over, so rows scrolled or filtered into view later just appear. */
+    val isPlaying by derivedStateOf { line.value < 1f }
+
+    fun lineProgress(row: Int): Float = if (isPlaying) (line.value * LINE_ROWS - row).coerceIn(0f, 1f) else 1f
+}
+
+@Composable
+private fun rememberLogEntrance(): LogEntrance {
+    val play = rememberPlayOnce()
+    val entrance = remember { LogEntrance(play) }
+    LaunchedEffect(entrance) { entrance.line.animateTo(1f, tween(LINE_MILLIS, easing = GarageMotion.EaseOut)) }
+    return entrance
+}
+
+@Composable
+private fun Timeline(results: List<MaintenanceRecord>, filters: LogFilters, today: LocalDate, onOpen: (String) -> Unit) {
+    val months = remember(results) { results.groupBy { runCatching { YearMonth.from(LocalDate.parse(it.date)) }.getOrNull() } }
+    val entrance = rememberLogEntrance()
+    val positions = remember { TimelinePositions() }
+    val spacing = GarageDesignTheme.spacing
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = spacing.nr, end = spacing.nr, bottom = LocalMainBottomBarInset.current + spacing.xl),
+    ) {
+        if (filters.isActive) {
+            item(key = "results") {
+                TotalRow(
+                    pluralStringResource(R.plurals.log_results, results.size, results.size),
+                    results.sumOf { it.cost },
+                    move(),
+                    isHeading = false,
                 )
             }
         }
-        GarageTextField(
-            value = draft.service,
-            onValueChange = { edit { copy(service = it) } },
-            label = stringResource(R.string.log_service),
-            placeholder = stringResource(R.string.log_service_hint),
-        )
-        GarageSectionHeader(stringResource(R.string.log_when), Modifier.padding(top = spacing.nr))
-        FlowRow(Modifier.padding(top = spacing.xs, bottom = spacing.nr), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                DateRange.Any to R.string.log_when_any,
-                DateRange.Last30Days to R.string.log_when_30,
-                DateRange.Last3Months to R.string.log_when_90,
-                DateRange.ThisYear to R.string.log_when_year,
-            ).forEach { (range, label) ->
-                GarageChip(stringResource(label), selected = draft.dateRange == range, onClick = { edit { copy(dateRange = range) } })
+        var firstRow = 0
+        months.forEach { (month, records) ->
+            val rowsBefore = firstRow
+            firstRow += records.size
+            stickyHeader(key = "month-$month") {
+                TotalRow(
+                    monthTitle(month, today),
+                    records.sumOf { it.cost },
+                    move().zIndex(1f).background(GarageDesignTheme.colors.background).padding(top = if (rowsBefore == 0) 0.dp else spacing.xs),
+                )
+            }
+            itemsIndexed(records, key = { _, record -> record.id }) { index, record ->
+                val row = rowsBefore + index
+                TimelineRow(
+                    record = record,
+                    previousId = records.getOrNull(index - 1)?.id,
+                    nextId = records.getOrNull(index + 1)?.id,
+                    positions = positions,
+                    onClick = { onOpen(record.id) },
+                    modifier = move().timelinePosition(positions, record.id).enterStagger(row, entrance.isPlaying),
+                    highlight = filters.query,
+                    lineProgress = { toNext -> entrance.lineProgress(if (toNext) row + 1 else row) },
+                )
             }
         }
-        GarageSectionHeader(stringResource(R.string.log_mileage))
-        Row(Modifier.padding(top = spacing.xs), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            GarageTextField(
-                value = draft.minKm, onValueChange = { v -> edit { copy(minKm = v.filter(Char::isDigit)) } },
-                label = stringResource(R.string.log_min_km), placeholder = "0",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
-            )
-            GarageTextField(
-                value = draft.maxKm, onValueChange = { v -> edit { copy(maxKm = v.filter(Char::isDigit)) } },
-                label = stringResource(R.string.log_max_km), placeholder = "—",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(Modifier.height(spacing.nr))
-        GarageButton(pluralStringResource(R.plurals.log_show_results, count, count), onClick = { onEvent(LogContract.Intent.ApplyDraft) }, modifier = Modifier.fillMaxWidth())
     }
+}
+
+/** Filtering: what leaves fades out, the rest slides together. */
+@Composable
+private fun LazyItemScope.move(): Modifier = Modifier.animateItem(
+    fadeInSpec = GarageMotion.standard(),
+    placementSpec = GarageMotion.moveSpring(IntOffset(1, 1)),
+    fadeOutSpec = GarageMotion.quick(),
+)
+
+@Composable
+private fun TotalRow(title: String, total: Double, modifier: Modifier = Modifier, isHeading: Boolean = true) {
+    val typography = GarageDesignTheme.typography
+    val style = if (isHeading) typography.h3.copy(fontSize = 18.sp) else typography.body.copy(color = GarageDesignTheme.colors.dim)
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 44.dp),
+        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = style, modifier = Modifier.weight(1f).semantics { if (isHeading) heading() })
+        Text(formatMoney(total, LocalCurrency.current), style = style)
+    }
+}
+
+private val monthName = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
+private val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+
+/** "October", with the year when it isn't this one. */
+@Composable
+private fun monthTitle(month: YearMonth?, today: LocalDate): String = when {
+    month == null -> stringResource(R.string.log_no_date)
+    month.year == today.year -> month.format(monthName)
+    else -> month.format(monthAndYear)
+}
+
+private val previewRecords = listOf(
+    MaintenanceRecord("1", "v", "2026-10-15", 0, "Tune Lab", 50.0, items = listOf(MaintenanceItem("Resonator install")), type = RecordType.Upgrade),
+    MaintenanceRecord("2", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
+    MaintenanceRecord("3", "v", "2026-10-12", 48600, "Bavaria Motors", 50.0, items = listOf(MaintenanceItem("Brake oil"))),
+    MaintenanceRecord("4", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
+    MaintenanceRecord("5", "v", "2026-10-12", 0, "Tune Lab", 900.0, items = listOf(MaintenanceItem("Valvetronic catback exhaust")), type = RecordType.Upgrade),
+    MaintenanceRecord("6", "v", "2026-09-27", 0, "", 4.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
+    MaintenanceRecord("7", "v", "2025-12-22", 0, "Tune Lab", 1115.0, items = List(9) { MaintenanceItem("Diffuser") }, type = RecordType.Upgrade),
+)
+
+@Composable
+private fun LogPreviewContent(
+    records: List<MaintenanceRecord> = previewRecords,
+    filters: LogFilters = LogFilters(),
+    isLoading: Boolean = false,
+) {
+    LogScreenContent(records, filters, draft = null, isLoading, onEvent = {}, today = LocalDate.of(2026, 10, 16))
 }
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun LogScreenPreview() {
-    val records = listOf(
-        MaintenanceRecord("1", "v", "2026-10-15", 0, "Tune Lab", 60.0, items = listOf(MaintenanceItem("Resonator install")), type = RecordType.Upgrade),
-        MaintenanceRecord("2", "v", "2026-10-12", 48600, "Bavaria Motors", 35.0, items = listOf(MaintenanceItem("Brake fluid"))),
-        MaintenanceRecord("3", "v", "2026-09-27", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
-    )
-    LogScreenContent(
-        vehicle = Vehicle("v", "BMW", "330e", 2020, "M Sport", 48600, "", color = ""),
-        records = records,
-        filters = LogFilters(),
-        draft = null,
-        isLoading = false,
-        onEvent = {},
-        today = LocalDate.of(2026, 10, 16),
-    )
-}
+private fun LogScreenPreview() = LogPreviewContent()
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun LogScreenFilteredPreview() = LogPreviewContent(filters = LogFilters(types = setOf(RecordType.Upgrade)))
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun LogScreenSearchPreview() = LogPreviewContent(filters = LogFilters(query = "wash"))
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun LogScreenNoResultsPreview() = LogPreviewContent(filters = LogFilters(query = "ceramic"))
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun LogScreenEmptyPreview() = LogPreviewContent(records = emptyList())
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun LogScreenLoadingPreview() = LogPreviewContent(records = emptyList(), isLoading = true)
+
+@Preview(fontScale = 1.3f)
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun LogScreenLongTextPreview() = LogPreviewContent(
+    previewRecords.map { it.copy(totalCost = (it.totalCost ?: 0.0) * 137.25, items = listOf(MaintenanceItem("Full front and rear brake discs with ceramic pads"))) },
+)

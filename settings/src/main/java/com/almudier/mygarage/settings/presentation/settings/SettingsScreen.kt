@@ -1,6 +1,12 @@
 package com.almudier.mygarage.settings.presentation.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,22 +14,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Garage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -32,18 +38,22 @@ import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
 import com.almudier.mygarage.core.domain.maintenance.ServiceInterval
 import com.almudier.mygarage.core.domain.settings.AppearanceMode
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
+import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonSize
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeaderStyle
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
+import com.almudier.mygarage.core.presentation.components.layout.GarageCard
 import com.almudier.mygarage.core.presentation.components.layout.GarageChevron
 import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
 import com.almudier.mygarage.core.presentation.components.layout.GarageListIcon
 import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
 import com.almudier.mygarage.core.presentation.components.layout.GarageTone
+import com.almudier.mygarage.core.presentation.components.navigation.GarageTabTitle
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.components.overlay.GarageBottomSheet
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialog
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
+import com.almudier.mygarage.core.presentation.motion.GarageMotion
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -85,9 +95,8 @@ fun SettingsScreenContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.nr)
             .padding(bottom = LocalMainBottomBarInset.current + spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        Text(stringResource(R.string.settings_title), style = GarageDesignTheme.typography.h1, modifier = Modifier.padding(top = spacing.sm, bottom = spacing.xs))
+        GarageTabTitle(stringResource(R.string.settings_title))
 
         Section(R.string.settings_reminders)
         GarageListGroup(Modifier.fillMaxWidth()) {
@@ -131,17 +140,16 @@ fun SettingsScreenContent(
             GarageListItem(
                 leading = { GarageListIcon(GarageIcons.Download) },
                 headline = { Text(stringResource(R.string.settings_export)) },
-                supporting = { Text(stringResource(R.string.settings_coming_soon)) },
+                trailing = { Text(stringResource(R.string.settings_coming_soon)) },
             )
             GarageListItem(
                 leading = { GarageListIcon(GarageIcons.Upload) },
                 headline = { Text(stringResource(R.string.settings_import)) },
-                supporting = { Text(stringResource(R.string.settings_coming_soon)) },
+                trailing = { Text(stringResource(R.string.settings_coming_soon)) },
             )
             GarageListItem(
                 leading = { GarageListIcon(GarageIcons.Delete, background = colors.dangerMuted) },
                 headline = { Text(stringResource(R.string.settings_clear)) },
-                supporting = { Text(stringResource(R.string.settings_clear_hint)) },
                 tone = GarageTone.Danger,
                 onClick = { onEvent(SettingsContract.Intent.Show(SettingsContract.Dialog.CLEAR)) },
             )
@@ -160,7 +168,7 @@ fun SettingsScreenContent(
         Section(R.string.settings_about)
         GarageListGroup(Modifier.fillMaxWidth()) {
             GarageListItem(
-                leading = { GarageListIcon(Icons.Rounded.Garage, tint = colors.primary) },
+                leading = { GarageListIcon(GarageIcons.Info) },
                 headline = { Text(stringResource(R.string.settings_about_title)) },
                 supporting = { Text(stringResource(R.string.settings_about_text)) },
             )
@@ -172,42 +180,13 @@ fun SettingsScreenContent(
             onDismissRequest = { onEvent(SettingsContract.Intent.OpenSheet(null)) },
             title = { Text(stringResource(R.string.settings_currency)) },
         ) {
-            GarageListGroup(Modifier.fillMaxWidth(), contained = false) {
-                Currencies.forEach { code ->
-                    GarageListItem(
-                        headline = { Text(code) },
-                        trailing = { if (code == currency) Icon(GarageIcons.Check, contentDescription = null, tint = colors.primary) },
-                        onClick = { onEvent(SettingsContract.Intent.SetCurrency(code)) },
-                    )
-                }
-            }
+            CurrencyOptions(currency, onSelect = { onEvent(SettingsContract.Intent.SetCurrency(it)) })
         }
         SettingsContract.Sheet.INTERVALS -> GarageBottomSheet(
             onDismissRequest = { onEvent(SettingsContract.Intent.OpenSheet(null)) },
             title = { Text(stringResource(R.string.settings_intervals)) },
         ) {
-            Text(stringResource(R.string.settings_intervals_sheet_hint), style = GarageDesignTheme.typography.body.copy(color = colors.dim), modifier = Modifier.padding(bottom = spacing.sm))
-            GarageListGroup(Modifier.fillMaxWidth(), contained = false) {
-                intervals.forEach { interval ->
-                    GarageListItem(
-                        headline = { Text(interval.name) },
-                        trailing = {
-                            GarageIconButton(GarageIcons.Remove, null, onClick = {
-                                onEvent(SettingsContract.Intent.SetIntervalMonths(interval.id, interval.months - 1))
-                            }, enabled = interval.months > 1)
-                            Text(
-                                pluralStringResource(R.plurals.settings_months, interval.months, interval.months),
-                                color = colors.text,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.width(56.dp),
-                            )
-                            GarageIconButton(GarageIcons.Add, null, onClick = {
-                                onEvent(SettingsContract.Intent.SetIntervalMonths(interval.id, interval.months + 1))
-                            })
-                        },
-                    )
-                }
-            }
+            IntervalFields(intervals, onChange = { id, months -> onEvent(SettingsContract.Intent.SetIntervalMonths(id, months)) })
         }
         SettingsContract.Sheet.APPEARANCE -> GarageBottomSheet(
             onDismissRequest = { onEvent(SettingsContract.Intent.OpenSheet(null)) },
@@ -244,7 +223,7 @@ fun SettingsScreenContent(
 private fun Section(title: Int) {
     GarageSectionHeader(
         stringResource(title),
-        Modifier.padding(top = GarageDesignTheme.spacing.xs),
+        Modifier.padding(top = GarageDesignTheme.spacing.xs, bottom = 6.dp),
         style = GarageSectionHeaderStyle.Label,
     )
 }
@@ -258,38 +237,116 @@ private val AppearanceMode.label: Int
     }
 
 @Composable
+private fun CurrencyOptions(selected: String, onSelect: (String) -> Unit) {
+    GarageListGroup(Modifier.fillMaxWidth().selectableGroup(), contained = false) {
+        Currencies.forEach { code -> Option(code, isSelected = code == selected, onSelect = { onSelect(code) }) }
+    }
+}
+
+@Composable
 private fun AppearanceOptions(selected: AppearanceMode?, onSelect: (AppearanceMode) -> Unit) {
     GarageListGroup(Modifier.fillMaxWidth().selectableGroup(), contained = false) {
         listOf(AppearanceMode.Light, AppearanceMode.Dark, AppearanceMode.System).forEach { mode ->
-            val isSelected = mode == selected
-            GarageListItem(
-                headline = { Text(stringResource(mode.label)) },
-                supporting = if (mode == AppearanceMode.System) {
-                    { Text(stringResource(R.string.settings_same_as_phone_hint)) }
-                } else {
-                    null
-                },
-                trailing = {
-                    if (isSelected) Icon(GarageIcons.Check, contentDescription = null, tint = GarageDesignTheme.colors.primary)
-                },
-                modifier = Modifier.selectable(isSelected, role = Role.RadioButton, onClick = { onSelect(mode) }),
+            Option(
+                stringResource(mode.label),
+                isSelected = mode == selected,
+                onSelect = { onSelect(mode) },
+                hint = if (mode == AppearanceMode.System) stringResource(R.string.settings_same_as_phone_hint) else null,
             )
         }
+    }
+}
+
+/** One choice of a sheet; the chosen one has a check mark. */
+@Composable
+private fun Option(text: String, isSelected: Boolean, onSelect: () -> Unit, hint: String? = null) {
+    GarageListItem(
+        headline = { Text(text) },
+        supporting = hint?.let { { Text(it) } },
+        trailing = {
+            if (isSelected) Icon(GarageIcons.Check, contentDescription = null, tint = GarageDesignTheme.colors.primary)
+        },
+        modifier = Modifier.selectable(isSelected, role = Role.RadioButton, onClick = onSelect),
+    )
+}
+
+@Composable
+private fun IntervalFields(intervals: List<ServiceInterval>, onChange: (id: String, months: Int) -> Unit) {
+    Text(
+        stringResource(R.string.settings_intervals_sheet_hint),
+        style = GarageDesignTheme.typography.body.copy(color = GarageDesignTheme.colors.dim),
+        modifier = Modifier.padding(bottom = GarageDesignTheme.spacing.xs),
+    )
+    GarageListGroup(Modifier.fillMaxWidth(), contained = false) {
+        intervals.forEach { interval ->
+            GarageListItem(
+                headline = { Text(interval.name) },
+                trailing = {
+                    GarageIconButton(
+                        GarageIcons.Remove,
+                        stringResource(R.string.settings_months_fewer, interval.name),
+                        onClick = { onChange(interval.id, interval.months - 1) },
+                        size = GarageIconButtonSize.Compact,
+                        enabled = interval.months > 1,
+                    )
+                    RollingMonths(interval.months)
+                    GarageIconButton(
+                        GarageIcons.Add,
+                        stringResource(R.string.settings_months_more, interval.name),
+                        onClick = { onChange(interval.id, interval.months + 1) },
+                        size = GarageIconButtonSize.Compact,
+                    )
+                },
+                dense = true,
+            )
+        }
+    }
+}
+
+/** "6 mo": rolls up when the number grows and down when it shrinks. */
+@Composable
+private fun RollingMonths(months: Int) {
+    AnimatedContent(
+        months,
+        Modifier.widthIn(min = 48.dp),
+        transitionSpec = {
+            val direction = if (targetState > initialState) 1 else -1
+            val enter = slideInVertically(GarageMotion.standard()) { it * direction } + fadeIn(GarageMotion.standard())
+            val exit = slideOutVertically(GarageMotion.standard()) { -it * direction } + fadeOut(GarageMotion.quick())
+            enter togetherWith exit
+        },
+        contentAlignment = Alignment.Center,
+        label = "months",
+    ) { shown ->
+        Text(
+            pluralStringResource(R.plurals.settings_months, shown, shown),
+            style = GarageDesignTheme.typography.label.copy(textAlign = TextAlign.Center),
+        )
     }
 }
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun SettingsScreenPreview() {
+private fun SettingsScreenPreview() = SettingsPreviewContent()
+
+@Preview(fontScale = 1.3f)
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun SettingsScreenLongTextPreview() = SettingsPreviewContent()
+
+@Composable
+private fun SettingsPreviewContent() {
     SettingsScreenContent(dialog = null, sheet = null, currency = "JOD", appearance = AppearanceMode.System, intervals = DefaultServiceIntervals, onEvent = {})
 }
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun AppearanceOptionsPreview() {
-    Column(Modifier.background(GarageDesignTheme.colors.surface).padding(GarageDesignTheme.spacing.nr)) {
-        AppearanceOptions(AppearanceMode.Light, onSelect = {})
+private fun SettingsSheetsPreview() {
+    Column(Modifier.padding(GarageDesignTheme.spacing.nr), verticalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.nr)) {
+        GarageCard { IntervalFields(DefaultServiceIntervals, onChange = { _, _ -> }) }
+        GarageCard { CurrencyOptions("JOD", onSelect = {}) }
+        GarageCard { AppearanceOptions(AppearanceMode.Light, onSelect = {}) }
     }
 }

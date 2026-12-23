@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,7 +47,7 @@ fun GarageSectionHeader(
     val typography = GarageDesignTheme.typography
     val titleStyle = when (style) {
         GarageSectionHeaderStyle.Title -> typography.h3
-        GarageSectionHeaderStyle.Label -> typography.label.copy(fontSize = 15.sp, color = colors.dim)
+        GarageSectionHeaderStyle.Label -> typography.label.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.dim)
     }
     Row(
         modifier.fillMaxWidth().padding(horizontal = if (inset) GarageDesignTheme.spacing.xxs else 0.dp),

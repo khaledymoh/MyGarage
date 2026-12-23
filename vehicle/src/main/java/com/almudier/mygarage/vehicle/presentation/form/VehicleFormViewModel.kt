@@ -8,6 +8,7 @@ import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManag
 import com.almudier.mygarage.core.presentation.mvi.BaseMviViewModel
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.text.toErrorMessageRes
+import com.almudier.mygarage.vehicle.api.VehicleFormRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -27,7 +28,7 @@ class VehicleFormViewModel @Inject constructor(
 
     override fun onEvent(intent: VehicleFormContract.Intent) {
         when (intent) {
-            is VehicleFormContract.Intent.Load -> intent.id?.let { load(it) }
+            is VehicleFormContract.Intent.Load -> load(intent.id)
             is VehicleFormContract.Intent.Update -> setState {
                 when (intent.field) {
                     "manufacturer" -> copy(manufacturer = intent.value)
@@ -43,14 +44,26 @@ class VehicleFormViewModel @Inject constructor(
                 }
             }
             VehicleFormContract.Intent.Retry -> retry()
-            VehicleFormContract.Intent.Back -> navigator.back()
+            VehicleFormContract.Intent.Back -> if (uiState.value.hasUnsavedChanges) setState { copy(isAskingToDiscard = true) } else close()
+            VehicleFormContract.Intent.KeepEditing -> setState { copy(isAskingToDiscard = false) }
+            VehicleFormContract.Intent.Discard -> close()
             VehicleFormContract.Intent.Save -> save()
         }
     }
 
+    /** Nothing counts as unsaved from here on, so that the leaving form doesn't take the next back and ask again. */
+    private fun close() {
+        setState { copy(original = content(), isAskingToDiscard = false) }
+        navigator.back(from = VehicleFormRoute::class)
+    }
+
     private fun String.digitsOnly(maxLength: Int) = filter(Char::isDigit).take(maxLength)
 
-    private fun load(id: String) {
+    private fun load(id: String?) {
+        if (id == null) {
+            setState { if (original == null) copy(original = content()) else this }
+            return
+        }
         if (uiState.value.vehicleId == id) return
         setState { copy(editing = true, vehicleId = id) }
         read(id)
@@ -97,7 +110,7 @@ class VehicleFormViewModel @Inject constructor(
                     vin = vehicle.vin,
                     color = vehicle.color,
                     photoUri = vehicle.photoUri,
-                )
+                ).let { it.copy(original = it.content()) }
             }
         }
     }
@@ -125,7 +138,7 @@ class VehicleFormViewModel @Inject constructor(
         viewModelScope.launch {
             setState { copy(isSaving = true) }
             vehicleRepository.saveVehicle(vehicle)
-                .onSuccess { navigator.back() }
+                .onSuccess { close() }
                 .onFailure { snackbarManager.showError(it.toErrorMessageRes()) }
             setState { copy(isSaving = false) }
         }

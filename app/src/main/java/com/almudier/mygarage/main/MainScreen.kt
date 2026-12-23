@@ -139,7 +139,10 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
         val tabEntrance = remember {
             NavEntryDecorator<NavKey> { entry ->
                 // The back gesture shows Dash before it is the chosen tab; the finger moves it then.
-                Box(Modifier.enterTab(if (entry.contentKey == activeEntry) chosenOffset else 0)) { entry.Content() }
+                val isActive = entry.contentKey == activeEntry
+                Box(Modifier.enterTab(if (isActive) chosenOffset else 0)) {
+                    HandlesBackWhile(isActive) { entry.Content() }
+                }
             }
         }
         GarageSharedShell {

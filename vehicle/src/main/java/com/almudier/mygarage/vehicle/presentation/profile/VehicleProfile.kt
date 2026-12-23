@@ -133,7 +133,7 @@ class VehicleProfileViewModel @Inject constructor(
         when (intent) {
             is Intent.Load -> load(intent.vehicleId)
             Intent.Retry -> retry()
-            Intent.Back -> navigator.back()
+            Intent.Back -> navigator.back(from = VehicleProfileRoute::class)
             Intent.Edit -> vehicleId?.let { navigator.navigate(VehicleFormRoute(it)) }
             Intent.AskDelete -> setState { copy(showDelete = !isLoading && !loadFailed) }
             Intent.CancelDelete -> setState { copy(showDelete = false) }

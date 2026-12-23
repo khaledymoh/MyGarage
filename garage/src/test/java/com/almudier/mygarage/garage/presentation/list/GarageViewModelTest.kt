@@ -15,6 +15,7 @@ import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManag
 import com.almudier.mygarage.core.presentation.navigation.NavigationCommand
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.garage.presentation.list.GarageContract.Intent
+import kotlin.reflect.KClass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -209,7 +210,7 @@ private object NoSettings : AppSettingsRepository {
 
 private object NoNavigator : Navigator {
     override val commands: Flow<NavigationCommand> = emptyFlow()
-    override fun navigate(key: NavKey, singleTop: Boolean, popUpToInclusive: NavKey?) = Unit
-    override fun back() = Unit
+    override fun navigate(key: NavKey, popUpToInclusive: NavKey?) = Unit
+    override fun back(from: KClass<out NavKey>) = Unit
     override fun replaceAll(key: NavKey) = Unit
 }

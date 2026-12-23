@@ -10,8 +10,10 @@ import com.almudier.mygarage.vehicle.presentation.common.FakeMaintenanceReposito
 import com.almudier.mygarage.vehicle.presentation.common.FakeNavigator
 import com.almudier.mygarage.vehicle.presentation.common.FakeVehicleRepository
 import com.almudier.mygarage.vehicle.presentation.form.VehicleFormContract.Intent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -177,5 +179,95 @@ class VehicleFormViewModelTest {
         assertFalse(form.uiState.value.loadFailed)
         assertEquals("48000", form.uiState.value.mileage)
         assertTrue(form.uiState.value.canSave)
+    }
+
+    /** Goes back and tells whether the form asked instead of closing. */
+    private fun VehicleFormViewModel.asksOnBack(): Boolean {
+        val closed = navigator.backCount
+        onEvent(Intent.Back)
+        val asks = uiState.value.isAskingToDiscard
+        assertEquals(if (asks) closed else closed + 1, navigator.backCount)
+        return asks
+    }
+
+    @Test
+    fun `an untouched car closes at once, also when the app raised its mileage`() = runTest {
+        assertFalse(form().asksOnBack())
+        val form = form("car")
+        assertEquals("48600", form.uiState.value.mileage)
+        assertFalse(form.asksOnBack())
+    }
+
+    @Test
+    fun `a change asks, and undoing it closes at once`() = runTest {
+        val form = form("car")
+        form.onEvent(Intent.Update("model", "330i"))
+        assertTrue(form.asksOnBack())
+        form.onEvent(Intent.KeepEditing)
+        assertEquals("330i", form.uiState.value.model)
+        form.onEvent(Intent.Update("model", "330e"))
+        assertFalse(form.asksOnBack())
+    }
+
+    @Test
+    fun `a photo picked and removed again is no change`() = runTest {
+        val form = form()
+        form.onEvent(Intent.Update("photoUri", "content://picked"))
+        assertTrue(form.asksOnBack())
+        form.onEvent(Intent.KeepEditing)
+        form.onEvent(Intent.Update("photoUri", ""))
+        assertFalse(form.asksOnBack())
+    }
+
+    @Test
+    fun `discard closes without saving and doesn't ask again`() = runTest {
+        val form = form()
+        form.fill()
+        form.onEvent(Intent.Back)
+        form.onEvent(Intent.Discard)
+        assertEquals(1, navigator.backCount)
+        assertTrue(vehicles.saved.isEmpty())
+        assertFalse(form.uiState.value.isAskingToDiscard)
+        assertFalse(form.uiState.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `a car that is loading or couldn't be loaded closes at once`() = runTest {
+        vehicles.source = flow { awaitCancellation() }
+        assertFalse(form("car").asksOnBack())
+        vehicles.source = flow { throw noConnection }
+        assertFalse(form("car").asksOnBack())
+    }
+
+    @Test
+    fun `a save that succeeds closes the form with the question open`() = runTest {
+        val saving = CompletableDeferred<Unit>()
+        vehicles.beforeSaveEnds = { saving.await() }
+        val form = form()
+        form.fill()
+        form.onEvent(Intent.Save)
+        assertTrue(form.asksOnBack())
+
+        saving.complete(Unit)
+
+        assertEquals(1, navigator.backCount)
+        assertFalse(form.uiState.value.isAskingToDiscard)
+        assertFalse(form.uiState.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `a save that fails leaves the question open`() = runTest {
+        val saving = CompletableDeferred<Unit>()
+        vehicles.beforeSaveEnds = { saving.await() }
+        vehicles.saveResult = Result.failure(noConnection)
+        val form = form()
+        form.fill()
+        form.onEvent(Intent.Save)
+        form.onEvent(Intent.Back)
+
+        saving.complete(Unit)
+
+        assertTrue(form.uiState.value.isAskingToDiscard)
+        assertEquals(0, navigator.backCount)
     }
 }

@@ -7,6 +7,7 @@ import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManag
 import com.almudier.mygarage.core.presentation.mvi.BaseMviViewModel
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.text.toErrorMessageRes
+import com.almudier.mygarage.maintenance.api.MaintenanceDetailRoute
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -28,7 +29,7 @@ class MaintenanceDetailViewModel @Inject constructor(
         when (intent) {
             is MaintenanceDetailContract.Intent.Load -> load(intent.vehicleId, intent.id)
             MaintenanceDetailContract.Intent.Retry -> retry()
-            MaintenanceDetailContract.Intent.Back -> navigator.back()
+            MaintenanceDetailContract.Intent.Back -> navigator.back(from = MaintenanceDetailRoute::class)
             MaintenanceDetailContract.Intent.Edit -> navigator.navigate(MaintenanceFormRoute(uiState.value.record.vehicleId, uiState.value.record.id))
             MaintenanceDetailContract.Intent.AskDelete -> setState { copy(showDelete = true) }
             MaintenanceDetailContract.Intent.CancelDelete -> setState { copy(showDelete = false) }
@@ -86,7 +87,7 @@ class MaintenanceDetailViewModel @Inject constructor(
         setState { copy(showDelete = false, isDeleting = true) }
         viewModelScope.launch {
             maintenanceRepository.deleteRecord(state.record.vehicleId, state.record.id)
-                .onSuccess { navigator.back() }
+                .onSuccess { navigator.back(from = MaintenanceDetailRoute::class) }
                 .onFailure {
                     setState { copy(isDeleting = false) }
                     snackbarManager.showError(it.toErrorMessageRes())

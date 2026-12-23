@@ -1,5 +1,6 @@
 package com.almudier.mygarage.maintenance.presentation.form
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -79,6 +80,7 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.AddRecordKey
 import com.almudier.mygarage.core.presentation.shared.AttachmentField
+import com.almudier.mygarage.core.presentation.shared.DiscardChangesDialog
 import com.almudier.mygarage.core.presentation.shared.LoadFailed
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.RecordTypeTabs
@@ -109,6 +111,7 @@ fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFor
             }
         }
     }
+    BackHandler(enabled = state.hasUnsavedChanges) { viewModel.onEvent(Intent.Back) }
     val isEditing = route.recordId != null
     // Until Load arrives the state is an empty new record, which would show for a frame and then change.
     val isWaiting = (isEditing || route.type != null) && state.vehicleId != route.vehicleId
@@ -129,6 +132,7 @@ fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFor
         isSaving = state.isSaving,
         isLoading = state.isLoading || isWaiting,
         loadFailed = state.loadFailed,
+        isAskingToDiscard = state.isAskingToDiscard,
         onEvent = viewModel::onEvent,
         modifier = if (isEditing) Modifier else Modifier.garageSharedContainer(AddRecordKey, isOpened = true, buttonRadius = 32.dp),
         refusedSaves = refusedSaves,
@@ -160,6 +164,7 @@ fun MaintenanceFormContent(
     isSaving: Boolean,
     isLoading: Boolean,
     loadFailed: Boolean,
+    isAskingToDiscard: Boolean,
     onEvent: (Intent) -> Unit,
     modifier: Modifier = Modifier,
     refusedSaves: Int = 0,
@@ -182,6 +187,8 @@ fun MaintenanceFormContent(
             onDismiss = { showDatePicker = false },
         )
     }
+
+    if (isAskingToDiscard) DiscardChangesDialog(onKeepEditing = { onEvent(Intent.KeepEditing) }, onDiscard = { onEvent(Intent.Discard) })
 
     GarageScaffold(
         modifier = modifier,
@@ -506,6 +513,7 @@ private fun FormPreviewContent(
     isSaving: Boolean = false,
     isLoading: Boolean = false,
     loadFailed: Boolean = false,
+    isAskingToDiscard: Boolean = false,
 ) {
     MaintenanceFormContent(
         isEditing = isEditing,
@@ -524,6 +532,7 @@ private fun FormPreviewContent(
         isSaving = isSaving,
         isLoading = isLoading,
         loadFailed = loadFailed,
+        isAskingToDiscard = isAskingToDiscard,
         onEvent = {},
     )
 }
@@ -559,6 +568,11 @@ private fun MaintenanceFormDetailingPreview() =
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun MaintenanceFormSavingPreview() = FormPreviewContent(isSaving = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceFormDiscardPreview() = FormPreviewContent(isAskingToDiscard = true)
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

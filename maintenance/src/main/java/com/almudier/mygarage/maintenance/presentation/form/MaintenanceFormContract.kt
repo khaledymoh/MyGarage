@@ -43,7 +43,13 @@ object MaintenanceFormContract {
         /** The user tried to save while something was missing: from then on [missing] is marked. */
         val showMissing: Boolean = false,
         val filledIn: FilledIn = FilledIn(),
+        /** What the form showed when it was ready to edit. Null until then. */
+        val original: RecordContent? = null,
+        val isAskingToDiscard: Boolean = false,
     ) : UiState {
+        val hasUnsavedChanges: Boolean
+            get() = hasUnsavedChanges(original, content(), isNew = recordId == null)
+
         val missing: List<FormField>
             get() = missingFields(type, date, mileage, items)
 
@@ -65,7 +71,10 @@ object MaintenanceFormContract {
         data class Preset(val service: String) : Intent
         data object AddItem : Intent
         data object Retry : Intent
+        /** Closes the form, or asks first when there are unsaved changes. */
         data object Back : Intent
+        data object KeepEditing : Intent
+        data object Discard : Intent
         data object Save : Intent
     }
 

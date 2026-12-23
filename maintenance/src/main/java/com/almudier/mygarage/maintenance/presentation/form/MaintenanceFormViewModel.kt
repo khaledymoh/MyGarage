@@ -11,6 +11,7 @@ import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManag
 import com.almudier.mygarage.core.presentation.mvi.BaseMviViewModel
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.text.toErrorMessageRes
+import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -81,9 +82,17 @@ class MaintenanceFormViewModel @Inject constructor(
                 copy(items = items + MaintenanceFormContract.ItemForm(id = nextItemId()), showMissing = showMissing && missing.isNotEmpty())
             }
             MaintenanceFormContract.Intent.Retry -> retry()
-            MaintenanceFormContract.Intent.Back -> navigator.back()
+            MaintenanceFormContract.Intent.Back -> if (uiState.value.hasUnsavedChanges) setState { copy(isAskingToDiscard = true) } else close()
+            MaintenanceFormContract.Intent.KeepEditing -> setState { copy(isAskingToDiscard = false) }
+            MaintenanceFormContract.Intent.Discard -> close()
             MaintenanceFormContract.Intent.Save -> save()
         }
+    }
+
+    /** Nothing counts as unsaved from here on, so that the leaving form doesn't take the next back and ask again. */
+    private fun close() {
+        setState { copy(original = content(), isAskingToDiscard = false) }
+        navigator.back(from = MaintenanceFormRoute::class)
     }
 
     /** For what the user types: a filled-in value they change is theirs from then on. */
@@ -112,7 +121,10 @@ class MaintenanceFormViewModel @Inject constructor(
         if (loadedKey == key) return
         loadedKey = key
         if (recordId == null) {
-            setState { copy(vehicleId = vehicleId, recordId = null, date = LocalDate.now().toString(), type = type ?: RecordType.Maintenance) }
+            setState {
+                copy(vehicleId = vehicleId, recordId = null, date = LocalDate.now().toString(), type = type ?: RecordType.Maintenance)
+                    .let { it.copy(original = it.content()) }
+            }
             readHistory(vehicleId)
             return
         }
@@ -170,7 +182,7 @@ class MaintenanceFormViewModel @Inject constructor(
                     type = record.type,
                     hasUnloadedReceipt = record.hasReceipt,
                     items = record.items.map { it.toForm(record.type) }.ifEmpty { listOf(MaintenanceFormContract.ItemForm()) },
-                )
+                ).let { it.copy(original = it.content()) }
             }
             if (record.hasReceipt) loadReceipt(vehicleId, recordId)
         }
@@ -179,7 +191,10 @@ class MaintenanceFormViewModel @Inject constructor(
     private suspend fun loadReceipt(vehicleId: String, recordId: String) {
         val stored = maintenanceRepository.loadReceipt(vehicleId, recordId).getOrNull() ?: return
         // The user may have picked or removed one in the meantime: theirs stays.
-        setState { if (hasUnloadedReceipt) copy(receipt = stored, hasUnloadedReceipt = false) else this }
+        setState {
+            if (!hasUnloadedReceipt) return@setState this
+            copy(receipt = stored, hasUnloadedReceipt = false, original = original?.copy(receipt = stored, hasUnloadedReceipt = false))
+        }
     }
 
     private fun save() {
@@ -217,7 +232,7 @@ class MaintenanceFormViewModel @Inject constructor(
                 .onSuccess {
                     val known = state.services.map { it.lowercase() }.toSet()
                     serviceRepository.addServices(record.items.map { it.service }.filter { it.lowercase() !in known })
-                    navigator.back()
+                    close()
                 }
                 .onFailure { snackbarManager.showError(it.toErrorMessageRes()) }
             setState { copy(isSaving = false) }

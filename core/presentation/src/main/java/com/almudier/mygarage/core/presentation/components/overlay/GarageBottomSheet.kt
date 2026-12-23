@@ -57,8 +57,10 @@ fun GarageBottomSheet(
         skipPartiallyExpanded = true,
         confirmValueChange = { dismissible || it != SheetValue.Hidden },
     )
+    val dismiss = { if (dismissible) onDismissRequest() }
+    BackUntilWindowHasFocus(dismiss)
     ModalBottomSheet(
-        onDismissRequest = { if (dismissible) onDismissRequest() },
+        onDismissRequest = dismiss,
         sheetState = sheetState,
         sheetGesturesEnabled = dismissible,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible),
@@ -95,7 +97,7 @@ fun GarageBottomSheet(
                     .padding(bottom = GarageDesignTheme.spacing.md),
             ) {
                 if (title != null || titleAction != null) SheetTitleRow(title, titleAction)
-                content()
+                OwnWindowBack { content() }
             }
         }
     }

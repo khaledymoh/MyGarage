@@ -6,6 +6,7 @@ import com.almudier.mygarage.core.domain.maintenance.MaintenanceServiceRepositor
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.presentation.navigation.NavigationCommand
 import com.almudier.mygarage.core.presentation.navigation.Navigator
+import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -16,6 +17,8 @@ class FakeMaintenanceRepository(var record: Flow<MaintenanceRecord?> = emptyFlow
     var receipt: suspend () -> Result<String?> = { Result.success("data:receipt") }
     var saveResult: Result<Unit> = Result.success(Unit)
     var deleteResult: Result<Unit> = Result.success(Unit)
+    /** Lets a test look at the time between the start and the end of a save. */
+    var beforeSaveEnds: suspend () -> Unit = {}
     val saved = mutableListOf<MaintenanceRecord>()
     val deleted = mutableListOf<String>()
 
@@ -25,6 +28,7 @@ class FakeMaintenanceRepository(var record: Flow<MaintenanceRecord?> = emptyFlow
 
     override suspend fun saveRecord(record: MaintenanceRecord): Result<MaintenanceRecord> {
         saved += record
+        beforeSaveEnds()
         return saveResult.map { record }
     }
 
@@ -49,11 +53,11 @@ class FakeNavigator : Navigator {
     val opened = mutableListOf<NavKey>()
     var backCount = 0
 
-    override fun navigate(key: NavKey, singleTop: Boolean, popUpToInclusive: NavKey?) {
+    override fun navigate(key: NavKey, popUpToInclusive: NavKey?) {
         opened += key
     }
 
-    override fun back() {
+    override fun back(from: KClass<out NavKey>) {
         backCount++
     }
 

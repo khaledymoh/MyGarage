@@ -59,6 +59,7 @@ import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
 import com.almudier.mygarage.core.presentation.components.layout.GarageTone
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBar
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBarTitle
+import com.almudier.mygarage.core.presentation.components.overlay.BackUntilWindowHasFocus
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialog
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
 import com.almudier.mygarage.core.presentation.motion.garageSharedBounds
@@ -154,6 +155,7 @@ fun MaintenanceDetailContent(
 
     if (showReceipt && receipt != null) {
         val close = { onEvent(Intent.ShowReceipt(false)) }
+        BackUntilWindowHasFocus(close)
         Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(
                 Modifier.fillMaxSize().clickable(onClickLabel = stringResource(CoreR.string.common_close), onClick = close),

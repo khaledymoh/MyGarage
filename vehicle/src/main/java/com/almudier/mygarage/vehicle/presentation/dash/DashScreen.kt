@@ -261,17 +261,16 @@ private fun TypeTile(type: RecordType, amount: Double, modifier: Modifier) {
     val typography = GarageDesignTheme.typography
     Column(
         modifier
-            .heightIn(min = 104.dp)
+            .heightIn(min = 80.dp)
             .clip(RoundedCornerShape(GarageDesignTheme.radius.md))
             .background(accent.container)
             .padding(GarageDesignTheme.spacing.sm)
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Icon(type.icon, contentDescription = null, tint = accent.content, modifier = Modifier.size(24.dp))
-        Column(Modifier.padding(top = GarageDesignTheme.spacing.xs)) {
+        Icon(type.icon, contentDescription = stringResource(type.pluralLabel), tint = accent.content, modifier = Modifier.size(24.dp))
+        Box(Modifier.padding(top = GarageDesignTheme.spacing.xs)) {
             FittingText(formatMoney(amount, LocalCurrency.current), typography.h3.copy(color = accent.onContainer))
-            FittingText(stringResource(type.pluralLabel), typography.caption.copy(color = accent.content))
         }
     }
 }

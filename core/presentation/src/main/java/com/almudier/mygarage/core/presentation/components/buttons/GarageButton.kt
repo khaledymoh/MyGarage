@@ -54,6 +54,9 @@ enum class GarageButtonSize(internal val minHeight: Dp, internal val horizontalP
     /** The action pinned at the bottom of a screen. */
     Regular(60.dp, 24.dp),
 
+    /** Side by side at the bottom of a sheet. */
+    Sheet(56.dp, 16.dp),
+
     /** Buttons that sit side by side, as in dialogs. */
     Medium(52.dp, 16.dp),
 

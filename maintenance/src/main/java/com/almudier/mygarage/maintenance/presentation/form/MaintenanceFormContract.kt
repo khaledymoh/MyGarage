@@ -8,15 +8,13 @@ import com.almudier.mygarage.core.presentation.mvi.UiState
 object MaintenanceFormContract {
 
     data class ItemForm(
+        /** Tells items apart while others are added and removed; it is not stored. */
+        val id: Int = 0,
         val service: String = "",
         val cost: String = "",
         val laborCost: String = "",
         val notes: String = "",
     ) {
-        val isValid: Boolean
-            get() = service.isNotBlank() && cost.toDoubleOrNull() != null &&
-                (laborCost.isBlank() || laborCost.toDoubleOrNull() != null)
-
         val total: Double
             get() = (cost.toDoubleOrNull() ?: 0.0) + (laborCost.toDoubleOrNull() ?: 0.0)
     }
@@ -35,14 +33,14 @@ object MaintenanceFormContract {
         val services: List<String> = emptyList(),
         val isSaving: Boolean = false,
         val isLoading: Boolean = false,
+        /** The user tried to save while something was missing: from then on [missing] is marked. */
+        val showMissing: Boolean = false,
     ) : UiState {
+        val missing: List<FormField>
+            get() = missingFields(type, date, mileage, items)
+
         val canSave: Boolean
-            get() = !isLoading &&
-                    vehicleId.isNotBlank() &&
-                    date.isNotBlank() &&
-                    (!type.tracksMileage || mileage.isBlank() || mileage.toIntOrNull() != null) &&
-                    items.isNotEmpty() &&
-                    items.all { it.isValid }
+            get() = !isLoading && vehicleId.isNotBlank() && items.isNotEmpty() && missing.isEmpty()
 
         val totalCost: Double
             get() = items.sumOf { it.total }
@@ -62,5 +60,8 @@ object MaintenanceFormContract {
         data object Save : Intent
     }
 
-    sealed interface Effect : UiEffect
+    sealed interface Effect : UiEffect {
+        /** Saving was refused because of the marked fields. */
+        data object SaveRefused : Effect
+    }
 }

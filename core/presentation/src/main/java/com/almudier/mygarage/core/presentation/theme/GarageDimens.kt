@@ -25,6 +25,8 @@ data class GarageRadius(
     val xs: Dp,
     /** Fields and tiles inside a card. */
     val sm: Dp,
+    /** Fields joined in one box. */
+    val group: Dp,
     /** Cards and list groups. */
     val md: Dp,
     /** Large cards: the hero card, car photos. */
@@ -58,6 +60,7 @@ internal val garageRadius = GarageRadius(
     xxs = 3.dp,
     xs = 12.dp,
     sm = 16.dp,
+    group = 18.dp,
     md = 20.dp,
     lg = 24.dp,
     xl = 28.dp,

@@ -29,6 +29,7 @@ class MaintenanceFormViewModel @Inject constructor(
 ) : BaseMviViewModel<MaintenanceFormContract.Intent, MaintenanceFormContract.State, MaintenanceFormContract.Effect>(MaintenanceFormContract.State()) {
 
     private var loadedKey: Pair<String, String?>? = null
+    private var lastItemId = 0
 
     init {
         serviceRepository.observeServices()
@@ -72,7 +73,8 @@ class MaintenanceFormViewModel @Inject constructor(
                 copy(items = listOf(first.copy(service = intent.service)) + items.drop(1))
             }
             MaintenanceFormContract.Intent.AddItem -> setState {
-                copy(items = items + MaintenanceFormContract.ItemForm())
+                // A new item starts unmarked, unless another field is still waiting to be fixed.
+                copy(items = items + MaintenanceFormContract.ItemForm(id = nextItemId()), showMissing = showMissing && missing.isNotEmpty())
             }
             MaintenanceFormContract.Intent.Back -> navigator.back()
             MaintenanceFormContract.Intent.Save -> save()
@@ -116,6 +118,7 @@ class MaintenanceFormViewModel @Inject constructor(
                         type = record.type,
                         items = record.items.map {
                             MaintenanceFormContract.ItemForm(
+                                id = nextItemId(),
                                 service = it.service,
                                 cost = it.cost.asInput(),
                                 laborCost = it.laborCost.asInput(),
@@ -130,7 +133,13 @@ class MaintenanceFormViewModel @Inject constructor(
 
     private fun save() {
         val state = uiState.value
-        if (state.isSaving || !state.canSave) return
+        if (state.isSaving) return
+        if (!state.canSave) {
+            if (state.isLoading || state.missing.isEmpty()) return
+            setState { copy(showMissing = true) }
+            sendEffect(MaintenanceFormContract.Effect.SaveRefused)
+            return
+        }
         val record = MaintenanceRecord(
             id = state.recordId.orEmpty(),
             vehicleId = state.vehicleId,
@@ -163,6 +172,8 @@ class MaintenanceFormViewModel @Inject constructor(
             setState { copy(isSaving = false) }
         }
     }
+
+    private fun nextItemId(): Int = ++lastItemId
 
     private fun Double.asInput(): String =
         if (this % 1.0 == 0.0) toLong().toString() else toString()

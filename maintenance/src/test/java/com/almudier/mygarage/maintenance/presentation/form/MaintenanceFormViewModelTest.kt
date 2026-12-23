@@ -1,0 +1,163 @@
+package com.almudier.mygarage.maintenance.presentation.form
+
+import com.almudier.mygarage.core.domain.network.NetworkError
+import com.almudier.mygarage.core.domain.network.NetworkException
+import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
+import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
+import com.almudier.mygarage.core.domain.vehicle.RecordType
+import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarEvent
+import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
+import com.almudier.mygarage.maintenance.presentation.common.FakeMaintenanceRepository
+import com.almudier.mygarage.maintenance.presentation.common.FakeNavigator
+import com.almudier.mygarage.maintenance.presentation.common.FakeServiceRepository
+import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormContract.Intent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MaintenanceFormViewModelTest {
+    private val repository = FakeMaintenanceRepository()
+    private val services = FakeServiceRepository(listOf("Engine oil"))
+    private val navigator = FakeNavigator()
+    private val snackbar = SnackbarManager()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun newForm() = MaintenanceFormViewModel(navigator, repository, snackbar, services).apply {
+        onEvent(Intent.Load("car", recordId = null))
+    }
+
+    private fun MaintenanceFormViewModel.fillFirstItem() {
+        onEvent(Intent.UpdateItem(0, "service", "Brake pads"))
+        onEvent(Intent.UpdateItem(0, "cost", "30"))
+        onEvent(Intent.UpdateItem(0, "labor", "5"))
+    }
+
+    private fun TestScope.errors(): List<SnackbarEvent> = mutableListOf<SnackbarEvent>().also { seen ->
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { snackbar.events.collect { seen += it } }
+    }
+
+    @Test
+    fun `saving with something missing marks it and saves nothing`() = runTest {
+        val form = newForm()
+        var refused = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { form.uiEffect.collect { refused++ } }
+        assertFalse(form.uiState.value.showMissing)
+
+        form.onEvent(Intent.Save)
+
+        assertTrue(form.uiState.value.showMissing)
+        assertEquals(listOf(FormField.Service(0), FormField.Cost(0)), form.uiState.value.missing)
+        assertEquals(1, refused)
+        assertTrue(repository.saved.isEmpty())
+        assertEquals(0, navigator.backCount)
+    }
+
+    @Test
+    fun `filling a marked field clears only its mark`() = runTest {
+        val form = newForm()
+        form.onEvent(Intent.Save)
+        form.onEvent(Intent.UpdateItem(0, "service", "Brake pads"))
+        assertEquals(listOf(FormField.Cost(0)), form.uiState.value.missing)
+    }
+
+    @Test
+    fun `an item added after everything was fixed starts unmarked`() = runTest {
+        val form = newForm()
+        form.onEvent(Intent.Save)
+        form.fillFirstItem()
+        form.onEvent(Intent.AddItem)
+        assertFalse(form.uiState.value.showMissing)
+    }
+
+    @Test
+    fun `removing an item keeps the identity of the others`() = runTest {
+        val form = newForm()
+        form.onEvent(Intent.AddItem)
+        form.onEvent(Intent.AddItem)
+        val ids = form.uiState.value.items.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        form.onEvent(Intent.RemoveItem(1))
+        assertEquals(listOf(ids[0], ids[2]), form.uiState.value.items.map { it.id })
+    }
+
+    @Test
+    fun `saving stores the record, remembers new services and closes`() = runTest {
+        val form = newForm()
+        form.fillFirstItem()
+        form.onEvent(Intent.Update("mileage", "98,000"))
+        form.onEvent(Intent.Update("workshop", " Bavaria "))
+        assertEquals(35.0, form.uiState.value.totalCost, 0.0)
+
+        form.onEvent(Intent.Save)
+
+        val saved = repository.saved.single()
+        assertEquals("car", saved.vehicleId)
+        assertEquals(98000, saved.mileage)
+        assertEquals("Bavaria", saved.workshop)
+        assertEquals(35.0, saved.totalCost!!, 0.0)
+        assertEquals(listOf(MaintenanceItem("Brake pads", 30.0, 5.0)), saved.items)
+        assertEquals(listOf("Brake pads"), services.added)
+        assertEquals(1, navigator.backCount)
+    }
+
+    @Test
+    fun `an upgrade is saved without the mileage typed before the type changed`() = runTest {
+        val form = newForm()
+        form.fillFirstItem()
+        form.onEvent(Intent.Update("mileage", "98000"))
+        form.onEvent(Intent.SetType(RecordType.Upgrade))
+        form.onEvent(Intent.Save)
+        assertEquals(0, repository.saved.single().mileage)
+    }
+
+    @Test
+    fun `when saving fails the form stays open with everything typed`() = runTest {
+        repository.saveResult = Result.failure(NetworkException(NetworkError.NoConnection))
+        val errors = errors()
+        val form = newForm()
+        form.fillFirstItem()
+        val typed = form.uiState.value
+
+        form.onEvent(Intent.Save)
+
+        assertEquals(typed, form.uiState.value)
+        assertEquals(0, navigator.backCount)
+        assertEquals(1, errors.size)
+        assertTrue(services.added.isEmpty())
+    }
+
+    @Test
+    fun `editing loads the record and saves it under the same id`() = runTest {
+        val record = MaintenanceRecord(
+            "r1", "car", "2026-10-16", 98000, "Bavaria", 35.0, "Notes",
+            items = listOf(MaintenanceItem("Engine oil", 30.0, 5.0), MaintenanceItem("Air filter", 12.5)),
+        )
+        repository.record = flowOf(record)
+        val form = MaintenanceFormViewModel(navigator, repository, snackbar, services)
+        form.onEvent(Intent.Load("car", "r1"))
+        assertEquals(listOf("30", "12.5"), form.uiState.value.items.map { it.cost })
+        assertEquals(2, form.uiState.value.items.map { it.id }.toSet().size)
+
+        form.onEvent(Intent.Save)
+
+        assertEquals(record.copy(totalCost = 47.5), repository.saved.single())
+    }
+}

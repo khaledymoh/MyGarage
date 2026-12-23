@@ -133,7 +133,7 @@ private fun TextAndTrailing(modifier: Modifier, content: @Composable () -> Unit)
     }
 }
 
-/** Convention leading tile for list rows: an icon in a circle. */
+/** Convention leading tile for list rows: an icon in a circle. [iconModifier] is for the icon alone, [modifier] for the circle. */
 @Composable
 fun GarageListIcon(
     icon: ImageVector,
@@ -141,12 +141,13 @@ fun GarageListIcon(
     tint: Color = LocalContentColor.current,
     background: Color = GarageDesignTheme.controlFill,
     size: Dp = 36.dp,
+    iconModifier: Modifier = Modifier,
 ) {
     Box(
         modifier.size(size).clip(CircleShape).background(background),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = iconModifier.size(20.dp))
     }
 }
 

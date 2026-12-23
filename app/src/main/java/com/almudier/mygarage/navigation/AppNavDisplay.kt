@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -13,6 +14,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.almudier.mygarage.authentication.navigation.authNavGraph
 import com.almudier.mygarage.core.presentation.motion.GarageSharedTransitionHost
+import com.almudier.mygarage.core.presentation.motion.ignoreTouchesWhileLeaving
 import com.almudier.mygarage.core.presentation.motion.screenBack
 import com.almudier.mygarage.core.presentation.motion.screenForward
 import com.almudier.mygarage.core.presentation.motion.screenPredictiveBack
@@ -57,7 +59,8 @@ fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {
             predictivePopTransitionSpec = { screenPredictiveBack() },
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator()
+                rememberViewModelStoreNavEntryDecorator(),
+                remember { ignoreTouchesWhileLeaving() },
             ),
             entryProvider = entryProvider {
                 mainNavGraph(navigator)

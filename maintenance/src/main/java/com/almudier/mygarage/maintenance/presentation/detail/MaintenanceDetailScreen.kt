@@ -5,24 +5,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Notes
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,12 +26,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -45,41 +48,52 @@ import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
+import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.components.layout.GarageCard
-import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
-import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
 import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
 import com.almudier.mygarage.core.presentation.components.layout.GarageTone
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBar
+import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBarTitle
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialog
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
+import com.almudier.mygarage.core.presentation.motion.garageSharedBounds
+import com.almudier.mygarage.core.presentation.motion.garageSharedElement
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.AmountSize
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.ReceiptPreview
-import com.almudier.mygarage.core.presentation.shared.RecordTypeIcon
+import com.almudier.mygarage.core.presentation.shared.RecordPart
 import com.almudier.mygarage.core.presentation.shared.accent
 import com.almudier.mygarage.core.presentation.shared.formatMoney
+import com.almudier.mygarage.core.presentation.shared.icon
 import com.almudier.mygarage.core.presentation.shared.label
 import com.almudier.mygarage.core.presentation.shared.pick
+import com.almudier.mygarage.core.presentation.shared.sharedKey
 import com.almudier.mygarage.core.presentation.text.formatDate
 import com.almudier.mygarage.core.presentation.text.formatNumber
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
-import com.almudier.mygarage.maintenance.R as ResR
+import com.almudier.mygarage.maintenance.R
 import com.almudier.mygarage.maintenance.api.MaintenanceDetailRoute
+import com.almudier.mygarage.maintenance.presentation.components.LateSpinner
+import com.almudier.mygarage.maintenance.presentation.detail.MaintenanceDetailContract.Intent
+
+private val SectionHeight = 44.dp
+private val ReceiptHeight = 180.dp
 
 @Composable
 fun MaintenanceDetailScreen(route: MaintenanceDetailRoute, viewModel: MaintenanceDetailViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(route.vehicleId, route.recordId) { viewModel.onEvent(MaintenanceDetailContract.Intent.Load(route.vehicleId, route.recordId)) }
+    LaunchedEffect(route.vehicleId, route.recordId) { viewModel.onEvent(Intent.Load(route.vehicleId, route.recordId)) }
     MaintenanceDetailContent(
-        record = state.record,
+        record = state.record.takeIf { state.hasRecord },
         receipt = state.receipt,
+        isLoading = state.isLoading,
         showDelete = state.showDelete,
         showReceipt = state.showReceipt,
         isDeleting = state.isDeleting,
@@ -87,203 +101,290 @@ fun MaintenanceDetailScreen(route: MaintenanceDetailRoute, viewModel: Maintenanc
     )
 }
 
+/** @param record null while it loads, and when it can't be read. */
 @Composable
 fun MaintenanceDetailContent(
-    record: MaintenanceRecord,
+    record: MaintenanceRecord?,
     receipt: String?,
+    isLoading: Boolean,
     showDelete: Boolean,
     showReceipt: Boolean,
     isDeleting: Boolean,
-    onEvent: (MaintenanceDetailContract.Intent) -> Unit,
+    onEvent: (Intent) -> Unit,
 ) {
-    val colors = GarageDesignTheme.colors
-    val spacing = GarageDesignTheme.spacing
-    val currency = LocalCurrency.current
-    val type = record.type
-
     GarageScaffold(
         topBar = {
-        GarageTopBar(
-            containerColor = Color.Transparent,
-            navigationIcon = {
-                GarageIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(ResR.string.detail_back), onClick = { onEvent(MaintenanceDetailContract.Intent.Back) })
-            },
-            actions = {
-                GarageIconButton(Icons.Rounded.Edit, stringResource(ResR.string.detail_edit), onClick = { onEvent(MaintenanceDetailContract.Intent.Edit) })
-                GarageIconButton(
-                    Icons.Rounded.Delete, stringResource(ResR.string.detail_delete),
-                    onClick = { onEvent(MaintenanceDetailContract.Intent.AskDelete) },
-                    style = GarageIconButtonStyle.Danger,
-                    enabled = !isDeleting,
-                )
-            },
-        )
+            GarageTopBar(
+                navigationIcon = { GarageIconButton(GarageIcons.ArrowBack, stringResource(CoreR.string.common_back), onClick = { onEvent(Intent.Back) }) },
+                title = { if (record != null) GarageTopBarTitle(stringResource(record.type.label)) },
+                actions = {
+                    if (record != null) {
+                        GarageIconButton(GarageIcons.Edit, stringResource(CoreR.string.common_edit), onClick = { onEvent(Intent.Edit) }, enabled = !isDeleting)
+                        GarageIconButton(
+                            GarageIcons.Delete, stringResource(R.string.detail_delete),
+                            onClick = { onEvent(Intent.AskDelete) },
+                            style = GarageIconButtonStyle.Danger,
+                            enabled = !isDeleting,
+                        )
+                    }
+                },
+            )
         },
     ) { barPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(top = barPadding.calculateTopPadding() + spacing.xs)
-                .padding(horizontal = spacing.nr)
-                .navigationBarsPadding()
-                .padding(bottom = spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RecordTypeIcon(type, size = 48.dp)
-                Column {
-                    Text(stringResource(type.label), style = GarageDesignTheme.typography.caption.copy(color = type.accent.content))
-                    Text(formatDate(record.date), style = GarageDesignTheme.typography.h2)
-                }
-            }
-            Amount(record.cost, size = AmountSize.Hero)
-
-            GarageListGroup(Modifier.fillMaxWidth()) {
-                if (type == RecordType.Maintenance) {
-                    Fact(
-                        stringResource(ResR.string.maintenance_detail_mileage_label),
-                        if (record.mileage > 0) "${formatNumber(record.mileage)} km" else stringResource(ResR.string.maintenance_detail_not_recorded),
-                    )
-                }
-                Fact(
-                    stringResource(type.pick(ResR.string.maintenance_detail_workshop_label, ResR.string.maintenance_detail_upgrade_workshop_label, ResR.string.maintenance_detail_detailing_workshop_label)),
-                    record.workshop.ifBlank { stringResource(ResR.string.maintenance_detail_not_recorded) },
-                )
-                Fact(stringResource(ResR.string.detail_items), pluralStringResource(ResR.plurals.detail_items_count, record.items.size, record.items.size))
-            }
-
-            if (record.notes.isNotBlank()) {
-                GarageSectionHeader(stringResource(ResR.string.detail_notes), Modifier.padding(top = spacing.xs))
-                GarageCard(Modifier.fillMaxWidth()) {
-                    Text(record.notes, style = GarageDesignTheme.typography.body.copy(color = colors.text))
-                }
-            }
-
-            if (record.hasReceipt) {
-                GarageSectionHeader(stringResource(ResR.string.detail_receipt), Modifier.padding(top = spacing.xs))
-                if (receipt != null) {
-                    ReceiptPreview(
-                        receipt,
-                        Modifier.fillMaxWidth().height(180.dp).clickable { onEvent(MaintenanceDetailContract.Intent.ShowReceipt(true)) },
-                    )
-                } else {
-                    Box(Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(GarageDesignTheme.radius.sm)).background(colors.surface1))
-                }
-            }
-
-            GarageSectionHeader(stringResource(ResR.string.detail_items), Modifier.padding(top = spacing.xs))
-            GarageListGroup(Modifier.fillMaxWidth()) {
-                record.items.forEach { item -> ItemRow(item, type) }
-            }
+        if (record != null) {
+            RecordPage(record, receipt, barPadding, onOpenReceipt = { onEvent(Intent.ShowReceipt(true)) })
+        } else if (isLoading) {
+            LateSpinner()
         }
     }
 
-    if (showDelete) {
-        val items = pluralStringResource(ResR.plurals.detail_items_count, record.items.size, record.items.size)
-        GarageDialog(
-            onDismissRequest = { onEvent(MaintenanceDetailContract.Intent.CancelDelete) },
-            icon = Icons.Rounded.Delete,
-            title = { Text(stringResource(type.pick(ResR.string.maintenance_detail_delete_dialog_title, ResR.string.maintenance_detail_upgrade_delete_dialog_title, ResR.string.maintenance_detail_detailing_delete_dialog_title))) },
-            text = {
-                Text(stringResource(type.pick(ResR.string.detail_delete_text_maintenance, ResR.string.detail_delete_text_upgrade, ResR.string.detail_delete_text_detailing), items, formatMoney(record.cost, currency)))
-            },
-            dismissButton = { GarageDialogButton(stringResource(com.almudier.mygarage.core.presentation.R.string.common_cancel), onClick = { onEvent(MaintenanceDetailContract.Intent.CancelDelete) }) },
-            confirmButton = {
-                GarageDialogButton(
-                    stringResource(type.pick(ResR.string.maintenance_detail_delete_confirm_button, ResR.string.maintenance_detail_upgrade_delete_confirm_button, ResR.string.maintenance_detail_detailing_delete_confirm_button)),
-                    onClick = { onEvent(MaintenanceDetailContract.Intent.ConfirmDelete) },
-                    tone = GarageTone.Danger,
-                    emphasized = true,
-                )
-            },
-        )
-    }
+    if (showDelete && record != null) DeleteDialog(record, onEvent)
 
     if (showReceipt && receipt != null) {
-        Dialog(onDismissRequest = { onEvent(MaintenanceDetailContract.Intent.ShowReceipt(false)) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Box(Modifier.fillMaxSize().clickable { onEvent(MaintenanceDetailContract.Intent.ShowReceipt(false)) }, contentAlignment = Alignment.Center) {
-                ReceiptPreview(receipt, Modifier.fillMaxWidth().padding(spacing.nr), contentScale = ContentScale.Fit)
+        val close = { onEvent(Intent.ShowReceipt(false)) }
+        Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(
+                Modifier.fillMaxSize().clickable(onClickLabel = stringResource(CoreR.string.common_close), onClick = close),
+                contentAlignment = Alignment.Center,
+            ) {
+                ReceiptPreview(receipt, Modifier.fillMaxWidth().padding(GarageDesignTheme.spacing.nr), contentScale = ContentScale.Fit)
             }
         }
     }
 }
 
 @Composable
-private fun Fact(label: String, value: String) {
-    GarageListItem(
-        dense = true,
-        headline = { Text(label, color = GarageDesignTheme.colors.dim, style = GarageDesignTheme.typography.body) },
-        trailing = { Text(value, color = GarageDesignTheme.colors.text) },
-    )
+private fun RecordPage(record: MaintenanceRecord, receipt: String?, barPadding: PaddingValues, onOpenReceipt: () -> Unit) {
+    val spacing = GarageDesignTheme.spacing
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(top = barPadding.calculateTopPadding() + spacing.xs)
+            .padding(horizontal = spacing.nr)
+            .navigationBarsPadding()
+            .padding(bottom = spacing.lr),
+    ) {
+        TotalCard(record)
+        Facts(record, Modifier.padding(top = 10.dp))
+        if (record.hasReceipt) {
+            SectionTitle(stringResource(R.string.detail_receipt))
+            val image = Modifier.fillMaxWidth().height(ReceiptHeight).clip(RoundedCornerShape(GarageDesignTheme.radius.md))
+            if (receipt != null) {
+                ReceiptPreview(receipt, image.clickable(role = Role.Button, onClickLabel = stringResource(R.string.detail_open_receipt), onClick = onOpenReceipt))
+            } else {
+                Box(image.background(GarageDesignTheme.colors.surface))
+            }
+        }
+        SectionTitle(
+            stringResource(R.string.detail_items),
+            trailing = pluralStringResource(R.plurals.detail_items_count, record.items.size, record.items.size),
+        )
+        GarageCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = spacing.nr)) {
+            record.items.forEachIndexed { index, item ->
+                if (index > 0) Line()
+                ItemRow(item, record.type)
+            }
+        }
+    }
 }
 
-/** Item name and total, a labelled parts / labor breakdown, and the item's own note. */
+/** The total and the date on the colour of the record's type. */
+@Composable
+private fun TotalCard(record: MaintenanceRecord) {
+    val accent = record.type.accent
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(GarageDesignTheme.radius.lg))
+            .background(accent.container)
+            .padding(GarageDesignTheme.spacing.nr)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            record.type.icon,
+            contentDescription = null,
+            tint = accent.content,
+            modifier = Modifier.garageSharedElement(sharedKey(record.id, RecordPart.Icon)).size(32.dp),
+        )
+        Column(Modifier.weight(1f)) {
+            Amount(record.cost, Modifier.garageSharedBounds(sharedKey(record.id, RecordPart.Amount)), size = AmountSize.Heading)
+            Text(formatDate(record.date), style = GarageDesignTheme.typography.label.copy(color = accent.content))
+        }
+    }
+}
+
+/** Where, at what mileage, and the notes. Only what was filled in, and no card when nothing was. */
+@Composable
+private fun Facts(record: MaintenanceRecord, modifier: Modifier = Modifier) {
+    val facts = buildList {
+        if (record.workshop.isNotBlank()) {
+            add(stringResource(record.type.pick(R.string.form_workshop, R.string.form_installed_by, R.string.detail_done_by)) to record.workshop)
+        }
+        if (record.type.tracksMileage && record.mileage > 0) {
+            add(stringResource(R.string.form_mileage) to stringResource(R.string.detail_mileage, formatNumber(record.mileage)))
+        }
+    }
+    if (facts.isEmpty() && record.notes.isBlank()) return
+    val typography = GarageDesignTheme.typography
+    val dim = typography.body.copy(color = GarageDesignTheme.colors.dim)
+    GarageCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp)) {
+        facts.forEachIndexed { index, (label, value) ->
+            if (index > 0) Line()
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(vertical = GarageDesignTheme.spacing.xs).semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.nr),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, style = dim)
+                Text(value, style = typography.label, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            }
+        }
+        if (record.notes.isNotBlank()) {
+            if (facts.isNotEmpty()) Line()
+            Column(Modifier.padding(top = 11.dp, bottom = 13.dp)) {
+                Text(stringResource(R.string.detail_notes), style = dim)
+                Text(record.notes, style = typography.label, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+    }
+}
+
+/** An item's name and total, what of it was parts and labor, and its notes. */
 @Composable
 private fun ItemRow(item: MaintenanceItem, type: RecordType) {
-    val colors = GarageDesignTheme.colors
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(item.service, style = GarageDesignTheme.typography.h3, modifier = Modifier.weight(1f).padding(end = 12.dp))
-            Amount(item.cost + item.laborCost, size = AmountSize.Medium)
+    val typography = GarageDesignTheme.typography
+    val currency = LocalCurrency.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 13.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm)) {
+            Text(item.service, style = typography.h3, modifier = Modifier.weight(1f))
+            Text(formatMoney(item.cost + item.laborCost, currency), style = typography.h3)
         }
         if (type != RecordType.Detailing) {
-            Row(
-                Modifier
-                    .padding(top = 10.dp)
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .clip(RoundedCornerShape(GarageDesignTheme.radius.xs))
-                    .background(colors.surface1),
-            ) {
-                CostCell(stringResource(ResR.string.detail_parts), item.cost, Modifier.weight(1f))
-                Box(Modifier.fillMaxHeight().width(GarageDesignTheme.stroke.thin).background(colors.line))
-                CostCell(stringResource(ResR.string.detail_labor), item.laborCost, Modifier.weight(1f))
+            FlowRow(Modifier.padding(top = GarageDesignTheme.spacing.xxs), horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.lr)) {
+                CostPart(stringResource(R.string.form_parts), item.cost)
+                CostPart(stringResource(R.string.form_labor), item.laborCost)
             }
         }
         if (item.notes.isNotBlank()) {
-            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Top) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.Notes,
-                    contentDescription = null,
-                    tint = colors.dim,
-                    modifier = Modifier.padding(top = 1.dp).size(16.dp),
-                )
-                Text(
-                    item.notes,
-                    style = GarageDesignTheme.typography.body.copy(color = colors.text),
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
+            Text(item.notes, style = typography.body.copy(fontSize = 15.sp), modifier = Modifier.padding(top = GarageDesignTheme.spacing.xxs))
         }
     }
 }
 
-/** One labelled amount in the parts / labor breakdown. */
 @Composable
-private fun CostCell(label: String, amount: Double, modifier: Modifier = Modifier) {
-    Column(modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(label, style = GarageDesignTheme.typography.caption)
-        Amount(amount, size = AmountSize.Medium, modifier = Modifier.padding(top = 2.dp))
+private fun CostPart(label: String, amount: Double) {
+    val colors = GarageDesignTheme.colors
+    Text(
+        buildAnnotatedString {
+            append("$label ")
+            withStyle(SpanStyle(color = colors.text)) { append(formatMoney(amount, LocalCurrency.current)) }
+        },
+        style = GarageDesignTheme.typography.body.copy(fontSize = 15.sp, color = colors.dim),
+    )
+}
+
+@Composable
+private fun SectionTitle(title: String, trailing: String? = null) {
+    Box(Modifier.heightIn(min = SectionHeight), contentAlignment = Alignment.CenterStart) {
+        GarageSectionHeader(title, trailing = trailing?.let { { Text(it) } })
     }
+}
+
+@Composable
+private fun Line() = Box(Modifier.fillMaxWidth().height(GarageDesignTheme.stroke.thin).background(GarageDesignTheme.colors.line))
+
+@Composable
+private fun DeleteDialog(record: MaintenanceRecord, onEvent: (Intent) -> Unit) {
+    val type = record.type
+    val items = pluralStringResource(R.plurals.detail_items_count, record.items.size, record.items.size)
+    GarageDialog(
+        onDismissRequest = { onEvent(Intent.CancelDelete) },
+        icon = GarageIcons.Delete,
+        title = { Text(stringResource(type.pick(R.string.detail_delete_title_maintenance, R.string.detail_delete_title_upgrade, R.string.detail_delete_title_detailing))) },
+        text = {
+            Text(
+                stringResource(
+                    type.pick(R.string.detail_delete_text_maintenance, R.string.detail_delete_text_upgrade, R.string.detail_delete_text_detailing),
+                    items,
+                    formatMoney(record.cost, LocalCurrency.current),
+                ),
+            )
+        },
+        dismissButton = { GarageDialogButton(stringResource(CoreR.string.common_cancel), onClick = { onEvent(Intent.CancelDelete) }) },
+        confirmButton = {
+            GarageDialogButton(
+                stringResource(type.pick(R.string.detail_delete_confirm_maintenance, R.string.detail_delete_confirm_upgrade, R.string.detail_delete_confirm_detailing)),
+                onClick = { onEvent(Intent.ConfirmDelete) },
+                tone = GarageTone.Danger,
+                emphasized = true,
+            )
+        },
+    )
+}
+
+private val previewUpgrade = MaintenanceRecord(
+    "1", "v", "2026-09-22", 0, "Rev7, Golden Tiger, Bavaria", 1115.0,
+    notes = "Golden Tiger installed exhaust tips\nBavaria installed downpipe",
+    items = listOf(
+        "Diffuser" to 90.0, "Front lip" to 100.0, "Side skirts" to 75.0, "Spoiler" to 50.0, "Downpipe" to 290.0,
+        "Tune" to 250.0, "Exhaust tips" to 220.0, "Mirror caps" to 25.0, "Grille" to 15.0,
+    ).map { (name, cost) -> MaintenanceItem(name, cost) },
+    type = RecordType.Upgrade,
+)
+
+@Composable
+private fun DetailPreviewContent(
+    record: MaintenanceRecord? = previewUpgrade,
+    receipt: String? = null,
+    showDelete: Boolean = false,
+    isLoading: Boolean = false,
+    isDeleting: Boolean = false,
+) {
+    MaintenanceDetailContent(record, receipt, isLoading, showDelete, showReceipt = false, isDeleting = isDeleting, onEvent = {})
 }
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun MaintenanceDetailPreview() {
-    MaintenanceDetailContent(
-        record = MaintenanceRecord(
-            "1", "v", "2026-10-12", 48600, "Bavaria Motors", 35.0, notes = "Booked online, done in 40 minutes.",
-            items = listOf(
-                MaintenanceItem("Brake fluid flush", 18.0, 12.0, "DOT 4, full flush. Next one due in 2 years."),
-                MaintenanceItem("Brake inspection", 0.0, 5.0, "Pads at 60%, discs fine."),
-            ),
-        ),
-        receipt = null,
-        showDelete = false,
-        showReceipt = false,
-        isDeleting = false,
-        onEvent = {},
-    )
-}
+private fun MaintenanceDetailPreview() = DetailPreviewContent()
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceDetailReceiptPreview() = DetailPreviewContent(
+    record = MaintenanceRecord(
+        "2", "v", "2026-10-16", 98000, "Bavaria", 35.0, hasReceipt = true,
+        items = listOf(MaintenanceItem("Engine oil replacement", 30.0, 5.0, "5W-30, next one in a year")),
+    ),
+    receipt = "content://receipt",
+)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceDetailOnlyItemsPreview() = DetailPreviewContent(
+    record = MaintenanceRecord("3", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash", 5.0)), type = RecordType.Detailing),
+)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceDetailDeletePreview() = DetailPreviewContent(showDelete = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceDetailLoadingPreview() = DetailPreviewContent(record = null, isLoading = true)
+
+@Preview(fontScale = 1.3f)
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceDetailLongTextPreview() = DetailPreviewContent(
+    record = MaintenanceRecord(
+        "4", "v", "2026-10-16", 1234567, "Bavaria Motors service center, Bayader Wadi Al Seer", 124707.25,
+        items = listOf(MaintenanceItem("Full front and rear brake discs with ceramic pads", 123456.75, 1250.5, "Original parts, two years of warranty")),
+    ),
+)

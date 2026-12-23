@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,10 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButtonSize
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButtonStyle
@@ -54,10 +58,15 @@ fun GarageDialog(
     dismissButton: (@Composable () -> Unit)? = null,
     tone: GarageTone = GarageTone.Danger,
 ) {
-    Dialog(onDismissRequest = onDismissRequest) {
-        GarageDialogContent(title, confirmButton, modifier, icon, text, dismissButton, tone)
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    // The platform's own width is too narrow for two buttons side by side on most phones.
+    Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        GarageDialogContent(title, confirmButton, modifier.width(min(windowWidth - DialogMargin * 2, DialogMaxWidth)), icon, text, dismissButton, tone)
     }
 }
+
+private val DialogMargin = 24.dp
+private val DialogMaxWidth = 420.dp
 
 @Composable
 private fun GarageDialogContent(

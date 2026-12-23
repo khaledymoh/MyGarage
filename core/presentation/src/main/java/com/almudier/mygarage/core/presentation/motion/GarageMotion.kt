@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -15,8 +16,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
 
 /**
  * Durations, easings and transitions of the app: lively but quick. Everything here runs on Compose
@@ -54,16 +57,16 @@ private const val SCREEN_SLIDE_FRACTION = 8
 internal const val TAB_DURATION = 200
 
 /** Opening a screen: it slides in a short way from the end edge while the old one fades. */
-fun AnimatedContentTransitionScope<*>.screenForward(): ContentTransform = screenSlide(SlideDirection.Start)
+fun AnimatedContentTransitionScope<*>.screenForward(): ContentTransform = screenSlide(SlideDirection.Start, OPENING_STALL)
 
 /** Going back: [screenForward] reversed. */
-fun AnimatedContentTransitionScope<*>.screenBack(): ContentTransform = screenSlide(SlideDirection.End)
+fun AnimatedContentTransitionScope<*>.screenBack(): ContentTransform = screenSlide(SlideDirection.End, CLOSING_STALL)
 
-private fun AnimatedContentTransitionScope<*>.screenSlide(towards: SlideDirection): ContentTransform {
-    val enter = slideIntoContainer(towards, GarageMotion.standard()) { it / SCREEN_SLIDE_FRACTION } +
-        fadeIn(GarageMotion.standard())
-    val exit = slideOutOfContainer(towards, GarageMotion.standard()) { it / SCREEN_SLIDE_FRACTION } +
-        fadeOut(GarageMotion.quick())
+private fun AnimatedContentTransitionScope<*>.screenSlide(towards: SlideDirection, maxStall: Int): ContentTransform {
+    val enter = slideIntoContainer(towards, GarageMotion.standard<IntOffset>().playedInFull(maxStall)) { it / SCREEN_SLIDE_FRACTION } +
+        fadeIn(GarageMotion.standard<Float>().playedInFull(maxStall))
+    val exit = slideOutOfContainer(towards, GarageMotion.standard<IntOffset>().playedInFull(maxStall)) { it / SCREEN_SLIDE_FRACTION } +
+        fadeOut(GarageMotion.quick<Float>().playedInFull(maxStall))
     return enter togetherWith exit
 }
 
@@ -78,6 +81,17 @@ fun AnimatedContentTransitionScope<*>.screenPredictiveBack(): ContentTransform {
 }
 
 private fun <T> linear(): FiniteAnimationSpec<T> = tween(GarageMotion.STANDARD, easing = LinearEasing)
+
+/**
+ * Opening and closing a screen that grows out of a button with [garageSharedContainer], also with the
+ * predictive back gesture: only the container moves, the screen below it stays still.
+ */
+fun AnimatedContentTransitionScope<*>.containerTransition(): ContentTransform {
+    // One pixel, too small to see. A transition without an animation of its own ends at once, before the
+    // container joins it. Not a fade: that draws the screen in a layer, and the container's clip then lags behind.
+    val enter = slideInVertically(GarageMotion.emphasised<IntOffset>().playedInFull()) { 1 }
+    return enter togetherWith ExitTransition.KeepUntilTransitionsFinished
+}
 
 /** Switching tab: the old content fades away quickly. The new one brings its own entrance, [enterTab]. */
 fun tabSwitch(): ContentTransform =

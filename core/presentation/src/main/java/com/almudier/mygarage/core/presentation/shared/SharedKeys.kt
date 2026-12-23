@@ -6,6 +6,9 @@ import com.almudier.mygarage.core.presentation.motion.GarageSharedKey
 /** Parts of a record that travel between its list row and its detail screen. */
 enum class RecordPart { Container, Icon, Title, Amount }
 
+/** The Add button of the tabs and the form it opens. */
+val AddRecordKey = GarageSharedKey("add-record", "")
+
 /** Parts of a car that travel between the garage list, the car's header and its profile. */
 enum class CarPart { Container, Photo, Name }
 

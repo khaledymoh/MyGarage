@@ -10,6 +10,9 @@ object MaintenanceDetailContract {
 
     data class State(
         val record: MaintenanceRecord = EmptyMaintenanceRecord,
+        /** False until the record is read, and when it can't be. */
+        val hasRecord: Boolean = false,
+        val isLoading: Boolean = true,
         val showDelete: Boolean = false,
         /** Receipt image as a `data:` URI, loaded separately from the record. */
         val receipt: String? = null,

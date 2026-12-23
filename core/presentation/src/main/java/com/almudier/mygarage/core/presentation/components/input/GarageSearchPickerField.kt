@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,6 +58,7 @@ private const val NONE_KEY = ""
  *
  * @param allowCustom false when only [options] make sense, for example in a filter.
  * @param noneLabel when set, a first row with this text clears the value.
+ * @param searchOnOpen opens the keyboard with the sheet. Pass false when picking from the list is more common than typing.
  */
 @Composable
 fun GarageSearchPickerField(
@@ -71,6 +71,10 @@ fun GarageSearchPickerField(
     searchHint: String = stringResource(if (allowCustom) R.string.picker_search_hint else R.string.picker_search_only_hint),
     placeholder: String? = null,
     noneLabel: String? = null,
+    sheetTitle: String = label,
+    searchOnOpen: Boolean = allowCustom,
+    isError: Boolean = false,
+    supportingText: String? = null,
 ) {
     var showSheet by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -81,22 +85,26 @@ fun GarageSearchPickerField(
         label = label,
         placeholder = placeholder ?: stringResource(R.string.picker_choose),
         readOnly = true,
+        singleLine = false,
         onClick = {
             focusManager.clearFocus()
             showSheet = true
         },
         trailing = { Icon(GarageIcons.ChevronDown, contentDescription = null, Modifier.size(22.dp)) },
+        isError = isError,
+        supportingText = supportingText,
         modifier = modifier,
     )
 
     if (showSheet) {
         PickerSheet(
-            title = label.trimEnd('*', ' '),
+            title = sheetTitle.trimEnd('*', ' '),
             value = value,
             options = options,
             searchHint = searchHint,
             allowCustom = allowCustom,
             noneLabel = noneLabel,
+            searchOnOpen = searchOnOpen,
             onPick = {
                 onValueChange(it)
                 showSheet = false
@@ -114,6 +122,7 @@ private fun PickerSheet(
     searchHint: String,
     allowCustom: Boolean,
     noneLabel: String?,
+    searchOnOpen: Boolean,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -127,7 +136,6 @@ private fun PickerSheet(
     }
     val canAddCustom = allowCustom && trimmed.isNotEmpty() && options.none { it.equals(trimmed, ignoreCase = true) }
     val focus = remember { FocusRequester() }
-    val maxListHeight = (LocalConfiguration.current.screenHeightDp * 0.6f).dp
 
     GarageBottomSheet(
         onDismissRequest = onDismiss,
@@ -174,7 +182,7 @@ private fun PickerSheet(
         if (filtered.isEmpty() && !canAddCustom) {
             GarageEmptyState(GarageIcons.Search, stringResource(R.string.picker_empty))
         } else if (filtered.isNotEmpty()) {
-            LazyColumn(Modifier.fillMaxWidth().padding(top = GarageDesignTheme.spacing.xs).heightIn(max = maxListHeight)) {
+            LazyColumn(Modifier.fillMaxWidth().padding(top = GarageDesignTheme.spacing.xs).weight(1f, fill = false)) {
                 if (noneLabel != null && trimmed.isEmpty()) {
                     item(key = NONE_KEY) {
                         PickerRow(AnnotatedString(noneLabel), selected = value.isEmpty(), onClick = { onPick("") })
@@ -192,8 +200,7 @@ private fun PickerSheet(
             }
         }
     }
-    // Without custom values the list is short enough to pick from, so the keyboard stays away.
-    LaunchedEffect(Unit) { if (allowCustom) runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { if (searchOnOpen) runCatching { focus.requestFocus() } }
 }
 
 @Composable

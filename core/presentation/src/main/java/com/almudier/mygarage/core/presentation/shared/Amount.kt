@@ -62,6 +62,9 @@ enum class AmountSize {
     /** The big total of a screen. */
     Hero,
 
+    /** The total of a single record. */
+    Heading,
+
     /** The total at the top of a card. */
     Title,
 
@@ -94,6 +97,7 @@ fun Amount(
     val typography = GarageDesignTheme.typography
     val style = when (size) {
         AmountSize.Hero -> typography.numberHero
+        AmountSize.Heading -> typography.h1
         AmountSize.Title -> typography.display
         AmountSize.Large -> typography.number
         AmountSize.Medium -> typography.label

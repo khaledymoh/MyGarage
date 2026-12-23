@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -82,6 +83,7 @@ fun GarageBottomSheet(
         OnSurface {
             Column(
                 modifier
+                    .leavePageVisible()
                     .fillMaxWidth()
                     // No drag handle on a non-dismissible sheet: give the content that space instead.
                     .padding(
@@ -98,6 +100,20 @@ fun GarageBottomSheet(
         }
     }
 }
+
+/** Keeps a tall sheet from covering the whole screen, so it still reads as a sheet over the page. */
+private fun Modifier.leavePageVisible() = layout { measurable, constraints ->
+    val limited = if (constraints.hasBoundedHeight) {
+        val maxHeight = (constraints.maxHeight - PageAboveSheet.roundToPx()).coerceAtLeast(constraints.minHeight)
+        constraints.copy(maxHeight = maxHeight)
+    } else {
+        constraints
+    }
+    val placeable = measurable.measure(limited)
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+private val PageAboveSheet = 64.dp
 
 @Composable
 private fun SheetTitleRow(title: (@Composable () -> Unit)?, action: (@Composable () -> Unit)?) {

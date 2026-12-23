@@ -42,9 +42,11 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageNavIt
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.motion.GarageSharedShell
 import com.almudier.mygarage.core.presentation.motion.enterTab
+import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
 import com.almudier.mygarage.core.presentation.motion.tabPredictiveBack
 import com.almudier.mygarage.core.presentation.motion.tabSwitch
 import com.almudier.mygarage.core.presentation.navigation.Navigator
+import com.almudier.mygarage.core.presentation.shared.AddRecordKey
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
 import com.almudier.mygarage.settings.api.SettingsRoute
@@ -115,6 +117,7 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
                         onClick = { navigator.navigate(MaintenanceFormRoute(vehicleId)) },
                         style = GarageIconButtonStyle.Filled,
                         size = GarageIconButtonSize.Large,
+                        modifier = Modifier.garageSharedContainer(AddRecordKey, isOpened = false, buttonRadius = 32.dp),
                     )
                 },
             ) {

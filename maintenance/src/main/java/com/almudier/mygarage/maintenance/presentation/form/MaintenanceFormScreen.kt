@@ -3,97 +3,125 @@ package com.almudier.mygarage.maintenance.presentation.form
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageChip
+import com.almudier.mygarage.core.presentation.components.buttons.GarageChipSize
 import com.almudier.mygarage.core.presentation.components.buttons.GarageChipStyle
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButtonStyle
+import com.almudier.mygarage.core.presentation.components.buttons.GarageTextButton
 import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeader
+import com.almudier.mygarage.core.presentation.components.display.GarageSectionHeaderStyle
+import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
+import com.almudier.mygarage.core.presentation.components.input.GarageDateSheet
+import com.almudier.mygarage.core.presentation.components.input.GarageFieldGroup
+import com.almudier.mygarage.core.presentation.components.input.GarageFieldRow
 import com.almudier.mygarage.core.presentation.components.input.GarageSearchPickerField
 import com.almudier.mygarage.core.presentation.components.input.GarageTextField
-import com.almudier.mygarage.core.presentation.components.layout.GarageCard
-import com.almudier.mygarage.core.presentation.components.layout.GarageCardStyle
+import com.almudier.mygarage.core.presentation.components.input.GroupedDigits
 import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBar
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBarTitle
-import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
+import com.almudier.mygarage.core.presentation.motion.GarageMotion
+import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
+import com.almudier.mygarage.core.presentation.motion.shakeOnAttempt
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
-import com.almudier.mygarage.core.presentation.shared.Amount
-import com.almudier.mygarage.core.presentation.shared.AmountSize
+import com.almudier.mygarage.core.presentation.shared.AddRecordKey
 import com.almudier.mygarage.core.presentation.shared.AttachmentField
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.RecordTypeTabs
 import com.almudier.mygarage.core.presentation.shared.accent
+import com.almudier.mygarage.core.presentation.shared.formatMoney
 import com.almudier.mygarage.core.presentation.shared.pick
 import com.almudier.mygarage.core.presentation.text.formatDate
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
-import com.almudier.mygarage.maintenance.R as ResR
+import com.almudier.mygarage.maintenance.R
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
-import java.time.Instant
+import com.almudier.mygarage.maintenance.presentation.components.LateSpinner
+import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormContract.Intent
+import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormContract.ItemForm
 import java.time.LocalDate
-import java.time.ZoneOffset
-import kotlinx.coroutines.launch
+
+private val SectionHeight = 44.dp
 
 @Composable
 fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFormViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var refusedSaves by remember { mutableIntStateOf(0) }
     LaunchedEffect(route.vehicleId, route.recordId) {
-        viewModel.onEvent(MaintenanceFormContract.Intent.Load(route.vehicleId, route.recordId, RecordType.fromName(route.type)))
+        viewModel.onEvent(Intent.Load(route.vehicleId, route.recordId, RecordType.fromName(route.type)))
     }
+    LaunchedEffect(viewModel) {
+        viewModel.uiEffect.collect { effect ->
+            when (effect) {
+                MaintenanceFormContract.Effect.SaveRefused -> refusedSaves++
+            }
+        }
+    }
+    val isEditing = route.recordId != null
+    // Until Load arrives the state is an empty new record, which would show for a frame and then change.
+    val isWaiting = (isEditing || route.type != null) && state.vehicleId != route.vehicleId
     MaintenanceFormContent(
-        isEditing = state.recordId != null,
+        isEditing = isEditing,
         type = state.type,
         date = state.date,
         mileage = state.mileage,
@@ -103,14 +131,21 @@ fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFor
         items = state.items,
         services = state.services,
         totalCost = state.totalCost,
-        canSave = state.canSave,
+        missing = state.missing,
+        showMissing = state.showMissing,
         isSaving = state.isSaving,
-        isLoading = state.isLoading,
+        isLoading = state.isLoading || isWaiting,
         onEvent = viewModel::onEvent,
+        modifier = if (isEditing) Modifier else Modifier.garageSharedContainer(AddRecordKey, isOpened = true, buttonRadius = 32.dp),
+        refusedSaves = refusedSaves,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * @param missing what stops the form from being saved. It is only marked when [showMissing] is set.
+ * @param refusedSaves how often saving was refused. When it grows, the missing fields shake and the
+ * first one is scrolled into view and focused.
+ */
 @Composable
 fun MaintenanceFormContent(
     isEditing: Boolean,
@@ -120,298 +155,457 @@ fun MaintenanceFormContent(
     workshop: String,
     notes: String,
     receipt: String?,
-    items: List<MaintenanceFormContract.ItemForm>,
+    items: List<ItemForm>,
     services: List<String>,
     totalCost: Double,
-    canSave: Boolean,
+    missing: List<FormField>,
+    showMissing: Boolean,
     isSaving: Boolean,
     isLoading: Boolean,
-    onEvent: (MaintenanceFormContract.Intent) -> Unit,
+    onEvent: (Intent) -> Unit,
+    modifier: Modifier = Modifier,
+    refusedSaves: Int = 0,
 ) {
-    val colors = GarageDesignTheme.colors
     val spacing = GarageDesignTheme.spacing
-    val currency = LocalCurrency.current
+    val focusManager = LocalFocusManager.current
     var showDatePicker by remember { mutableStateOf(false) }
-    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val pickReceipt = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) onEvent(MaintenanceFormContract.Intent.SetReceipt(uri.toString()))
+        if (uri != null) onEvent(Intent.SetReceipt(uri.toString()))
     }
-    fun update(field: String, value: String) = onEvent(MaintenanceFormContract.Intent.Update(field, value))
+    val fields = remember { FormFields() }
+    fields.missing = missing
+    fields.showMissing = showMissing
+    fields.refusedSaves = refusedSaves
+    RevealFirstMissing(fields)
 
     if (showDatePicker) {
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = date.toEpochMillisOrNull())
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                GarageDialogButton(stringResource(ResR.string.maintenance_form_date_confirm), emphasized = true, onClick = {
-                    pickerState.selectedDateMillis?.let {
-                        update("date", Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString())
-                    }
-                    showDatePicker = false
-                })
+        GarageDateSheet(
+            selected = runCatching { LocalDate.parse(date) }.getOrNull(),
+            onPick = {
+                onEvent(Intent.Update("date", it.toString()))
+                showDatePicker = false
             },
-            dismissButton = { GarageDialogButton(stringResource(CoreR.string.common_cancel), onClick = { showDatePicker = false }) },
-            colors = DatePickerDefaults.colors(containerColor = colors.surface),
-        ) { DatePicker(state = pickerState) }
+            onDismiss = { showDatePicker = false },
+        )
     }
 
     GarageScaffold(
+        modifier = modifier,
         topBar = {
-        GarageTopBar(
-            containerColor = Color.Transparent,
-            navigationIcon = {
-                GarageIconButton(Icons.Rounded.Close, stringResource(ResR.string.form_close), onClick = { onEvent(MaintenanceFormContract.Intent.Back) })
-            },
-            title = {
-                GarageTopBarTitle(
-                    stringResource(
-                        if (isEditing) type.pick(ResR.string.maintenance_form_edit_title, ResR.string.maintenance_form_edit_upgrade_title, ResR.string.maintenance_form_edit_detailing_title)
-                        else type.pick(ResR.string.maintenance_form_add_title, ResR.string.maintenance_form_add_upgrade_title, ResR.string.maintenance_form_add_detailing_title)
-                    ),
-                )
-            },
-        )
-        },
-        bottomBar = if (!keyboardOpen && !isLoading) {
-            {
-            SaveBar(
-                totalCost = totalCost,
-                itemCount = items.size,
-                saveText = if (isEditing) stringResource(CoreR.string.common_save)
-                else stringResource(type.pick(ResR.string.form_save_visit, ResR.string.form_save_upgrade, ResR.string.form_save_detailing)),
-                canSave = canSave,
-                isSaving = isSaving,
-                onSave = { onEvent(MaintenanceFormContract.Intent.Save) },
+            GarageTopBar(
+                navigationIcon = { GarageIconButton(GarageIcons.Close, stringResource(CoreR.string.common_close), onClick = { onEvent(Intent.Back) }) },
+                title = { GarageTopBarTitle(stringResource(if (isEditing) R.string.form_edit_title else R.string.form_add_title)) },
             )
-            }
-        } else null,
+        },
+        bottomBar = if (isLoading) null else ({ SaveBar(totalCost, isSaving, onSave = { onEvent(Intent.Save) }) }),
     ) { barPadding ->
         if (isLoading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = colors.primary) }
+            LateSpinner()
             return@GarageScaffold
         }
         Column(
             Modifier
                 .fillMaxSize()
-                .imePadding()
+                // Outside the scroll: it ends above Save and the keyboard, so the focused field is never behind them.
+                .padding(bottom = barPadding.calculateBottomPadding())
                 .verticalScroll(rememberScrollState())
-                .padding(top = barPadding.calculateTopPadding() + spacing.xs, bottom = barPadding.calculateBottomPadding())
-                .padding(horizontal = spacing.nr)
-                .padding(bottom = spacing.lr),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(top = barPadding.calculateTopPadding() + spacing.xs, bottom = spacing.xs)
+                .padding(horizontal = spacing.nr),
         ) {
-            RecordTypeTabs(type, onSelect = { onEvent(MaintenanceFormContract.Intent.SetType(it)) })
-
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                GarageTextField(
-                    value = runCatching { formatDate(date) }.getOrDefault(date),
-                    onValueChange = {},
-                    label = stringResource(ResR.string.form_date),
-                    readOnly = true,
-                    onClick = { showDatePicker = true },
-                    trailing = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null, Modifier.size(22.dp)) },
-                    modifier = Modifier.weight(1f),
-                )
-                if (type == RecordType.Maintenance) {
-                    GarageTextField(
-                        value = mileage,
-                        onValueChange = { update("mileage", it) },
-                        label = stringResource(ResR.string.form_mileage),
-                        placeholder = stringResource(ResR.string.form_notes_hint),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            RecordTypeTabs(type, onSelect = { onEvent(Intent.SetType(it)) })
+            VisitFields(
+                type = type,
+                date = date,
+                mileage = mileage,
+                workshop = workshop,
+                notes = notes,
+                receipt = receipt,
+                fields = fields,
+                onPickDate = {
+                    focusManager.clearFocus()
+                    showDatePicker = true
+                },
+                onPickReceipt = { pickReceipt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                onEvent = onEvent,
+                modifier = Modifier.padding(top = spacing.sm),
+            )
+            Box(Modifier.heightIn(min = SectionHeight), contentAlignment = Alignment.CenterStart) {
+                GarageSectionHeader(stringResource(R.string.form_items))
             }
-            GarageTextField(
-                value = workshop,
-                onValueChange = { update("workshop", it) },
-                label = stringResource(type.pick(ResR.string.form_workshop, ResR.string.form_installed_by, ResR.string.form_detailer)),
-                placeholder = stringResource(ResR.string.form_notes_hint),
-            )
-            GarageTextField(
-                value = notes,
-                onValueChange = { update("notes", it) },
-                label = stringResource(type.pick(ResR.string.form_visit_notes, ResR.string.form_upgrade_notes, ResR.string.form_detailing_notes)),
-                placeholder = stringResource(ResR.string.form_notes_hint),
-                singleLine = false,
-            )
-            AttachmentField(
-                photo = receipt,
-                onPick = { pickReceipt.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                onRemove = { onEvent(MaintenanceFormContract.Intent.SetReceipt(null)) },
-                label = stringResource(ResR.string.form_receipt),
-            )
-
-            if (type == RecordType.Detailing) {
-                GarageSectionHeader(stringResource(ResR.string.form_what_was_done), Modifier.padding(top = spacing.xs))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
-                        ResR.string.preset_car_wash, ResR.string.preset_interior, ResR.string.preset_full,
-                        ResR.string.preset_polish, ResR.string.preset_wax, ResR.string.preset_engine_bay,
-                    ).forEach { res ->
-                        val preset = stringResource(res)
-                        GarageChip(
-                            text = preset,
-                            selected = items.firstOrNull()?.service.equals(preset, ignoreCase = true),
-                            onClick = { onEvent(MaintenanceFormContract.Intent.Preset(preset)) },
-                            style = GarageChipStyle.Tinted(RecordType.Detailing.accent),
-                        )
-                    }
-                }
-            }
-
-            GarageSectionHeader(
-                stringResource(if (type == RecordType.Upgrade) ResR.string.form_upgrade_items else ResR.string.form_items, items.size),
-                Modifier.padding(top = spacing.xs),
-            )
-            items.forEachIndexed { index, item ->
+            AnimatedVisibility(
+                visible = type == RecordType.Detailing,
+                enter = expandVertically(GarageMotion.standard()) + fadeIn(GarageMotion.standard()),
+                exit = shrinkVertically(GarageMotion.standard()) + fadeOut(GarageMotion.quick()),
+            ) { QuickPicks(items.firstOrNull()?.service.orEmpty(), onEvent) }
+            AnimatedItems(items) { index, item, isRemoved ->
                 ItemEditor(
                     index = index,
                     item = item,
                     type = type,
                     services = services,
-                    currency = currency,
-                    canRemove = items.size > 1,
-                    onEvent = onEvent,
+                    isOnlyItem = items.size == 1,
+                    fields = fields,
+                    onEvent = { if (!isRemoved) onEvent(it) },
+                    modifier = Modifier.padding(top = if (index > 0) spacing.xs else 0.dp),
                 )
             }
-            GarageCard(
-                Modifier.fillMaxWidth(),
-                style = GarageCardStyle.Dashed,
-                onClick = { onEvent(MaintenanceFormContract.Intent.AddItem) },
-            ) {
-                Text(
-                    stringResource(if (type == RecordType.Upgrade) ResR.string.form_add_upgrade else ResR.string.form_add_item),
-                    style = GarageDesignTheme.typography.label,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-            }
-        }
-    }
-}
-
-/** Sticky bottom bar: the running total (with item count) beside the Save button. */
-@Composable
-private fun SaveBar(
-    totalCost: Double,
-    itemCount: Int,
-    saveText: String,
-    canSave: Boolean,
-    isSaving: Boolean,
-    onSave: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(start = GarageDesignTheme.spacing.nr, end = GarageDesignTheme.spacing.nr, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "${stringResource(ResR.string.form_total)} · ${pluralStringResource(ResR.plurals.detail_items_count, itemCount, itemCount)}",
-                    style = GarageDesignTheme.typography.caption,
-                )
-                Amount(totalCost, size = AmountSize.Large, modifier = Modifier.padding(top = 2.dp))
-            }
-            GarageButton(
-                text = saveText,
-                onClick = onSave,
-                enabled = canSave,
-                loading = isSaving,
-                modifier = Modifier.weight(1.15f),
+            GarageTextButton(
+                stringResource(if (type == RecordType.Upgrade) R.string.form_add_upgrade else R.string.form_add_item),
+                onClick = { onEvent(Intent.AddItem) },
+                leadingIcon = GarageIcons.Add,
             )
         }
     }
 }
 
-/** One item: service, parts and labor (no labor for detailing), item notes. */
+/** What the fields need to mark themselves, and how to reach each of them. */
+private class FormFields {
+    var missing by mutableStateOf(emptyList<FormField>())
+    var showMissing by mutableStateOf(false)
+    var refusedSaves by mutableIntStateOf(0)
+    private val places = HashMap<FormField, FieldPlace>()
+
+    fun isMarked(field: FormField): Boolean = showMissing && field in missing
+
+    fun place(field: FormField): FieldPlace = places.getOrPut(field, ::FieldPlace)
+}
+
+private class FieldPlace {
+    val view = BringIntoViewRequester()
+    val focus = FocusRequester()
+    var size = Size.Zero
+}
+
+/** For the row of [field], so it can be scrolled into view. */
+private fun Modifier.placeOf(fields: FormFields, field: FormField): Modifier {
+    val place = fields.place(field)
+    return bringIntoViewRequester(place.view).onSizeChanged { place.size = it.toSize() }
+}
+
+/** For [field] itself: focus, and the shake when saving is refused because of it. */
 @Composable
-private fun ItemEditor(
-    index: Int,
-    item: MaintenanceFormContract.ItemForm,
+private fun Modifier.marks(fields: FormFields, field: FormField): Modifier =
+    focusRequester(fields.place(field).focus).shakeOnAttempt(fields.refusedSaves, invalid = field in fields.missing)
+
+@Composable
+private fun RevealFirstMissing(fields: FormFields) {
+    val haptics = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
+    // The message opens under the field while the page scrolls, so leave room for it.
+    val room = with(LocalDensity.current) { 56.dp.toPx() }
+    LaunchedEffect(fields.refusedSaves) {
+        val first = fields.missing.firstOrNull()
+        if (fields.refusedSaves == 0 || first == null) return@LaunchedEffect
+        haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        val place = fields.place(first)
+        when (first) {
+            // These open a sheet, there is nothing to type into.
+            FormField.Date, is FormField.Service -> focusManager.clearFocus()
+            FormField.Mileage, is FormField.Cost, is FormField.Labor -> place.focus.requestFocus()
+        }
+        val row = place.size.toRect()
+        place.view.bringIntoView(Rect(row.left, row.top - room / 2, row.right, row.bottom + room))
+    }
+}
+
+/** The page's main action, with the running total. It stays above the keyboard. */
+@Composable
+private fun SaveBar(totalCost: Double, isSaving: Boolean, onSave: () -> Unit) {
+    GarageButton(
+        onClick = onSave,
+        loading = isSaving,
+        modifier = Modifier
+            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+            .padding(horizontal = GarageDesignTheme.spacing.nr, vertical = 10.dp)
+            .fillMaxWidth(),
+    ) {
+        Text(stringResource(CoreR.string.common_save))
+        Text(
+            stringResource(R.string.form_total, formatMoney(totalCost, LocalCurrency.current)),
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** The facts of the visit, joined in one box. */
+@Composable
+private fun VisitFields(
     type: RecordType,
-    services: List<String>,
-    currency: String,
-    canRemove: Boolean,
-    onEvent: (MaintenanceFormContract.Intent) -> Unit,
+    date: String,
+    mileage: String,
+    workshop: String,
+    notes: String,
+    receipt: String?,
+    fields: FormFields,
+    onPickDate: () -> Unit,
+    onPickReceipt: () -> Unit,
+    onEvent: (Intent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    fun update(field: String, value: String) = onEvent(MaintenanceFormContract.Intent.UpdateItem(index, field, value))
-    GarageCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GarageSectionHeader(stringResource(ResR.string.form_item, index + 1), Modifier.weight(1f), inset = false)
-            if (canRemove) {
-                GarageIconButton(
-                    Icons.Rounded.Delete, stringResource(ResR.string.maintenance_form_delete_item),
-                    onClick = { onEvent(MaintenanceFormContract.Intent.RemoveItem(index)) },
-                    style = GarageIconButtonStyle.Ghost,
-                )
-            } else {
-                Spacer(Modifier.height(48.dp))
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            GarageSearchPickerField(
-                value = item.service,
-                onValueChange = { update("service", it) },
-                label = stringResource(type.pick(ResR.string.form_service, ResR.string.form_upgrade, ResR.string.form_detailing_service)),
-                options = services,
-            )
-            if (type == RecordType.Detailing) {
+    fun update(field: String, value: String) = onEvent(Intent.Update(field, value))
+    val dateMessage = stringResource(R.string.form_missing_date).takeIf { fields.isMarked(FormField.Date) }
+    val mileageMessage = stringResource(R.string.form_invalid_mileage).takeIf { fields.isMarked(FormField.Mileage) }
+    val optional = stringResource(R.string.form_optional)
+    GarageFieldGroup(modifier) {
+        GarageFieldRow(
+            modifier = Modifier.placeOf(fields, FormField.Date).placeOf(fields, FormField.Mileage),
+            isFirst = true,
+            message = joinMessages(dateMessage, mileageMessage),
+            showEnd = type.tracksMileage,
+            start = {
                 GarageTextField(
-                    value = item.cost, onValueChange = { update("cost", it) },
-                    label = stringResource(ResR.string.form_cost, currency), placeholder = "0",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    value = formatDate(date),
+                    onValueChange = {},
+                    label = stringResource(R.string.form_date),
+                    placeholder = stringResource(R.string.form_not_chosen),
+                    readOnly = true,
+                    onClick = onPickDate,
+                    trailing = { Icon(GarageIcons.Calendar, contentDescription = null, Modifier.size(22.dp)) },
+                    isError = dateMessage != null,
+                    supportingText = dateMessage,
+                    modifier = Modifier.marks(fields, FormField.Date),
                 )
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GarageTextField(
-                        value = item.cost, onValueChange = { update("cost", it) },
-                        label = stringResource(ResR.string.form_parts, currency), placeholder = "0",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
-                    )
-                    GarageTextField(
-                        value = item.laborCost, onValueChange = { update("labor", it) },
-                        label = stringResource(ResR.string.form_labor, currency), placeholder = "0",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            },
+            end = {
+                GarageTextField(
+                    value = mileage,
+                    onValueChange = { update("mileage", it) },
+                    label = stringResource(R.string.form_mileage),
+                    placeholder = optional,
+                    trailing = { Text(stringResource(R.string.form_km)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                    visualTransformation = GroupedDigits,
+                    isError = mileageMessage != null,
+                    supportingText = mileageMessage,
+                    modifier = Modifier.marks(fields, FormField.Mileage),
+                )
+            },
+        )
+        GarageFieldRow {
             GarageTextField(
-                value = item.notes, onValueChange = { update("notes", it) },
-                label = stringResource(ResR.string.form_item_notes), placeholder = stringResource(ResR.string.form_notes_hint),
+                value = workshop,
+                onValueChange = { update("workshop", it) },
+                label = stringResource(type.pick(R.string.form_workshop, R.string.form_installed_by, R.string.form_detailer)),
+                placeholder = optional,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            )
+        }
+        GarageFieldRow {
+            GarageTextField(
+                value = notes,
+                onValueChange = { update("notes", it) },
+                label = stringResource(type.pick(R.string.form_visit_notes, R.string.form_upgrade_notes, R.string.form_detailing_notes)),
+                placeholder = optional,
                 singleLine = false,
             )
         }
+        GarageFieldRow(isLast = true) {
+            AttachmentField(photo = receipt, onPick = onPickReceipt, onRemove = { onEvent(Intent.SetReceipt(null)) })
+        }
     }
 }
 
-private fun String.toEpochMillisOrNull(): Long? =
-    runCatching { LocalDate.parse(this).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
+/** One tap for the usual detailing jobs. They fill the first item. */
+@Composable
+private fun QuickPicks(selected: String, onEvent: (Intent) -> Unit) {
+    FlowRow(
+        Modifier.padding(bottom = GarageDesignTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.xs),
+    ) {
+        listOf(
+            R.string.preset_car_wash, R.string.preset_interior, R.string.preset_full,
+            R.string.preset_polish, R.string.preset_wax, R.string.preset_engine_bay,
+        ).forEach { res ->
+            val preset = stringResource(res)
+            GarageChip(
+                text = preset,
+                selected = selected.equals(preset, ignoreCase = true),
+                onClick = { onEvent(Intent.Preset(preset)) },
+                style = GarageChipStyle.Tinted(RecordType.Detailing.accent),
+                size = GarageChipSize.Large,
+            )
+        }
+    }
+}
+
+/** One item, joined in one box: service, parts and labor (one cost for detailing), notes. */
+@Composable
+private fun ItemEditor(
+    index: Int,
+    item: ItemForm,
+    type: RecordType,
+    services: List<String>,
+    isOnlyItem: Boolean,
+    fields: FormFields,
+    onEvent: (Intent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    fun update(field: String, value: String) = onEvent(Intent.UpdateItem(index, field, value))
+    val currency = LocalCurrency.current
+    val hasLabor = type != RecordType.Detailing
+    val chooseService = stringResource(if (type == RecordType.Upgrade) R.string.form_choose_upgrade else R.string.form_choose_service)
+    val serviceField = FormField.Service(item.id)
+    val costField = FormField.Cost(item.id)
+    val laborField = FormField.Labor(item.id)
+    val serviceMessage = chooseService.takeIf { fields.isMarked(serviceField) }
+    val costMessage = stringResource(if (hasLabor) R.string.form_missing_parts else R.string.form_missing_cost).takeIf { fields.isMarked(costField) }
+    val laborMessage = stringResource(R.string.form_invalid_labor).takeIf { fields.isMarked(laborField) }
+    val amountKeyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
+
+    Column(modifier) {
+        AnimatedVisibility(
+            visible = !isOnlyItem,
+            enter = expandVertically(GarageMotion.standard()) + fadeIn(GarageMotion.standard()),
+            exit = shrinkVertically(GarageMotion.standard()) + fadeOut(GarageMotion.quick()),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GarageSectionHeader(stringResource(R.string.form_item, index + 1), Modifier.weight(1f), style = GarageSectionHeaderStyle.Label)
+                GarageIconButton(
+                    GarageIcons.Delete, stringResource(R.string.form_remove_item, index + 1),
+                    onClick = { onEvent(Intent.RemoveItem(index)) },
+                    style = GarageIconButtonStyle.Ghost,
+                )
+            }
+        }
+        GarageFieldGroup {
+            GarageFieldRow(Modifier.placeOf(fields, serviceField), isFirst = true, message = serviceMessage) {
+                GarageSearchPickerField(
+                    value = item.service,
+                    onValueChange = { update("service", it) },
+                    label = stringResource(if (type == RecordType.Upgrade) R.string.form_upgrade else R.string.form_service),
+                    options = services,
+                    placeholder = stringResource(R.string.form_not_chosen),
+                    sheetTitle = chooseService,
+                    searchOnOpen = false,
+                    isError = serviceMessage != null,
+                    supportingText = serviceMessage,
+                    modifier = Modifier.marks(fields, serviceField),
+                )
+            }
+            GarageFieldRow(
+                modifier = Modifier.placeOf(fields, costField).placeOf(fields, laborField),
+                message = joinMessages(costMessage, laborMessage),
+                showEnd = hasLabor,
+                start = {
+                    GarageTextField(
+                        value = item.cost,
+                        onValueChange = { update("cost", it) },
+                        label = stringResource(if (hasLabor) R.string.form_parts else R.string.form_cost),
+                        placeholder = "0",
+                        trailing = { Text(currency) },
+                        keyboardOptions = amountKeyboard,
+                        isError = costMessage != null,
+                        supportingText = costMessage,
+                        modifier = Modifier.marks(fields, costField),
+                    )
+                },
+                end = {
+                    GarageTextField(
+                        value = item.laborCost,
+                        onValueChange = { update("labor", it) },
+                        label = stringResource(R.string.form_labor),
+                        placeholder = "0",
+                        trailing = { Text(currency) },
+                        keyboardOptions = amountKeyboard,
+                        isError = laborMessage != null,
+                        supportingText = laborMessage,
+                        modifier = Modifier.marks(fields, laborField),
+                    )
+                },
+            )
+            GarageFieldRow(isLast = true) {
+                GarageTextField(
+                    value = item.notes,
+                    onValueChange = { update("notes", it) },
+                    label = stringResource(R.string.form_item_notes),
+                    placeholder = stringResource(R.string.form_optional),
+                    singleLine = false,
+                )
+            }
+        }
+    }
+}
+
+/** The messages of two fields in one row, one per line; null when neither has one. */
+private fun joinMessages(first: String?, second: String?): String? =
+    listOfNotNull(first, second).takeIf { it.isNotEmpty() }?.joinToString("\n")
+
+private val previewItem = ItemForm(id = 1, service = "Engine oil replacement", cost = "30", laborCost = "5")
+
+@Composable
+private fun FormPreviewContent(
+    type: RecordType = RecordType.Maintenance,
+    isEditing: Boolean = false,
+    workshop: String = "Bavaria",
+    notes: String = "",
+    receipt: String? = null,
+    items: List<ItemForm> = listOf(previewItem),
+    showMissing: Boolean = false,
+    isSaving: Boolean = false,
+    isLoading: Boolean = false,
+) {
+    MaintenanceFormContent(
+        isEditing = isEditing,
+        type = type,
+        date = "2026-10-16",
+        mileage = "98000",
+        workshop = workshop,
+        notes = notes,
+        receipt = receipt,
+        items = items,
+        services = emptyList(),
+        totalCost = items.sumOf { it.total },
+        missing = missingFields(type, "2026-10-16", "98000", items),
+        showMissing = showMissing,
+        isSaving = isSaving,
+        isLoading = isLoading,
+        onEvent = {},
+    )
+}
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun MaintenanceFormPreview() {
-    MaintenanceFormContent(
-        isEditing = false,
-        type = RecordType.Maintenance,
-        date = "2026-10-12",
-        mileage = "48600",
-        workshop = "Bavaria Motors",
-        notes = "",
-        receipt = null,
-        items = listOf(MaintenanceFormContract.ItemForm("Brake fluid flush", "20", "15", "DOT 4, full flush")),
-        services = emptyList(),
-        totalCost = 35.0,
-        canSave = true,
-        isSaving = false,
-        isLoading = false,
-        onEvent = {},
-    )
-}
+private fun MaintenanceFormNewPreview() = FormPreviewContent()
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceFormMissingPreview() = FormPreviewContent(items = listOf(ItemForm(id = 1)), showMissing = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceFormEditPreview() = FormPreviewContent(
+    type = RecordType.Upgrade,
+    isEditing = true,
+    notes = "Golden Tiger installed exhaust tips\nBavaria installed downpipe",
+    receipt = "content://receipt",
+    items = listOf(ItemForm(id = 1, service = "Diffuser", cost = "90"), ItemForm(id = 2, service = "Front lip", cost = "100", laborCost = "20")),
+)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceFormDetailingPreview() =
+    FormPreviewContent(type = RecordType.Detailing, items = listOf(ItemForm(id = 1, service = "Car wash", cost = "5")))
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceFormSavingPreview() = FormPreviewContent(isSaving = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceFormLoadingPreview() = FormPreviewContent(isEditing = true, isLoading = true)
+
+@Preview(fontScale = 1.3f)
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceFormLongTextPreview() = FormPreviewContent(
+    workshop = "Bavaria Motors service center, Bayader Wadi Al Seer",
+    items = listOf(ItemForm(id = 1, service = "Full front and rear brake discs with ceramic pads", cost = "123456.75", laborCost = "1250.5")),
+    showMissing = true,
+)

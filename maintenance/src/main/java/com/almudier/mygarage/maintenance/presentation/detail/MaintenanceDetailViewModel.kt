@@ -40,14 +40,20 @@ class MaintenanceDetailViewModel @Inject constructor(
         val key = vehicleId to id
         if (loadedKey == key) return
         loadedKey = key
-        setState { copy(record = EmptyMaintenanceRecord.copy(id = id, vehicleId = vehicleId)) }
+        setState { copy(record = EmptyMaintenanceRecord.copy(id = id, vehicleId = vehicleId), hasRecord = false, isLoading = true) }
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             maintenanceRepository.observeRecord(vehicleId, id)
-                .catch { snackbarManager.showError(it.toErrorMessageRes()) }
+                .catch {
+                    setState { copy(isLoading = false) }
+                    snackbarManager.showError(it.toErrorMessageRes())
+                }
                 .collect { record ->
-                    if (record == null) return@collect
-                    setState { copy(record = record, receipt = if (record.hasReceipt) receipt else null) }
+                    if (record == null) {
+                        setState { copy(isLoading = false) }
+                        return@collect
+                    }
+                    setState { copy(record = record, hasRecord = true, isLoading = false, receipt = if (record.hasReceipt) receipt else null) }
                     if (record.hasReceipt && uiState.value.receipt == null) loadReceipt(vehicleId, id)
                 }
         }

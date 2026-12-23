@@ -16,6 +16,7 @@ import com.almudier.mygarage.vehicle.presentation.profile.VehicleProfileContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -86,6 +87,37 @@ class VehicleProfileViewModelTest {
 
         vehicles.car.value = car.copy(color = "Black")
         assertEquals("Black", profile.uiState.value.vehicle.color)
+    }
+
+    @Test
+    fun `a car that is gone on opening is forgotten and the garage opens`() = runTest {
+        records.emit(emptyList())
+        vehicles.car.value = null
+        profile()
+        assertEquals(listOf(GarageRoute), navigator.replacedWith)
+        assertNull(settings.selectedVehicleId.value)
+    }
+
+    @Test
+    fun `a car that goes while shown is forgotten and the garage opens`() = runTest {
+        records.emit(emptyList())
+        profile()
+        assertTrue(navigator.replacedWith.isEmpty())
+
+        vehicles.car.value = null
+
+        assertEquals(listOf(GarageRoute), navigator.replacedWith)
+        assertNull(settings.selectedVehicleId.value)
+    }
+
+    @Test
+    fun `a failed read of the car keeps it picked and shows the failure`() = runTest {
+        records.emit(emptyList())
+        vehicles.source = flow { throw noConnection }
+        val profile = profile()
+        assertTrue(profile.uiState.value.loadFailed)
+        assertEquals("car", settings.selectedVehicleId.value)
+        assertTrue(navigator.replacedWith.isEmpty())
     }
 
     private fun profileOf(failing: FailingRecords) = VehicleProfileViewModel(

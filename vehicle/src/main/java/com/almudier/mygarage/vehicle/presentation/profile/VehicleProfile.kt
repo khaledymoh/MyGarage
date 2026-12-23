@@ -157,7 +157,13 @@ class VehicleProfileViewModel @Inject constructor(
     private fun follow(id: String) {
         loadJob?.cancel()
         loadJob = loader.observe(id)
-            .onEach { data -> if (data != null) setState { copy(vehicle = data.vehicle, records = data.records, isLoading = false) } }
+            .onEach { data ->
+                if (data == null) {
+                    viewModelScope.launch { loader.onCarMissing() }
+                    return@onEach
+                }
+                setState { copy(vehicle = data.vehicle, records = data.records, isLoading = false) }
+            }
             .catch {
                 setState { copy(vehicle = if (isLoading) loader.knownCar(id) ?: vehicle else vehicle, isLoading = false, loadFailed = isLoading) }
                 snackbarManager.showError(it.toErrorMessageRes())

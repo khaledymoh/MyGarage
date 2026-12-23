@@ -6,7 +6,6 @@ import com.almudier.mygarage.authentication.api.SignOutUseCase
 import com.almudier.mygarage.core.domain.settings.AppSettingsRepository
 import com.almudier.mygarage.core.presentation.mvi.BaseMviViewModel
 import com.almudier.mygarage.core.presentation.navigation.Navigator
-import com.almudier.mygarage.welcome.api.WelcomeRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -28,13 +27,9 @@ class SettingsViewModel @Inject constructor(
 
     override fun onEvent(intent: SettingsContract.Intent) {
         when (intent) {
-            is SettingsContract.Intent.Show -> setState { copy(dialog = intent.dialog) }
-            SettingsContract.Intent.Dismiss -> if (!uiState.value.signingOut) setState { copy(dialog = null) }
-            SettingsContract.Intent.Confirm -> when (uiState.value.dialog) {
-                SettingsContract.Dialog.CLEAR -> navigator.replaceAll(WelcomeRoute)
-                SettingsContract.Dialog.SIGN_OUT -> signOut()
-                null -> setState { copy(dialog = null) }
-            }
+            SettingsContract.Intent.AskSignOut -> setState { copy(confirmingSignOut = true) }
+            SettingsContract.Intent.DismissSignOut -> if (!uiState.value.signingOut) setState { copy(confirmingSignOut = false) }
+            SettingsContract.Intent.ConfirmSignOut -> signOut()
             is SettingsContract.Intent.OpenSheet -> setState { copy(sheet = intent.sheet) }
             is SettingsContract.Intent.SetCurrency -> viewModelScope.launch {
                 appSettings.setCurrency(intent.code)
@@ -58,7 +53,7 @@ class SettingsViewModel @Inject constructor(
                 signOutUseCase()
                 navigator.replaceAll(AuthRoute)
             } finally {
-                setState { copy(signingOut = false, dialog = null) }
+                setState { copy(signingOut = false, confirmingSignOut = false) }
             }
         }
     }

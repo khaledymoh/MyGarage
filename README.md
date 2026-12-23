@@ -68,7 +68,7 @@
 **Settings**
 - Edit service intervals (months per service)
 - Currency; every amount in the app shows it ("35 JOD")
-- Sign out, or clear the local garage
+- Sign out
 
 **Home-screen widget** (Jetpack Glance)
 - One resizable widget: **small** (total and the most urgent reminder), **medium** (total and three reminders), **large** (a mini Dash)

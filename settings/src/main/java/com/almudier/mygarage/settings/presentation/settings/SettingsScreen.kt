@@ -65,7 +65,7 @@ private val Currencies = listOf("JOD", "SAR", "AED", "USD", "EUR", "GBP")
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SettingsScreenContent(
-        dialog = state.dialog,
+        confirmingSignOut = state.confirmingSignOut,
         sheet = state.sheet,
         currency = state.currency,
         appearance = state.appearance,
@@ -77,7 +77,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
 
 @Composable
 fun SettingsScreenContent(
-    dialog: SettingsContract.Dialog?,
+    confirmingSignOut: Boolean,
     sheet: SettingsContract.Sheet?,
     currency: String,
     appearance: AppearanceMode?,
@@ -147,12 +147,6 @@ fun SettingsScreenContent(
                 headline = { Text(stringResource(R.string.settings_import)) },
                 trailing = { Text(stringResource(R.string.settings_coming_soon)) },
             )
-            GarageListItem(
-                leading = { GarageListIcon(GarageIcons.Delete, background = colors.dangerMuted) },
-                headline = { Text(stringResource(R.string.settings_clear)) },
-                tone = GarageTone.Danger,
-                onClick = { onEvent(SettingsContract.Intent.Show(SettingsContract.Dialog.CLEAR)) },
-            )
         }
 
         Section(R.string.settings_account)
@@ -161,7 +155,7 @@ fun SettingsScreenContent(
                 leading = { GarageListIcon(GarageIcons.SignOut, background = colors.dangerMuted) },
                 headline = { Text(stringResource(R.string.settings_sign_out)) },
                 tone = GarageTone.Danger,
-                onClick = { onEvent(SettingsContract.Intent.Show(SettingsContract.Dialog.SIGN_OUT)) },
+                onClick = { onEvent(SettingsContract.Intent.AskSignOut) },
             )
         }
 
@@ -197,22 +191,21 @@ fun SettingsScreenContent(
         null -> Unit
     }
 
-    dialog?.let { current ->
-        val signOut = current == SettingsContract.Dialog.SIGN_OUT
+    if (confirmingSignOut) {
         GarageDialog(
-            onDismissRequest = { onEvent(SettingsContract.Intent.Dismiss) },
-            icon = if (signOut) GarageIcons.SignOut else GarageIcons.Delete,
-            tone = if (signOut) GarageTone.Default else GarageTone.Danger,
-            title = { Text(stringResource(if (signOut) R.string.settings_sign_out_title else R.string.settings_clear_title)) },
-            text = { Text(stringResource(if (signOut) R.string.settings_sign_out_text else R.string.settings_clear_text)) },
-            dismissButton = { GarageDialogButton(stringResource(com.almudier.mygarage.core.presentation.R.string.common_cancel), onClick = { onEvent(SettingsContract.Intent.Dismiss) }) },
+            onDismissRequest = { onEvent(SettingsContract.Intent.DismissSignOut) },
+            icon = GarageIcons.SignOut,
+            tone = GarageTone.Default,
+            title = { Text(stringResource(R.string.settings_sign_out_title)) },
+            text = { Text(stringResource(R.string.settings_sign_out_text)) },
+            dismissButton = { GarageDialogButton(stringResource(com.almudier.mygarage.core.presentation.R.string.common_cancel), onClick = { onEvent(SettingsContract.Intent.DismissSignOut) }) },
             confirmButton = {
                 GarageDialogButton(
-                    stringResource(if (signOut) R.string.settings_sign_out else R.string.settings_clear_confirm),
-                    onClick = { onEvent(SettingsContract.Intent.Confirm) },
-                    tone = if (signOut) GarageTone.Default else GarageTone.Danger,
+                    stringResource(R.string.settings_sign_out),
+                    onClick = { onEvent(SettingsContract.Intent.ConfirmSignOut) },
+                    tone = GarageTone.Default,
                     emphasized = true,
-                    loading = signOut && signingOut,
+                    loading = signingOut,
                 )
             },
         )
@@ -337,7 +330,22 @@ private fun SettingsScreenLongTextPreview() = SettingsPreviewContent()
 
 @Composable
 private fun SettingsPreviewContent() {
-    SettingsScreenContent(dialog = null, sheet = null, currency = "JOD", appearance = AppearanceMode.System, intervals = DefaultServiceIntervals, onEvent = {})
+    SettingsScreenContent(confirmingSignOut = false, sheet = null, currency = "JOD", appearance = AppearanceMode.System, intervals = DefaultServiceIntervals, onEvent = {})
+}
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun SettingsSignOutPreview() = SettingsSignOutPreviewContent(signingOut = false)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun SettingsSigningOutPreview() = SettingsSignOutPreviewContent(signingOut = true)
+
+@Composable
+private fun SettingsSignOutPreviewContent(signingOut: Boolean) {
+    SettingsScreenContent(confirmingSignOut = true, sheet = null, currency = "JOD", appearance = AppearanceMode.System, intervals = DefaultServiceIntervals, onEvent = {}, signingOut = signingOut)
 }
 
 @ThemePreviews

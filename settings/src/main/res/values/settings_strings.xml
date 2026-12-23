@@ -29,10 +29,6 @@
     <string name="settings_export">Export backup</string>
     <string name="settings_import">Import backup</string>
     <string name="settings_coming_soon">Coming soon</string>
-    <string name="settings_clear">Clear local garage</string>
-    <string name="settings_clear_title">Clear this local garage?</string>
-    <string name="settings_clear_text">This opens the welcome screen. Your records stay saved in your account.</string>
-    <string name="settings_clear_confirm">Clear garage</string>
     <string name="settings_account">Account</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_sign_out_title">Sign out of MyGarage?</string>

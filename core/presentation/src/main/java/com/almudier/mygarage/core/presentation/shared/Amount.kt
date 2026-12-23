@@ -12,7 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -132,16 +137,35 @@ private fun CountingAmount(value: Double, currency: String, style: TextStyle, mo
  * Scales the content down when it is wider than the space it has. [fullWidth] is the width of the
  * final text: using it from the start keeps the size steady while the digits count.
  */
-private fun Modifier.shrinkToFit(fullWidth: () -> Int): Modifier = layout { measurable, constraints ->
-    val content = measurable.measure(Constraints())
-    val widest = maxOf(fullWidth(), content.width)
-    val scale = if (constraints.hasBoundedWidth && widest > constraints.maxWidth) constraints.maxWidth / widest.toFloat() else 1f
-    layout((content.width * scale).roundToInt(), (content.height * scale).roundToInt()) {
-        content.placeWithLayer(0, 0) {
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(0f, 0f)
+private fun Modifier.shrinkToFit(fullWidth: () -> Int): Modifier = this then ShrinkToFit(fullWidth)
+
+private class ShrinkToFit(private val fullWidth: () -> Int) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val content = measurable.measure(Constraints())
+        val scale = scaleFor(content.width, constraints.maxWidth)
+        return layout((content.width * scale).roundToInt(), (content.height * scale).roundToInt()) {
+            content.placeWithLayer(0, 0) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0f)
+            }
         }
+    }
+
+    // By default Compose runs measure() with a stand-in content 32767 px wide to answer these two. That scales the
+    // height down to almost nothing, and a parent sized with IntrinsicSize leaves no room for the amount.
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        scaledHeight(measurable, measurable.minIntrinsicHeight(Constraints.Infinity), width)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        scaledHeight(measurable, measurable.maxIntrinsicHeight(Constraints.Infinity), width)
+
+    private fun scaledHeight(measurable: IntrinsicMeasurable, height: Int, width: Int): Int =
+        (height * scaleFor(measurable.maxIntrinsicWidth(Constraints.Infinity), width)).roundToInt()
+
+    private fun scaleFor(contentWidth: Int, maxWidth: Int): Float {
+        val widest = maxOf(fullWidth(), contentWidth)
+        return if (maxWidth != Constraints.Infinity && widest > maxWidth) maxWidth / widest.toFloat() else 1f
     }
 }
 

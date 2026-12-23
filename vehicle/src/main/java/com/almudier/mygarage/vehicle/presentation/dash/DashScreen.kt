@@ -367,6 +367,12 @@ private fun DashScreenEmptyPreview() = DashPreviewContent(records = emptyList())
 @Composable
 private fun DashScreenOneRecordPreview() = DashPreviewContent(records = previewRecords.take(1))
 
+@Preview(name = "Font 1.3", fontScale = 1.3f)
+@Preview(name = "Font 2.0", fontScale = 2f)
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun DashScreenLargeTextPreview() = DashPreviewContent()
+
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable

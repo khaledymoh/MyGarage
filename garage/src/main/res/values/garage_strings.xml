@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="garage_subtitle">Choose a car to open</string>
+    <string name="garage_load_failed_title">Couldn\'t load your cars</string>
+    <string name="garage_load_failed_text">Check your connection and try again.</string>
     <string name="garage_add_button">Add vehicle</string>
 </resources>

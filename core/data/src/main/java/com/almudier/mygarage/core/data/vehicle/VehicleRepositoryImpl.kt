@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import com.almudier.mygarage.core.data.datastore.UserPreferencesDataSource
 import com.almudier.mygarage.core.data.network.FirebaseNetworkCaller
-import com.almudier.mygarage.core.data.network.closeWithListenerError
+import com.almudier.mygarage.core.data.network.snapshotFlow
 import com.almudier.mygarage.core.domain.network.NetworkError
 import com.almudier.mygarage.core.domain.network.NetworkException
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
@@ -21,10 +21,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -106,16 +104,8 @@ class VehicleRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) { uri.path?.let { File(it).delete() } }
     }
 
-    private fun vehicleFlow(document: DocumentReference): Flow<Vehicle?> = callbackFlow {
-        val registration = document.addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                closeWithListenerError(error)
-                return@addSnapshotListener
-            }
-            trySend(snapshot?.takeIf { it.exists() }?.toVehicle())
-        }
-        awaitClose { registration.remove() }
-    }
+    private fun vehicleFlow(document: DocumentReference): Flow<Vehicle?> =
+        document.snapshotFlow { snapshot -> snapshot.takeIf { it.exists() }?.toVehicle() }
 
     override suspend fun saveVehicle(vehicle: Vehicle): Result<Vehicle> {
         val uid = userPreferences.current().uid
@@ -148,18 +138,8 @@ class VehicleRepositoryImpl @Inject constructor(
     private fun vehiclesOf(uid: String): CollectionReference =
         firestore.collection(USERS).document(uid).collection(VEHICLES)
 
-    private fun vehiclesFlow(collection: CollectionReference): Flow<List<Vehicle>> = callbackFlow {
-        val registration = collection
-            .orderBy(FIELD_CREATED_AT)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    closeWithListenerError(error)
-                    return@addSnapshotListener
-                }
-                trySend(snapshot?.documents.orEmpty().mapNotNull { it.toVehicle() })
-            }
-        awaitClose { registration.remove() }
-    }
+    private fun vehiclesFlow(collection: CollectionReference): Flow<List<Vehicle>> =
+        collection.orderBy(FIELD_CREATED_AT).snapshotFlow { snapshot -> snapshot.documents.mapNotNull { it.toVehicle() } }
 
     private fun Vehicle.toMap(): Map<String, Any?> = mapOf(
         "id" to id,

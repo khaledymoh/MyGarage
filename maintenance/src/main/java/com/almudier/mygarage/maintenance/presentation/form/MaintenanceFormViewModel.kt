@@ -12,6 +12,7 @@ import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.text.toErrorMessageRes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -29,6 +30,7 @@ class MaintenanceFormViewModel @Inject constructor(
 ) : BaseMviViewModel<MaintenanceFormContract.Intent, MaintenanceFormContract.State, MaintenanceFormContract.Effect>(MaintenanceFormContract.State()) {
 
     private var loadedKey: Pair<String, String?>? = null
+    private var loadJob: Job? = null
     private var lastItemId = 0
 
     init {
@@ -67,7 +69,7 @@ class MaintenanceFormViewModel @Inject constructor(
                 copy(items = items.filterIndexed { i, _ -> i != intent.index })
             }
             is MaintenanceFormContract.Intent.SetType -> setState { copy(type = intent.type) }
-            is MaintenanceFormContract.Intent.SetReceipt -> setState { copy(receipt = intent.uri) }
+            is MaintenanceFormContract.Intent.SetReceipt -> setState { copy(receipt = intent.uri, hasUnloadedReceipt = false) }
             is MaintenanceFormContract.Intent.Preset -> setState {
                 val first = items.firstOrNull() ?: MaintenanceFormContract.ItemForm()
                 copy(items = listOf(first.copy(service = intent.service)) + items.drop(1))
@@ -76,6 +78,7 @@ class MaintenanceFormViewModel @Inject constructor(
                 // A new item starts unmarked, unless another field is still waiting to be fixed.
                 copy(items = items + MaintenanceFormContract.ItemForm(id = nextItemId()), showMissing = showMissing && missing.isNotEmpty())
             }
+            MaintenanceFormContract.Intent.Retry -> retry()
             MaintenanceFormContract.Intent.Back -> navigator.back()
             MaintenanceFormContract.Intent.Save -> save()
         }
@@ -89,8 +92,19 @@ class MaintenanceFormViewModel @Inject constructor(
             setState { copy(vehicleId = vehicleId, recordId = null, date = LocalDate.now().toString(), type = type ?: RecordType.Maintenance) }
             return
         }
-        setState { copy(vehicleId = vehicleId, recordId = recordId, isLoading = true) }
-        viewModelScope.launch {
+        setState { copy(vehicleId = vehicleId, recordId = recordId) }
+        read(vehicleId, recordId)
+    }
+
+    private fun retry() {
+        val state = uiState.value
+        if (state.loadFailed) state.recordId?.let { read(state.vehicleId, it) }
+    }
+
+    private fun read(vehicleId: String, recordId: String) {
+        loadJob?.cancel()
+        setState { copy(isLoading = true, loadFailed = false) }
+        loadJob = viewModelScope.launch {
             val record = try {
                 maintenanceRepository.observeRecord(vehicleId, recordId).first()
             } catch (e: CancellationException) {
@@ -99,33 +113,35 @@ class MaintenanceFormViewModel @Inject constructor(
                 snackbarManager.showError(e.toErrorMessageRes())
                 null
             }
-            if (record?.hasReceipt == true) {
-                launch {
-                    maintenanceRepository.loadReceipt(vehicleId, recordId)
-                        .onSuccess { receipt -> setState { copy(receipt = receipt) } }
-                }
+            if (record == null) {
+                setState { copy(isLoading = false, loadFailed = true) }
+                return@launch
             }
             setState {
-                if (record == null) {
-                    copy(isLoading = false)
-                } else {
-                    copy(
-                        isLoading = false,
-                        date = record.date,
-                        mileage = if (record.mileage > 0) record.mileage.toString() else "",
-                        workshop = record.workshop,
-                        notes = record.notes,
-                        type = record.type,
-                        items = record.items.map { it.toForm(record.type) }.ifEmpty { listOf(MaintenanceFormContract.ItemForm()) },
-                    )
-                }
+                copy(
+                    isLoading = false,
+                    date = record.date,
+                    mileage = if (record.mileage > 0) record.mileage.toString() else "",
+                    workshop = record.workshop,
+                    notes = record.notes,
+                    type = record.type,
+                    hasUnloadedReceipt = record.hasReceipt,
+                    items = record.items.map { it.toForm(record.type) }.ifEmpty { listOf(MaintenanceFormContract.ItemForm()) },
+                )
             }
+            if (record.hasReceipt) loadReceipt(vehicleId, recordId)
         }
+    }
+
+    private suspend fun loadReceipt(vehicleId: String, recordId: String) {
+        val stored = maintenanceRepository.loadReceipt(vehicleId, recordId).getOrNull() ?: return
+        // The user may have picked or removed one in the meantime: theirs stays.
+        setState { if (hasUnloadedReceipt) copy(receipt = stored, hasUnloadedReceipt = false) else this }
     }
 
     private fun save() {
         val state = uiState.value
-        if (state.isSaving) return
+        if (state.isSaving || state.loadFailed) return
         if (!state.canSave) {
             if (state.isLoading || state.missing.isEmpty()) return
             setState { copy(showMissing = true) }
@@ -137,7 +153,7 @@ class MaintenanceFormViewModel @Inject constructor(
             vehicleId = state.vehicleId,
             date = state.date,
             mileage = if (state.type.tracksMileage) state.mileage.toIntOrNull() ?: 0 else 0,
-            hasReceipt = state.receipt != null,
+            hasReceipt = state.receipt != null || state.hasUnloadedReceipt,
             receipt = state.receipt,
             type = state.type,
             workshop = state.workshop.trim(),

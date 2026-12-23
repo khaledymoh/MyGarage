@@ -49,7 +49,8 @@
     <!-- Records couldn't be loaded: Dash, Log, Insights and the car page -->
     <string name="records_load_failed_title">Couldn\'t load your records</string>
     <string name="records_load_failed_text">Your records are safe. Check your connection and try again.</string>
-    <string name="records_load_failed_retry">Try again</string>
+    <string name="vehicle_form_load_failed_title">Couldn\'t load this car</string>
+    <string name="vehicle_form_load_failed_text">Nothing was changed. Check your connection and try again.</string>
 
     <!-- Log -->
     <string name="log_title">Log</string>

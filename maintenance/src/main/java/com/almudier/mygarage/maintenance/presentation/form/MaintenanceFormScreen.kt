@@ -79,6 +79,7 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.AddRecordKey
 import com.almudier.mygarage.core.presentation.shared.AttachmentField
+import com.almudier.mygarage.core.presentation.shared.LoadFailed
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.RecordTypeTabs
 import com.almudier.mygarage.core.presentation.shared.accent
@@ -119,6 +120,7 @@ fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFor
         workshop = state.workshop,
         notes = state.notes,
         receipt = state.receipt,
+        hasUnloadedReceipt = state.hasUnloadedReceipt,
         items = state.items,
         services = state.services,
         totalCost = state.totalCost,
@@ -126,6 +128,7 @@ fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFor
         showMissing = state.showMissing,
         isSaving = state.isSaving,
         isLoading = state.isLoading || isWaiting,
+        loadFailed = state.loadFailed,
         onEvent = viewModel::onEvent,
         modifier = if (isEditing) Modifier else Modifier.garageSharedContainer(AddRecordKey, isOpened = true, buttonRadius = 32.dp),
         refusedSaves = refusedSaves,
@@ -133,6 +136,8 @@ fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFor
 }
 
 /**
+ * @param hasUnloadedReceipt the record has a saved receipt that isn't in [receipt].
+ * @param loadFailed the record couldn't be read: only a message with Try again is shown.
  * @param missing what stops the form from being saved. It is only marked when [showMissing] is set.
  * @param refusedSaves how often saving was refused. When it grows, the missing fields shake and the
  * first one is scrolled into view and focused.
@@ -146,6 +151,7 @@ fun MaintenanceFormContent(
     workshop: String,
     notes: String,
     receipt: String?,
+    hasUnloadedReceipt: Boolean,
     items: List<ItemForm>,
     services: List<String>,
     totalCost: Double,
@@ -153,6 +159,7 @@ fun MaintenanceFormContent(
     showMissing: Boolean,
     isSaving: Boolean,
     isLoading: Boolean,
+    loadFailed: Boolean,
     onEvent: (Intent) -> Unit,
     modifier: Modifier = Modifier,
     refusedSaves: Int = 0,
@@ -184,10 +191,19 @@ fun MaintenanceFormContent(
                 title = { GarageTopBarTitle(stringResource(if (isEditing) R.string.form_edit_title else R.string.form_add_title)) },
             )
         },
-        bottomBar = if (isLoading) null else ({ SaveBar(totalCost, isSaving, onSave = { onEvent(Intent.Save) }) }),
+        bottomBar = if (isLoading || loadFailed) null else ({ SaveBar(totalCost, isSaving, onSave = { onEvent(Intent.Save) }) }),
     ) { barPadding ->
         if (isLoading) {
             LateSpinner()
+            return@GarageScaffold
+        }
+        if (loadFailed) {
+            LoadFailed(
+                stringResource(R.string.record_load_failed_title),
+                stringResource(R.string.form_load_failed_text),
+                onRetry = { onEvent(Intent.Retry) },
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = barPadding.calculateTopPadding() + spacing.xl),
+            )
             return@GarageScaffold
         }
         Column(
@@ -207,6 +223,7 @@ fun MaintenanceFormContent(
                 workshop = workshop,
                 notes = notes,
                 receipt = receipt,
+                hasUnloadedReceipt = hasUnloadedReceipt,
                 fields = fields,
                 onPickDate = {
                     focusManager.clearFocus()
@@ -274,6 +291,7 @@ private fun VisitFields(
     workshop: String,
     notes: String,
     receipt: String?,
+    hasUnloadedReceipt: Boolean,
     fields: FieldMarks<FormField>,
     onPickDate: () -> Unit,
     onPickReceipt: () -> Unit,
@@ -338,7 +356,12 @@ private fun VisitFields(
             )
         }
         GarageFieldRow(isLast = true) {
-            AttachmentField(photo = receipt, onPick = onPickReceipt, onRemove = { onEvent(Intent.SetReceipt(null)) })
+            AttachmentField(
+                photo = receipt,
+                onPick = onPickReceipt,
+                onRemove = { onEvent(Intent.SetReceipt(null)) },
+                label = stringResource(if (hasUnloadedReceipt) CoreR.string.attachment_saved else CoreR.string.attachment_receipt),
+            )
         }
     }
 }
@@ -477,10 +500,12 @@ private fun FormPreviewContent(
     workshop: String = "Bavaria",
     notes: String = "",
     receipt: String? = null,
+    hasUnloadedReceipt: Boolean = false,
     items: List<ItemForm> = listOf(previewItem),
     showMissing: Boolean = false,
     isSaving: Boolean = false,
     isLoading: Boolean = false,
+    loadFailed: Boolean = false,
 ) {
     MaintenanceFormContent(
         isEditing = isEditing,
@@ -490,6 +515,7 @@ private fun FormPreviewContent(
         workshop = workshop,
         notes = notes,
         receipt = receipt,
+        hasUnloadedReceipt = hasUnloadedReceipt,
         items = items,
         services = emptyList(),
         totalCost = items.sumOf { it.total(type) },
@@ -497,6 +523,7 @@ private fun FormPreviewContent(
         showMissing = showMissing,
         isSaving = isSaving,
         isLoading = isLoading,
+        loadFailed = loadFailed,
         onEvent = {},
     )
 }
@@ -537,6 +564,16 @@ private fun MaintenanceFormSavingPreview() = FormPreviewContent(isSaving = true)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun MaintenanceFormLoadingPreview() = FormPreviewContent(isEditing = true, isLoading = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceFormLoadFailedPreview() = FormPreviewContent(isEditing = true, loadFailed = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceFormUnloadedReceiptPreview() = FormPreviewContent(isEditing = true, hasUnloadedReceipt = true)
 
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

@@ -67,6 +67,7 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
 import com.almudier.mygarage.core.presentation.shared.AmountSize
+import com.almudier.mygarage.core.presentation.shared.LoadFailed
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.ReceiptPreview
 import com.almudier.mygarage.core.presentation.shared.RecordPart
@@ -94,6 +95,7 @@ fun MaintenanceDetailScreen(route: MaintenanceDetailRoute, viewModel: Maintenanc
         record = state.record.takeIf { state.hasRecord },
         receipt = state.receipt,
         isLoading = state.isLoading,
+        loadFailed = state.loadFailed,
         showDelete = state.showDelete,
         showReceipt = state.showReceipt,
         isDeleting = state.isDeleting,
@@ -107,6 +109,7 @@ fun MaintenanceDetailContent(
     record: MaintenanceRecord?,
     receipt: String?,
     isLoading: Boolean,
+    loadFailed: Boolean,
     showDelete: Boolean,
     showReceipt: Boolean,
     isDeleting: Boolean,
@@ -135,6 +138,15 @@ fun MaintenanceDetailContent(
             RecordPage(record, receipt, barPadding, onOpenReceipt = { onEvent(Intent.ShowReceipt(true)) })
         } else if (isLoading) {
             LateSpinner()
+        } else if (loadFailed) {
+            LoadFailed(
+                stringResource(R.string.record_load_failed_title),
+                stringResource(R.string.detail_load_failed_text),
+                onRetry = { onEvent(Intent.Retry) },
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = barPadding.calculateTopPadding() + GarageDesignTheme.spacing.xl),
+            )
         }
     }
 
@@ -341,9 +353,10 @@ private fun DetailPreviewContent(
     receipt: String? = null,
     showDelete: Boolean = false,
     isLoading: Boolean = false,
+    loadFailed: Boolean = false,
     isDeleting: Boolean = false,
 ) {
-    MaintenanceDetailContent(record, receipt, isLoading, showDelete, showReceipt = false, isDeleting = isDeleting, onEvent = {})
+    MaintenanceDetailContent(record, receipt, isLoading, loadFailed, showDelete, showReceipt = false, isDeleting = isDeleting, onEvent = {})
 }
 
 @ThemePreviews
@@ -378,6 +391,11 @@ private fun MaintenanceDetailDeletePreview() = DetailPreviewContent(showDelete =
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun MaintenanceDetailLoadingPreview() = DetailPreviewContent(record = null, isLoading = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun MaintenanceDetailLoadFailedPreview() = DetailPreviewContent(record = null, loadFailed = true)
 
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

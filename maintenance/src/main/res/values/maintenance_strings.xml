@@ -45,6 +45,9 @@
     <string name="detail_done_by">Done by</string>
     <string name="detail_mileage">%s km</string>
     <string name="detail_notes">Notes</string>
+    <string name="record_load_failed_title">Couldn\'t load this log</string>
+    <string name="form_load_failed_text">Nothing was changed. Check your connection and try again.</string>
+    <string name="detail_load_failed_text">Check your connection and try again.</string>
     <string name="detail_receipt">Receipt</string>
     <string name="detail_open_receipt">Open receipt</string>
     <string name="detail_items">Items</string>

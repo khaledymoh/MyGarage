@@ -82,15 +82,43 @@ class MaintenanceDetailViewModelTest {
     }
 
     @Test
-    fun `loading ends when the record can't be read or is gone`() = runTest {
+    fun `the page says so when the record can't be read or is gone`() = runTest {
         val errors = errors()
         val failed = page(flow { throw NetworkException(NetworkError.NoConnection) }).uiState.value
         assertFalse(failed.isLoading)
+        assertTrue(failed.loadFailed)
         assertFalse(failed.hasRecord)
         assertEquals(1, errors.size)
 
         val gone = page(flowOf(null)).uiState.value
         assertFalse(gone.isLoading)
+        assertTrue(gone.loadFailed)
         assertFalse(gone.hasRecord)
+    }
+
+    @Test
+    fun `trying again shows the record`() = runTest {
+        val page = page(flow { throw NetworkException(NetworkError.NoConnection) })
+        repository.record = flowOf(record)
+
+        page.onEvent(Intent.Retry)
+
+        val state = page.uiState.value
+        assertFalse(state.loadFailed)
+        assertFalse(state.isLoading)
+        assertTrue(state.hasRecord)
+        assertEquals(record, state.record)
+    }
+
+    @Test
+    fun `a failure after the record was shown keeps it`() = runTest {
+        val errors = errors()
+        val state = page(flow {
+            emit(record)
+            throw NetworkException(NetworkError.NoConnection)
+        }).uiState.value
+        assertTrue(state.hasRecord)
+        assertFalse(state.loadFailed)
+        assertEquals(1, errors.size)
     }
 }

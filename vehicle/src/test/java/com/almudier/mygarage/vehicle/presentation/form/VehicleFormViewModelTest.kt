@@ -12,6 +12,7 @@ import com.almudier.mygarage.vehicle.presentation.common.FakeVehicleRepository
 import com.almudier.mygarage.vehicle.presentation.form.VehicleFormContract.Intent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -105,5 +106,76 @@ class VehicleFormViewModelTest {
         assertEquals(typed, form.uiState.value)
         assertEquals(1, errors.size)
         assertEquals(0, navigator.backCount)
+    }
+
+    private val noConnection = NetworkException(NetworkError.NoConnection)
+
+    @Test
+    fun `a car that couldn't be loaded can't be saved over`() = runTest {
+        val errors = mutableListOf<SnackbarEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { snackbar.events.collect { errors += it } }
+        vehicles.source = flow { throw noConnection }
+        val form = form("car")
+        assertTrue(form.uiState.value.loadFailed)
+        assertFalse(form.uiState.value.isLoading)
+
+        form.fill()
+        form.onEvent(Intent.Save)
+
+        assertTrue(form.uiState.value.invalid.isEmpty())
+        assertFalse(form.uiState.value.canSave)
+        assertTrue(vehicles.saved.isEmpty())
+        assertEquals(0, navigator.backCount)
+        assertEquals(1, errors.size)
+    }
+
+    @Test
+    fun `a car that no longer exists can't be saved over`() = runTest {
+        vehicles.source = flowOf(null)
+        val form = form("car")
+        assertTrue(form.uiState.value.loadFailed)
+
+        form.fill()
+        form.onEvent(Intent.Save)
+
+        assertFalse(form.uiState.value.canSave)
+        assertTrue(vehicles.saved.isEmpty())
+    }
+
+    @Test
+    fun `trying again loads the car and saves it under the same id`() = runTest {
+        vehicles.source = flow { throw noConnection }
+        val form = form("car")
+        form.onEvent(Intent.Retry)
+        assertTrue(form.uiState.value.loadFailed)
+
+        vehicles.source = null
+        form.onEvent(Intent.Retry)
+
+        assertFalse(form.uiState.value.loadFailed)
+        assertFalse(form.uiState.value.isLoading)
+        form.onEvent(Intent.Save)
+        assertEquals(car.copy(mileage = 48600), vehicles.saved.single())
+    }
+
+    @Test
+    fun `loading the same car again keeps the failure and the retry`() = runTest {
+        vehicles.source = flow { throw noConnection }
+        val form = form("car")
+        form.onEvent(Intent.Load("car"))
+        assertTrue(form.uiState.value.loadFailed)
+
+        vehicles.source = null
+        form.onEvent(Intent.Retry)
+        assertEquals("BMW", form.uiState.value.manufacturer)
+    }
+
+    @Test
+    fun `a car whose records can't be loaded can still be edited`() = runTest {
+        maintenance.records = flow { throw noConnection }
+        val form = form("car")
+        assertFalse(form.uiState.value.loadFailed)
+        assertEquals("48000", form.uiState.value.mileage)
+        assertTrue(form.uiState.value.canSave)
     }
 }

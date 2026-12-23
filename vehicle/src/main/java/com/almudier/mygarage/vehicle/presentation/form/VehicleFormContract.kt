@@ -21,6 +21,8 @@ object VehicleFormContract {
         val minMileage: Int = 0,
         val isSaving: Boolean = false,
         val isLoading: Boolean = false,
+        /** The car to edit couldn't be read or no longer exists: there is nothing to edit, and nothing may be saved over it. */
+        val loadFailed: Boolean = false,
         /** The user tried to save while something was wrong: from then on [invalid] is marked. */
         val showInvalid: Boolean = false,
     ) : UiState {
@@ -28,7 +30,7 @@ object VehicleFormContract {
             get() = invalidFields(manufacturer, model, year, mileage, minMileage)
 
         val canSave: Boolean
-            get() = !isLoading && invalid.isEmpty()
+            get() = !isLoading && !loadFailed && invalid.isEmpty()
 
         /** Shown at once, not only after saving: the user can't know the limit. */
         val isMileageBelowLatestService: Boolean
@@ -38,6 +40,7 @@ object VehicleFormContract {
     sealed interface Intent : UiIntent {
         data class Load(val id: String?) : Intent
         data class Update(val field: String, val value: String) : Intent
+        data object Retry : Intent
         data object Back : Intent
         data object Save : Intent
     }

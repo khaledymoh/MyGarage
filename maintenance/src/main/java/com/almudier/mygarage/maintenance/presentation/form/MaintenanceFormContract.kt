@@ -32,10 +32,14 @@ object MaintenanceFormContract {
         val type: RecordType = RecordType.Maintenance,
         /** Receipt image: stored `data:` URI or a newly picked content URI; null = none. */
         val receipt: String? = null,
+        /** The stored record has a receipt that isn't in [receipt], because it is still loading or couldn't be loaded. Saving keeps it. */
+        val hasUnloadedReceipt: Boolean = false,
         val items: List<ItemForm> = listOf(ItemForm()),
         val services: List<String> = emptyList(),
         val isSaving: Boolean = false,
         val isLoading: Boolean = false,
+        /** The record to edit couldn't be read or no longer exists: there is nothing to edit, and nothing may be saved over it. */
+        val loadFailed: Boolean = false,
         /** The user tried to save while something was missing: from then on [missing] is marked. */
         val showMissing: Boolean = false,
     ) : UiState {
@@ -43,7 +47,7 @@ object MaintenanceFormContract {
             get() = missingFields(type, date, mileage, items)
 
         val canSave: Boolean
-            get() = !isLoading && vehicleId.isNotBlank() && items.isNotEmpty() && missing.isEmpty()
+            get() = !isLoading && !loadFailed && vehicleId.isNotBlank() && items.isNotEmpty() && missing.isEmpty()
 
         val totalCost: Double
             get() = items.sumOf { it.total(type) }
@@ -59,6 +63,7 @@ object MaintenanceFormContract {
         /** Fills the first item with a preset service (detailing quick picks). */
         data class Preset(val service: String) : Intent
         data object AddItem : Intent
+        data object Retry : Intent
         data object Back : Intent
         data object Save : Intent
     }

@@ -104,6 +104,7 @@ private fun RecordTypeTile(type: RecordType, selected: Boolean, onClick: () -> U
 /**
  * Attach a receipt or photo, as a row of a [GarageFieldGroup]: a button when empty, a thumbnail
  * with a remove button when attached. [photo] is a content URI or a `data:` URI, like [Vehicle.photoUri].
+ * [label] is the text while there is no [photo] to show.
  */
 @Composable
 fun AttachmentField(
@@ -165,6 +166,7 @@ private fun SharedCompositionsPreview() {
         RecordTypeTabs(RecordType.Upgrade, onSelect = {})
         GarageFieldGroup {
             GarageFieldRow(isFirst = true) { AttachmentField(photo = null, onPick = {}, onRemove = {}) }
+            GarageFieldRow { AttachmentField(photo = null, onPick = {}, onRemove = {}, label = stringResource(R.string.attachment_saved)) }
             GarageFieldRow(isLast = true) { AttachmentField(photo = "content://receipt", onPick = {}, onRemove = {}) }
         }
     }

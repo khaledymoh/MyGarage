@@ -27,6 +27,7 @@ class MaintenanceDetailViewModel @Inject constructor(
     override fun onEvent(intent: MaintenanceDetailContract.Intent) {
         when (intent) {
             is MaintenanceDetailContract.Intent.Load -> load(intent.vehicleId, intent.id)
+            MaintenanceDetailContract.Intent.Retry -> retry()
             MaintenanceDetailContract.Intent.Back -> navigator.back()
             MaintenanceDetailContract.Intent.Edit -> navigator.navigate(MaintenanceFormRoute(uiState.value.record.vehicleId, uiState.value.record.id))
             MaintenanceDetailContract.Intent.AskDelete -> setState { copy(showDelete = true) }
@@ -40,20 +41,30 @@ class MaintenanceDetailViewModel @Inject constructor(
         val key = vehicleId to id
         if (loadedKey == key) return
         loadedKey = key
-        setState { copy(record = EmptyMaintenanceRecord.copy(id = id, vehicleId = vehicleId), hasRecord = false, isLoading = true) }
+        setState { copy(record = EmptyMaintenanceRecord.copy(id = id, vehicleId = vehicleId), hasRecord = false) }
+        follow(vehicleId, id)
+    }
+
+    private fun retry() {
+        val (vehicleId, id) = loadedKey ?: return
+        if (uiState.value.loadFailed) follow(vehicleId, id)
+    }
+
+    private fun follow(vehicleId: String, id: String) {
         loadJob?.cancel()
+        setState { copy(isLoading = true, loadFailed = false) }
         loadJob = viewModelScope.launch {
             maintenanceRepository.observeRecord(vehicleId, id)
                 .catch {
-                    setState { copy(isLoading = false) }
+                    setState { copy(isLoading = false, loadFailed = !hasRecord) }
                     snackbarManager.showError(it.toErrorMessageRes())
                 }
                 .collect { record ->
                     if (record == null) {
-                        setState { copy(isLoading = false) }
+                        setState { copy(isLoading = false, loadFailed = !hasRecord) }
                         return@collect
                     }
-                    setState { copy(record = record, hasRecord = true, isLoading = false, receipt = if (record.hasReceipt) receipt else null) }
+                    setState { copy(record = record, hasRecord = true, isLoading = false, loadFailed = false, receipt = if (record.hasReceipt) receipt else null) }
                     if (record.hasReceipt && uiState.value.receipt == null) loadReceipt(vehicleId, id)
                 }
         }

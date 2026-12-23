@@ -67,6 +67,7 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBa
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.CarVisual
+import com.almudier.mygarage.core.presentation.shared.LoadFailed
 import com.almudier.mygarage.core.presentation.text.formatNumber
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.vehicle.R
@@ -110,10 +111,19 @@ fun VehicleFormContent(
                 title = { GarageTopBarTitle(stringResource(if (state.editing) R.string.vehicle_form_edit_title else R.string.vehicle_form_add_title)) },
             )
         },
-        bottomBar = if (state.isLoading) null else ({ SaveBar(state.editing, state.isSaving, onSave = { onEvent(Intent.Save) }) }),
+        bottomBar = if (state.isLoading || state.loadFailed) null else ({ SaveBar(state.editing, state.isSaving, onSave = { onEvent(Intent.Save) }) }),
     ) { barPadding ->
         if (state.isLoading) {
             LateSpinner()
+            return@GarageScaffold
+        }
+        if (state.loadFailed) {
+            LoadFailed(
+                stringResource(R.string.vehicle_form_load_failed_title),
+                stringResource(R.string.vehicle_form_load_failed_text),
+                onRetry = { onEvent(Intent.Retry) },
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(top = barPadding.calculateTopPadding() + spacing.xl),
+            )
             return@GarageScaffold
         }
         Column(
@@ -346,6 +356,11 @@ private fun VehicleFormSavingPreview() = VehicleFormContent(previewState.copy(is
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun VehicleFormLoadingPreview() = VehicleFormContent(previewState.copy(editing = true, isLoading = true), onEvent = {})
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun VehicleFormLoadFailedPreview() = VehicleFormContent(VehicleFormContract.State(editing = true, loadFailed = true), onEvent = {})
 
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

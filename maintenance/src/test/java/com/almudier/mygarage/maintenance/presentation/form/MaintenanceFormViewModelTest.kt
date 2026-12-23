@@ -11,8 +11,11 @@ import com.almudier.mygarage.maintenance.presentation.common.FakeMaintenanceRepo
 import com.almudier.mygarage.maintenance.presentation.common.FakeNavigator
 import com.almudier.mygarage.maintenance.presentation.common.FakeServiceRepository
 import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormContract.Intent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -23,6 +26,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -201,5 +205,176 @@ class MaintenanceFormViewModelTest {
         form.onEvent(Intent.Save)
 
         assertEquals(record.copy(totalCost = 47.5), repository.saved.single())
+    }
+
+    private val noConnection = NetworkException(NetworkError.NoConnection)
+    private val stored = MaintenanceRecord(
+        "r1", "car", "2026-10-16", 98000, "Bavaria", 30.0,
+        items = listOf(MaintenanceItem("Engine oil", 30.0)), hasReceipt = true,
+    )
+
+    private fun editForm() = MaintenanceFormViewModel(navigator, repository, snackbar, services).apply { onEvent(Intent.Load("car", "r1")) }
+
+    /** Fills every field, so that only the failed load can stop the form from saving. */
+    private fun MaintenanceFormViewModel.fillAndSave() {
+        onEvent(Intent.Update("date", "2026-12-01"))
+        fillFirstItem()
+        onEvent(Intent.Save)
+    }
+
+    @Test
+    fun `a record that couldn't be loaded can't be saved over`() = runTest {
+        val errors = errors()
+        repository.record = flow { throw noConnection }
+        val form = editForm()
+        assertTrue(form.uiState.value.loadFailed)
+        assertFalse(form.uiState.value.isLoading)
+
+        form.fillAndSave()
+
+        assertTrue(form.uiState.value.missing.isEmpty())
+        assertFalse(form.uiState.value.canSave)
+        assertTrue(repository.saved.isEmpty())
+        assertEquals(0, navigator.backCount)
+        assertEquals(1, errors.size)
+    }
+
+    @Test
+    fun `a record that no longer exists can't be saved over`() = runTest {
+        repository.record = flowOf(null)
+        val form = editForm()
+        assertTrue(form.uiState.value.loadFailed)
+
+        form.fillAndSave()
+
+        assertFalse(form.uiState.value.canSave)
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun `nothing can be saved while the record loads`() = runTest {
+        repository.record = flow { awaitCancellation() }
+        val form = editForm()
+        form.fillAndSave()
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun `trying again loads the record and saves it under the same id`() = runTest {
+        repository.record = flow { throw noConnection }
+        val form = editForm()
+        form.onEvent(Intent.Retry)
+        assertTrue(form.uiState.value.loadFailed)
+
+        repository.record = flowOf(stored)
+        form.onEvent(Intent.Retry)
+
+        assertFalse(form.uiState.value.loadFailed)
+        assertFalse(form.uiState.value.isLoading)
+        form.onEvent(Intent.Save)
+        assertEquals(stored, repository.saved.single().copy(receipt = null))
+    }
+
+    @Test
+    fun `loading the same record again keeps the failure and the retry`() = runTest {
+        repository.record = flow { throw noConnection }
+        val form = editForm()
+        form.onEvent(Intent.Load("car", "r1"))
+        assertTrue(form.uiState.value.loadFailed)
+
+        repository.record = flowOf(stored)
+        form.onEvent(Intent.Retry)
+        assertEquals("Bavaria", form.uiState.value.workshop)
+    }
+
+    @Test
+    fun `saving before the receipt loaded keeps it`() = runTest {
+        repository.record = flowOf(stored)
+        repository.receipt = { awaitCancellation() }
+        val form = editForm()
+        assertTrue(form.uiState.value.hasUnloadedReceipt)
+        assertNull(form.uiState.value.receipt)
+
+        form.onEvent(Intent.Save)
+
+        assertKeepsStoredReceipt(repository.saved.single())
+    }
+
+    @Test
+    fun `saving after the receipt failed to load keeps it`() = runTest {
+        repository.record = flowOf(stored)
+        repository.receipt = { Result.failure(noConnection) }
+        val form = editForm()
+        assertTrue(form.uiState.value.hasUnloadedReceipt)
+
+        form.onEvent(Intent.Save)
+
+        assertKeepsStoredReceipt(repository.saved.single())
+    }
+
+    /** The repository deletes the stored receipt only when `hasReceipt` is false, and replaces it only when `receipt` is set. */
+    private fun assertKeepsStoredReceipt(saved: MaintenanceRecord) {
+        assertTrue(saved.hasReceipt)
+        assertNull(saved.receipt)
+    }
+
+    @Test
+    fun `a loaded receipt is shown and stays when saving`() = runTest {
+        repository.record = flowOf(stored)
+        val form = editForm()
+        assertEquals("data:receipt", form.uiState.value.receipt)
+        assertFalse(form.uiState.value.hasUnloadedReceipt)
+
+        form.onEvent(Intent.Save)
+
+        assertTrue(repository.saved.single().hasReceipt)
+    }
+
+    @Test
+    fun `removing the receipt removes it, even when it arrives later`() = runTest {
+        val late = CompletableDeferred<Result<String?>>()
+        repository.record = flowOf(stored)
+        repository.receipt = { late.await() }
+        val form = editForm()
+
+        form.onEvent(Intent.SetReceipt(null))
+        late.complete(Result.success("data:receipt"))
+        form.onEvent(Intent.Save)
+
+        assertFalse(repository.saved.single().hasReceipt)
+        assertNull(repository.saved.single().receipt)
+    }
+
+    @Test
+    fun `removing a loaded receipt removes it`() = runTest {
+        repository.record = flowOf(stored)
+        val form = editForm()
+        form.onEvent(Intent.SetReceipt(null))
+        form.onEvent(Intent.Save)
+        assertFalse(repository.saved.single().hasReceipt)
+    }
+
+    @Test
+    fun `a receipt that arrives late doesn't replace a picked one`() = runTest {
+        val late = CompletableDeferred<Result<String?>>()
+        repository.record = flowOf(stored)
+        repository.receipt = { late.await() }
+        val form = editForm()
+
+        form.onEvent(Intent.SetReceipt("content://picked"))
+        late.complete(Result.success("data:receipt"))
+
+        assertEquals("content://picked", form.uiState.value.receipt)
+        form.onEvent(Intent.Save)
+        assertEquals("content://picked", repository.saved.single().receipt)
+    }
+
+    @Test
+    fun `a record without a receipt is saved without one`() = runTest {
+        repository.record = flowOf(stored.copy(hasReceipt = false))
+        val form = editForm()
+        assertFalse(form.uiState.value.hasUnloadedReceipt)
+        form.onEvent(Intent.Save)
+        assertFalse(repository.saved.single().hasReceipt)
     }
 }

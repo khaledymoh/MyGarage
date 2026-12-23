@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.flow
 /** Holds one [car]. Saves and deletions are only noted, and answer with [saveResult] and [deleteResult]. */
 class FakeVehicleRepository(car: Vehicle? = null) : VehicleRepository {
     val car = MutableStateFlow(car)
+    /** What reading the car answers, when it should be something else than [car]. */
+    var source: Flow<Vehicle?>? = null
     var saveResult: Result<Unit> = Result.success(Unit)
     var deleteResult: Result<Unit> = Result.success(Unit)
     val saved = mutableListOf<Vehicle>()
@@ -27,7 +29,7 @@ class FakeVehicleRepository(car: Vehicle? = null) : VehicleRepository {
     override fun knownVehicles(): List<Vehicle>? = null
     override fun knownVehicle(id: String): Vehicle? = car.value
     override fun observeVehicles(): Flow<List<Vehicle>> = emptyFlow()
-    override fun observeVehicle(id: String): Flow<Vehicle?> = car
+    override fun observeVehicle(id: String): Flow<Vehicle?> = source ?: car
 
     override suspend fun deleteVehicle(id: String): Result<Unit> {
         deleted += id

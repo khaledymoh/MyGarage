@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +55,7 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.AddCarBar
 import com.almudier.mygarage.core.presentation.shared.CarVisual
 import com.almudier.mygarage.core.presentation.shared.FirstCarIntro
+import com.almudier.mygarage.core.presentation.shared.LoadFailed
 import com.almudier.mygarage.core.presentation.shared.LocalCurrency
 import com.almudier.mygarage.core.presentation.shared.carPhotoKey
 import com.almudier.mygarage.core.presentation.shared.displayName
@@ -72,6 +75,7 @@ fun GarageScreen(viewModel: GarageViewModel = hiltViewModel()) {
         records = state.records,
         intervals = state.intervals,
         isLoading = state.isLoading,
+        loadFailed = state.loadFailed,
         onEvent = viewModel::onEvent,
     )
 }
@@ -82,12 +86,17 @@ fun GarageScreenContent(
     records: Map<String, List<MaintenanceRecord>>,
     intervals: List<ServiceInterval>,
     isLoading: Boolean,
+    loadFailed: Boolean,
     onEvent: (GarageContract.Intent) -> Unit,
     today: LocalDate = remember { LocalDate.now() },
 ) {
     val spacing = GarageDesignTheme.spacing
     if (vehicles.isEmpty()) {
-        if (isLoading) LateSpinner() else FirstCarIntro(onAddCar = { onEvent(GarageContract.Intent.AddVehicle) }) { SettingsButton(onEvent) }
+        when {
+            isLoading -> LateSpinner()
+            loadFailed -> CarsLoadFailed(onEvent)
+            else -> FirstCarIntro(onAddCar = { onEvent(GarageContract.Intent.AddVehicle) }) { SettingsButton(onEvent) }
+        }
         return
     }
     val play = rememberPlayOnce()
@@ -126,6 +135,23 @@ fun GarageScreenContent(
     }
 }
 
+/** The garage when its cars couldn't be loaded. It offers no new car, because there may be cars already. */
+@Composable
+private fun CarsLoadFailed(onEvent: (GarageContract.Intent) -> Unit) {
+    val spacing = GarageDesignTheme.spacing
+    GarageScaffold {
+        Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = spacing.nr)) {
+            GarageTabTitle(stringResource(CoreR.string.garage_title)) { SettingsButton(onEvent) }
+            LoadFailed(
+                stringResource(R.string.garage_load_failed_title),
+                stringResource(R.string.garage_load_failed_text),
+                onRetry = { onEvent(GarageContract.Intent.Retry) },
+                modifier = Modifier.padding(top = spacing.xl),
+            )
+        }
+    }
+}
+
 @Composable
 private fun SettingsButton(onEvent: (GarageContract.Intent) -> Unit) {
     GarageIconButton(GarageIcons.Settings, stringResource(CoreR.string.common_settings), onClick = { onEvent(GarageContract.Intent.OpenSettings) })
@@ -134,7 +160,7 @@ private fun SettingsButton(onEvent: (GarageContract.Intent) -> Unit) {
 /**
  * A car on the Garage screen: its picture, name, all-time spend and the service that is due.
  *
- * @param records null while they load: the total is left out instead of starting at zero.
+ * @param records null while they load or when they couldn't be loaded: the total is left out instead of starting at zero.
  */
 @Composable
 private fun VehicleCard(
@@ -199,8 +225,9 @@ private fun GaragePreviewContent(
     vehicles: List<Vehicle> = previewCars,
     records: Map<String, List<MaintenanceRecord>> = previewRecords,
     isLoading: Boolean = false,
+    loadFailed: Boolean = false,
 ) {
-    GarageScreenContent(vehicles, records, DefaultServiceIntervals, isLoading, onEvent = {}, today = LocalDate.of(2026, 10, 16))
+    GarageScreenContent(vehicles, records, DefaultServiceIntervals, isLoading, loadFailed, onEvent = {}, today = LocalDate.of(2026, 10, 16))
 }
 
 @ThemePreviews
@@ -217,6 +244,11 @@ private fun GarageScreenEmptyPreview() = GaragePreviewContent(vehicles = emptyLi
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun GarageScreenLoadingPreview() = GaragePreviewContent(vehicles = emptyList(), isLoading = true)
+
+@ThemePreviews
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun GarageScreenLoadFailedPreview() = GaragePreviewContent(vehicles = emptyList(), loadFailed = true)
 
 @Preview
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

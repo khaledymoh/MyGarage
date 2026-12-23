@@ -13,6 +13,8 @@ object MaintenanceDetailContract {
         /** False until the record is read, and when it can't be. */
         val hasRecord: Boolean = false,
         val isLoading: Boolean = true,
+        /** Loading ended without a record: it couldn't be read, or no longer exists. */
+        val loadFailed: Boolean = false,
         val showDelete: Boolean = false,
         /** Receipt image as a `data:` URI, loaded separately from the record. */
         val receipt: String? = null,
@@ -22,6 +24,7 @@ object MaintenanceDetailContract {
 
     sealed interface Intent : UiIntent {
         data class Load(val vehicleId: String, val id: String) : Intent
+        data object Retry : Intent
         data object Back : Intent
         data object Edit : Intent
         data object AskDelete : Intent

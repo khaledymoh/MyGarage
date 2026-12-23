@@ -9,4 +9,7 @@ dependencies {
     implementation(projects.garage.api)
     implementation(projects.vehicle.api)
     implementation(projects.settings.api)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

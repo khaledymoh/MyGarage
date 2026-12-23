@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.almudier.mygarage.core.data.datastore.UserPreferencesDataSource
 import com.almudier.mygarage.core.data.network.FirebaseNetworkCaller
-import com.almudier.mygarage.core.data.network.closeWithListenerError
+import com.almudier.mygarage.core.data.network.snapshotFlow
 import com.almudier.mygarage.core.data.vehicle.PhotoEncoder
 import com.almudier.mygarage.core.domain.maintenance.MaintenanceRepository
 import com.almudier.mygarage.core.domain.network.NetworkError
@@ -21,9 +21,7 @@ import com.google.firebase.firestore.SetOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -128,29 +126,12 @@ class MaintenanceRepositoryImpl @Inject constructor(
             .collection(VEHICLES).document(vehicleId)
             .collection(MAINTENANCE)
 
-    private fun recordsFlow(collection: CollectionReference, vehicleId: String): Flow<List<MaintenanceRecord>> = callbackFlow {
-        val registration = collection
-            .orderBy(FIELD_DATE, Query.Direction.DESCENDING)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    closeWithListenerError(error)
-                    return@addSnapshotListener
-                }
-                trySend(snapshot?.documents.orEmpty().mapNotNull { it.toRecord(vehicleId) })
-            }
-        awaitClose { registration.remove() }
-    }
+    private fun recordsFlow(collection: CollectionReference, vehicleId: String): Flow<List<MaintenanceRecord>> =
+        collection.orderBy(FIELD_DATE, Query.Direction.DESCENDING)
+            .snapshotFlow { snapshot -> snapshot.documents.mapNotNull { it.toRecord(vehicleId) } }
 
-    private fun recordFlow(collection: CollectionReference, vehicleId: String, recordId: String): Flow<MaintenanceRecord?> = callbackFlow {
-        val registration = collection.document(recordId).addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                closeWithListenerError(error)
-                return@addSnapshotListener
-            }
-            trySend(snapshot?.takeIf { it.exists() }?.toRecord(vehicleId))
-        }
-        awaitClose { registration.remove() }
-    }
+    private fun recordFlow(collection: CollectionReference, vehicleId: String, recordId: String): Flow<MaintenanceRecord?> =
+        collection.document(recordId).snapshotFlow { snapshot -> snapshot.takeIf { it.exists() }?.toRecord(vehicleId) }
 
     private fun MaintenanceRecord.toMap(): Map<String, Any?> = mapOf(
         FIELD_DATE to date,

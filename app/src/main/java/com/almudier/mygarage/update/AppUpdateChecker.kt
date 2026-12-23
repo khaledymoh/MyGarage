@@ -22,7 +22,8 @@ data class AppUpdate(val versionName: String, val url: String, val required: Boo
 /**
  * Compares the installed version with the one the release workflow publishes to Firebase Remote
  * Config (`latest_version_code`, `min_version_code`, `latest_version_name`, `update_url`).
- * Listens in real time, so a new release reaches open apps within seconds.
+ * Asks Firebase every time collection starts (the last answer is used until it replies, and stays if
+ * it can't), and listens in real time for a release published while the app is open.
  */
 @Singleton
 class AppUpdateChecker @Inject constructor(
@@ -37,8 +38,8 @@ class AppUpdateChecker @Inject constructor(
     /** The update to offer, or null when this install is up to date. */
     val update: Flow<AppUpdate?> = callbackFlow {
         remoteConfig.setConfigSettingsAsync(
-            FirebaseRemoteConfigSettings.Builder().setMinimumFetchIntervalInSeconds(FETCH_INTERVAL_SECONDS).build(),
-        )
+            FirebaseRemoteConfigSettings.Builder().setMinimumFetchIntervalInSeconds(0).build(),
+        ).await()
         remoteConfig.setDefaultsAsync(
             mapOf(KEY_LATEST_CODE to 0L, KEY_MIN_CODE to 0L, KEY_LATEST_NAME to "", KEY_URL to ""),
         ).await()
@@ -71,6 +72,5 @@ class AppUpdateChecker @Inject constructor(
         const val KEY_MIN_CODE = "min_version_code"
         const val KEY_LATEST_NAME = "latest_version_name"
         const val KEY_URL = "update_url"
-        const val FETCH_INTERVAL_SECONDS = 3600L
     }
 }

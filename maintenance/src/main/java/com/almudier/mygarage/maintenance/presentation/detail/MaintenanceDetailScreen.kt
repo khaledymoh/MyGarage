@@ -62,10 +62,7 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBa
 import com.almudier.mygarage.core.presentation.components.overlay.BackUntilWindowHasFocus
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialog
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
-import com.almudier.mygarage.core.presentation.motion.garageCardText
-import com.almudier.mygarage.core.presentation.motion.garageSharedBounds
 import com.almudier.mygarage.core.presentation.motion.garageSharedCard
-import com.almudier.mygarage.core.presentation.motion.garageSharedElement
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
@@ -212,16 +209,15 @@ private fun RecordPage(
     }
 }
 
-/** The total and the date on the colour of the record's type. The record's row grows into it. */
+/** The total and the date on the colour of the record's type. The record's row turns into it. */
 @Composable
 private fun TotalCard(record: MaintenanceRecord, isDeleting: Boolean) {
     val accent = record.type.accent
-    val key = sharedKey(record.id, RecordPart.Container)
     Row(
         Modifier
             .fillMaxWidth()
             .garageSharedCard(
-                key,
+                sharedKey(record.id, RecordPart.Container),
                 place = record.placeInList.takeUnless { isDeleting },
                 color = accent.container,
                 shape = RoundedCornerShape(GarageDesignTheme.radius.lg),
@@ -235,11 +231,11 @@ private fun TotalCard(record: MaintenanceRecord, isDeleting: Boolean) {
             record.type.icon,
             contentDescription = null,
             tint = accent.content,
-            modifier = Modifier.garageSharedElement(sharedKey(record.id, RecordPart.Icon)).size(32.dp),
+            modifier = Modifier.size(32.dp),
         )
         Column(Modifier.weight(1f)) {
-            Amount(record.cost, Modifier.garageSharedBounds(sharedKey(record.id, RecordPart.Amount)), size = AmountSize.Heading)
-            Text(formatDate(record.date), Modifier.garageCardText(key), style = GarageDesignTheme.typography.label.copy(color = accent.content))
+            Amount(record.cost, size = AmountSize.Heading)
+            Text(formatDate(record.date), style = GarageDesignTheme.typography.label.copy(color = accent.content))
         }
     }
 }

@@ -22,8 +22,6 @@ import com.almudier.mygarage.core.presentation.R
 import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
 import com.almudier.mygarage.core.presentation.components.layout.GarageListIcon
 import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
-import com.almudier.mygarage.core.presentation.motion.garageSharedBounds
-import com.almudier.mygarage.core.presentation.motion.garageSharedElement
 import com.almudier.mygarage.core.presentation.motion.garageSharedRow
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
@@ -49,8 +47,7 @@ fun recordTitle(record: MaintenanceRecord): String {
 
 /**
  * A record in a list: type icon, title, date and amount with currency. [highlight] marks a search
- * match in the title. The row grows into the card of the record's page when it opens; the icon and the amount
- * travel inside it.
+ * match in the title. The row turns into the card of the record's page when it opens.
  */
 @Composable
 fun RecordRow(
@@ -62,19 +59,19 @@ fun RecordRow(
     GarageListItem(
         modifier = modifier.garageSharedRow(sharedKey(record.id, RecordPart.Container), record.placeInList),
         onClick = onClick,
-        leading = { RecordTypeIcon(record.type, iconModifier = Modifier.garageSharedElement(sharedKey(record.id, RecordPart.Icon))) },
+        leading = { RecordTypeIcon(record.type) },
         headline = {
             Text(highlightMatch(recordTitle(record), highlight), maxLines = 2, overflow = TextOverflow.Ellipsis)
         },
         supporting = { Text(formatShortDate(record.date)) },
-        trailing = { Amount(record.totalCost ?: 0.0, Modifier.garageSharedBounds(sharedKey(record.id, RecordPart.Amount))) },
+        trailing = { Amount(record.totalCost ?: 0.0) },
     )
 }
 
 /** A record type's icon in a circle of its colour. */
 @Composable
-fun RecordTypeIcon(type: RecordType, modifier: Modifier = Modifier, size: Dp = 40.dp, iconModifier: Modifier = Modifier) {
-    GarageListIcon(type.icon, modifier, tint = type.accent.content, background = type.accent.container, size = size, iconModifier = iconModifier)
+fun RecordTypeIcon(type: RecordType, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+    GarageListIcon(type.icon, modifier, tint = type.accent.content, background = type.accent.container, size = size)
 }
 
 /** [text] with the part that matches [query] marked. */

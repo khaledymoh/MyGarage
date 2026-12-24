@@ -30,7 +30,8 @@ import androidx.compose.ui.unit.IntOffset
  * animations, which follow the phone's animator scale, so nothing moves when animations are off.
  * Never drive motion with `delay()` or a clock: that would ignore the setting.
  *
- * Under a finger (the predictive back gesture) use only [followFinger] or a plain `tween`. The gesture
+ * Under a finger (the predictive back gesture) use only [followFinger] or a `tween`: its easing decides how
+ * far the movement is ahead of the finger, and its length has to be known. [BlockPath] is one too. The gesture
  * jumps to a point of the transition instead of playing it, and after release plays what is left of its
  * length. A spring's long tail or the extra time of `playedInFull` would leave most of the swipe without
  * movement and keep the page waiting after release.
@@ -66,6 +67,9 @@ object GarageMotion {
 }
 
 private const val SCREEN_SLIDE_FRACTION = 8
+
+/** About 20 dp on a phone. */
+private const val PAGE_RISE_FRACTION = 45
 internal const val TAB_DURATION = 200
 
 /** How long a shared element or container travels during the back gesture. Must not exceed [SWIPE_BACK_DURATION]. */
@@ -131,23 +135,23 @@ private fun AnimatedContentTransitionScope<*>.onlyContainerMoves(length: FiniteA
 private fun lastsAsLongAs(length: FiniteAnimationSpec<IntOffset>): EnterTransition = slideInVertically(length) { 1 }
 
 /**
- * Opening a page whose card grows out of a [garageSharedRow]: the list fades and the page appears around
- * the card. Use [rowCloses] and [rowPredictiveBack] for going back, and only while [SharedRows] allows it.
+ * Opening a page whose card grows out of a [garageSharedRow]: the list fades, then the page appears around
+ * the card and rises a little. Use [rowCloses] and [rowPredictiveBack] for going back, and only while [SharedRows] allows it.
  */
 fun AnimatedContentTransitionScope<*>.rowOpens(): ContentTransform =
-    fadeIn(pageArrives()) togetherWith fadeOut(GarageMotion.quick<Float>().playedInFull())
+    fadeIn(pageArrives()) + slideInVertically(pageRises()) { it / PAGE_RISE_FRACTION } togetherWith fadeOut(pageLeaves(byFinger = false, isOpening = true))
 
-/** Going back from a page opened with [rowOpens]: it fades early and the card shrinks into its row. */
-fun AnimatedContentTransitionScope<*>.rowCloses(): ContentTransform =
-    onlyPageFades(byFinger = false, length = GarageMotion.standard<IntOffset>().playedInFull(CLOSING_STALL))
+/**
+ * Going back from a page opened with [rowOpens]: it fades early, the card shrinks into its row and the
+ * list appears gradually. `NavDisplay` already draws the list underneath.
+ */
+fun AnimatedContentTransitionScope<*>.rowCloses(): ContentTransform = pageGivesWay(byFinger = false)
 
-/** [rowCloses] for the predictive back gesture: the card moves with the finger. */
-fun AnimatedContentTransitionScope<*>.rowPredictiveBack(): ContentTransform =
-    onlyPageFades(byFinger = true, length = GarageMotion.followFinger())
+/** [rowCloses] for the predictive back gesture. */
+fun AnimatedContentTransitionScope<*>.rowPredictiveBack(): ContentTransform = pageGivesWay(byFinger = true)
 
-/** The list is there from the start: the page lies on top of it until it has faded. */
-private fun onlyPageFades(byFinger: Boolean, length: FiniteAnimationSpec<IntOffset>): ContentTransform =
-    lastsAsLongAs(length) togetherWith fadeOut(pageLeaves(byFinger))
+private fun pageGivesWay(byFinger: Boolean): ContentTransform =
+    fadeIn(listReturns(byFinger)) togetherWith fadeOut(pageLeaves(byFinger, isOpening = false))
 
 /** Switching tab: the old content fades away quickly. The new one brings its own entrance, [enterTab]. */
 fun tabSwitch(): ContentTransform =

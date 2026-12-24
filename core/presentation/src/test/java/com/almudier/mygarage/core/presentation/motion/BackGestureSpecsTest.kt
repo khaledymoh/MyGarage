@@ -20,6 +20,15 @@ import kotlin.random.Random
 class BackGestureSpecsTest {
     private val form = Rect(0f, 0f, 1080f, 2316f)
     private val button = Rect(870f, 2085f, 1038f, 2253f)
+    private val card = Rect(42f, 252f, 1038f, 483f)
+    private val row = Rect(42f, 1452f, 1038f, 1599f)
+    private val rowFades = listOf(
+        cardColorLeaves(byFinger = true),
+        contentArrives(byFinger = true, isOpening = false),
+        contentLeaves(byFinger = true, isOpening = false),
+        pageLeaves(byFinger = true, isOpening = false),
+        listReturns(byFinger = true),
+    )
 
     @Test
     fun `a shared element is in the same place for the same finger position`() {
@@ -51,22 +60,39 @@ class BackGestureSpecsTest {
     }
 
     @Test
-    fun `the card of a row and its fades depend only on where the finger is`() {
-        assertSameInAnyOrder(rowBounds(byFinger = true, isOpening = false), Rect.VectorConverter, form, button)
-        listOf(cardColorLeaves(byFinger = true), rowReturns(byFinger = true), pageLeaves(byFinger = true)).forEach {
+    fun `the block of a row and its fades depend only on where the finger is`() {
+        val bounds = rowBounds(byFinger = true, isOpening = false)
+        assertSameInAnyOrder(bounds, Rect.VectorConverter, card, row)
+        assertEquals(BLOCK_CLOSING, bounds.lengthMillis(Rect.VectorConverter, card, row))
+        rowFades.forEach {
             assertSameInAnyOrder(it, Float.VectorConverter, 1f, 0f)
-            assertTrue(it.lengthMillis(Float.VectorConverter, 1f, 0f) <= FOLLOW_FINGER)
+            assertTrue(it.lengthMillis(Float.VectorConverter, 1f, 0f) <= ROW_TRANSITION)
         }
-        assertEquals(FOLLOW_FINGER, rowBounds(byFinger = true, isOpening = false).lengthMillis(Rect.VectorConverter, form, button))
+        assertEquals(ROW_TRANSITION, rowFades.maxOf { it.lengthMillis(Float.VectorConverter, 1f, 0f) })
     }
 
     @Test
-    fun `the page fades early and the card keeps its colour until it is nearly there`() {
-        val page = pageLeaves(byFinger = true).vectorize(Float.VectorConverter)
+    fun `the block is nearly on its row in the middle of the swipe`() {
+        val block = rowBounds(byFinger = true, isOpening = false).vectorize(Rect.VectorConverter)
+        val left = row.top - block.valueAt(ROW_TRANSITION / 2, Rect.VectorConverter, card, row).top
+        assertTrue("$left px left", left < (row.top - card.top) / 20)
+    }
+
+    @Test
+    fun `the block is plain between its two places and keeps its colour until it lies on the row`() {
         val color = cardColorLeaves(byFinger = true).vectorize(Float.VectorConverter)
-        assertEquals(0f, page.valueAt(FOLLOW_FINGER * 30 / 100, Float.VectorConverter, 1f, 0f))
-        assertEquals(1f, color.valueAt(FOLLOW_FINGER * 90 / 100, Float.VectorConverter, 1f, 0f))
-        assertEquals(0f, color.valueAt(FOLLOW_FINGER, Float.VectorConverter, 1f, 0f))
+        val leaving = contentLeaves(byFinger = true, isOpening = false).vectorize(Float.VectorConverter)
+        val arriving = contentArrives(byFinger = true, isOpening = false).vectorize(Float.VectorConverter)
+        val block = rowBounds(byFinger = true, isOpening = false).vectorize(Rect.VectorConverter)
+        (80..110 step 10).forEach {
+            assertEquals(0f, leaving.valueAt(it, Float.VectorConverter, 1f, 0f))
+            assertEquals(0f, arriving.valueAt(it, Float.VectorConverter, 0f, 1f))
+        }
+        assertEquals(1f, color.valueAt(BLOCK_LANDED, Float.VectorConverter, 1f, 0f))
+        assertEquals(0f, color.valueAt(ROW_TRANSITION, Float.VectorConverter, 1f, 0f))
+        val landed = block.valueAt(BLOCK_LANDED, Rect.VectorConverter, card, row)
+        assertEquals(row.top, landed.top, 1f)
+        assertEquals(row.bottom, landed.bottom, 1f)
     }
 
     @Test

@@ -70,7 +70,7 @@ internal fun AnimatedVisibilityScope.isDrivenByFinger(): Boolean {
 }
 
 /**
- * Wraps the app-level navigation so [garageSharedElement] and [garageSharedBounds] work inside it.
+ * Wraps the app-level navigation so [garageSharedElement] and [garageSharedContainer] work inside it.
  *
  * @param rows needed for [garageSharedRow]; give it to the nav graph of the page the rows open too.
  */
@@ -112,29 +112,6 @@ fun Modifier.garageSharedElement(key: GarageSharedKey): Modifier {
 }
 
 /**
- * Different content on both screens (a list row and the card it opens): the container grows from one
- * into the other while the contents cross-fade. [shape] clips it on the way; leave it out for bare
- * text, whose letters would be cut off.
- */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun Modifier.garageSharedBounds(key: GarageSharedKey, shape: Shape? = null): Modifier {
-    val shared = LocalSharedTransitionScope.current ?: return this
-    val scope = currentScreenScope() ?: return this
-    val byFinger = scope.isDrivenByFinger()
-    return with(shared) {
-        this@garageSharedBounds.sharedBounds(
-            sharedContentState = rememberSharedContentState(key),
-            animatedVisibilityScope = scope,
-            enter = fadeIn(GarageMotion.standard<Float>().played(byFinger)),
-            exit = fadeOut(GarageMotion.quick<Float>().played(byFinger)),
-            boundsTransform = boundsTransform(byFinger),
-            clipInOverlayDuringTransition = if (shape == null) ClipOfParent else OverlayClip(shape),
-        )
-    }
-}
-
-/**
  * A round button on one screen and the whole screen it opens: the button grows into the screen, and
  * going back shrinks it again. Put it on both, and use [containerTransition] for the opened
  * screen's route so the screen below stays still.
@@ -162,17 +139,6 @@ fun Modifier.garageSharedContainer(key: GarageSharedKey, isOpened: Boolean, butt
     }
 }
 
-/** Not clipped by itself. Inside a [garageSharedRow] it stays under the same bars as the row. */
-@OptIn(ExperimentalSharedTransitionApi::class)
-private object ClipOfParent : SharedTransitionScope.OverlayClip {
-    override fun getClipPath(
-        sharedContentState: SharedTransitionScope.SharedContentState,
-        bounds: Rect,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Path? = sharedContentState.parentSharedContentState?.clipPathInOverlay
-}
-
 @OptIn(ExperimentalSharedTransitionApi::class)
 private object NoClip : SharedTransitionScope.OverlayClip {
     override fun getClipPath(
@@ -182,8 +148,6 @@ private object NoClip : SharedTransitionScope.OverlayClip {
         density: Density,
     ): Path? = null
 }
-
-private fun FiniteAnimationSpec<Float>.played(byFinger: Boolean) = if (byFinger) this else playedInFull(CLOSING_STALL)
 
 /**
  * How the button turns into the opened screen. It leaves out stalls like the bounds and the clip do:

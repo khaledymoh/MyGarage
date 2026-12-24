@@ -6,7 +6,8 @@ import org.gradle.api.artifacts.ProjectDependency
 /**
  * `app.module.graph` (root project only): registers `checkModuleGraph`, which fails the build when a module depends
  * on something the architecture forbids. It also runs `checkPackageStructure`, which fails on misplaced classes and
- * separate preview files. The rules are in [ModuleRules] and [PackageRules].
+ * separate preview files. `checkDocSizes` keeps the agent files short. The rules are in [ModuleRules], [PackageRules]
+ * and [DocRules].
  */
 class ModuleGraphConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -57,6 +58,28 @@ class ModuleGraphConventionPlugin : Plugin<Project> {
                     throw GradleException("Module graph violations:\n" + found.joinToString("\n") { "  - $it" })
                 }
                 logger.lifecycle("Module graph OK")
+            }
+        }
+        val docs = target.files("AGENTS.md", "bugs.md", "progress.md") +
+            target.fileTree("docs/modules") { include("*.md") }
+        target.tasks.register("checkDocSizes") {
+            group = "verification"
+            description = "Warns at 90% of the size limit of an agent file and fails above it."
+            inputs.files(docs)
+            doLast {
+                val problems = docs.files
+                    .filter { it.isFile }
+                    .sorted()
+                    .flatMap { DocRules.check(it.relativeTo(rootDir).invariantSeparatorsPath, it.readText()) }
+                val (failures, warnings) = problems.partition { it.isFailure }
+                warnings.forEach { logger.warn("Almost full: ${it.message}") }
+                if (failures.isNotEmpty()) {
+                    throw GradleException(
+                        "Over the limit (see Files That Stay Short in AGENTS.md):\n" +
+                            failures.joinToString("\n") { "  - ${it.message}" },
+                    )
+                }
+                logger.lifecycle("Doc sizes OK")
             }
         }
     }

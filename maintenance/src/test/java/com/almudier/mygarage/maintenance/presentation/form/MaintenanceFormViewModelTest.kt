@@ -7,12 +7,12 @@ import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarEvent
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
+import com.almudier.mygarage.core.testing.MainDispatcherRule
 import com.almudier.mygarage.maintenance.presentation.common.FakeMaintenanceRepository
 import com.almudier.mygarage.maintenance.presentation.common.FakeNavigator
 import com.almudier.mygarage.maintenance.presentation.common.FakeServiceRepository
 import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormContract.Intent
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -20,15 +20,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -38,11 +35,8 @@ class MaintenanceFormViewModelTest {
     private val navigator = FakeNavigator()
     private val snackbar = SnackbarManager()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     private fun newForm() = MaintenanceFormViewModel(navigator, repository, snackbar, services).apply {
         onEvent(Intent.Load("car", recordId = null))

@@ -15,14 +15,12 @@ class ModuleGraphConventionPlugin : Plugin<Project> {
         val violations = target.provider {
             target.subprojects
                 .flatMap { module ->
-                    module.configurations
-                        .filter { it.name in ModuleRules.checkedConfigurations }
-                        .flatMap { configuration ->
-                            configuration.dependencies.withType(ProjectDependency::class.java).map { module.path to it.path }
-                        }
+                    module.configurations.flatMap { configuration ->
+                        configuration.dependencies.withType(ProjectDependency::class.java)
+                            .mapNotNull { ModuleRules.violation(module.path, configuration.name, it.path) }
+                    }
                 }
                 .distinct()
-                .mapNotNull { (from, to) -> ModuleRules.violation(from, to) }
         }
         val rootDir = target.rootDir
         val sources = target.files(
@@ -87,7 +85,9 @@ class ModuleGraphConventionPlugin : Plugin<Project> {
 
 /** The dependency rules from the architecture-overview skill, as code. */
 object ModuleRules {
-    val checkedConfigurations = setOf(
+    private const val TESTING = ":core:testing"
+
+    private val checkedConfigurations = setOf(
         "api", "implementation", "compileOnly", "runtimeOnly", "debugImplementation", "releaseImplementation",
     )
 
@@ -103,7 +103,16 @@ object ModuleRules {
         else -> Kind.Feature
     }
 
-    fun violation(from: String, to: String): String? {
+    /** What is wrong with [from] depending on [to] through [configuration], or null when it follows the rules. */
+    fun violation(from: String, configuration: String, to: String): String? = when {
+        to == TESTING ->
+            "$from depends on $TESTING with $configuration; only testImplementation may use it"
+                .takeIf { from != TESTING && configuration != "testImplementation" }
+        configuration in checkedConfigurations -> violation(from, to)
+        else -> null
+    }
+
+    private fun violation(from: String, to: String): String? {
         val fromKind = kind(from)
         val toKind = kind(to)
         return when {

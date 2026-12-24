@@ -10,6 +10,7 @@ dependencies {
     implementation(projects.vehicle.api)
     implementation(projects.settings.api)
 
+    testImplementation(projects.core.testing)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

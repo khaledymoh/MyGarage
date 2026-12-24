@@ -250,8 +250,10 @@ private fun MonthChart(months: List<MonthSpend>) {
 @Composable
 private fun TypeTiles(records: List<MaintenanceRecord>) {
     val totals = remember(records) { totalsByType(records) }
-    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CardGap)) {
-        RecordType.entries.forEach { type -> TypeTile(type, totals.getValue(type), Modifier.weight(1f).fillMaxHeight()) }
+    // No IntrinsicSize here: after a text size change its first pass gives the auto-sized amount too little height, which
+    // drops it to the smallest size for good. The tiles are equally high without it.
+    Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+        RecordType.entries.forEach { type -> TypeTile(type, totals.getValue(type), Modifier.weight(1f)) }
     }
 }
 

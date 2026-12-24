@@ -24,6 +24,7 @@ import com.almudier.mygarage.core.presentation.components.layout.GarageListIcon
 import com.almudier.mygarage.core.presentation.components.layout.GarageListItem
 import com.almudier.mygarage.core.presentation.motion.garageSharedBounds
 import com.almudier.mygarage.core.presentation.motion.garageSharedElement
+import com.almudier.mygarage.core.presentation.motion.garageSharedRow
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -48,7 +49,8 @@ fun recordTitle(record: MaintenanceRecord): String {
 
 /**
  * A record in a list: type icon, title, date and amount with currency. [highlight] marks a search
- * match in the title. The icon and the amount travel to the record's page when it opens.
+ * match in the title. The row grows into the card of the record's page when it opens; the icon and the amount
+ * travel inside it.
  */
 @Composable
 fun RecordRow(
@@ -58,7 +60,7 @@ fun RecordRow(
     highlight: String? = null,
 ) {
     GarageListItem(
-        modifier = modifier,
+        modifier = modifier.garageSharedRow(sharedKey(record.id, RecordPart.Container), record.placeInList),
         onClick = onClick,
         leading = { RecordTypeIcon(record.type, iconModifier = Modifier.garageSharedElement(sharedKey(record.id, RecordPart.Icon))) },
         headline = {

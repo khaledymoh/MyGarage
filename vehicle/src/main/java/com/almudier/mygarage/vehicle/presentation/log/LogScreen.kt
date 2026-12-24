@@ -70,6 +70,7 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageTabTi
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.motion.GarageMotion
 import com.almudier.mygarage.core.presentation.motion.enterStagger
+import com.almudier.mygarage.core.presentation.motion.headsSharedRows
 import com.almudier.mygarage.core.presentation.motion.rememberPartsToShow
 import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
@@ -297,7 +298,7 @@ private fun Timeline(results: List<MaintenanceRecord>, filters: LogFilters, toda
                 TotalRow(
                     monthTitle(month, today),
                     records.sumOf { it.cost },
-                    move().zIndex(1f).background(GarageDesignTheme.colors.background).padding(top = if (rowsBefore == 0) 0.dp else spacing.xs),
+                    move().zIndex(1f).headsSharedRows().background(GarageDesignTheme.colors.background).padding(top = if (rowsBefore == 0) 0.dp else spacing.xs),
                 )
             }
             itemsIndexed(records.take(rowLimit - rowsBefore), key = { _, record -> record.id }) { index, record ->

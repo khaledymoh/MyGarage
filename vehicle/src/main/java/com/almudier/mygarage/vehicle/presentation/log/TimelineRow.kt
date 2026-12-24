@@ -30,6 +30,7 @@ import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.presentation.motion.garageSharedBounds
 import com.almudier.mygarage.core.presentation.motion.garageSharedElement
+import com.almudier.mygarage.core.presentation.motion.garageSharedRow
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
@@ -37,6 +38,7 @@ import com.almudier.mygarage.core.presentation.shared.RecordPart
 import com.almudier.mygarage.core.presentation.shared.RecordTypeIcon
 import com.almudier.mygarage.core.presentation.shared.formatShortDate
 import com.almudier.mygarage.core.presentation.shared.highlightMatch
+import com.almudier.mygarage.core.presentation.shared.placeInList
 import com.almudier.mygarage.core.presentation.shared.recordTitle
 import com.almudier.mygarage.core.presentation.shared.sharedKey
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -119,6 +121,8 @@ fun TimelineRow(
                     line(from = middle, to = next, progress = lineProgress(true))
                 }
             }
+            // After the line, which stays while the row is away.
+            .garageSharedRow(sharedKey(record.id, RecordPart.Container), record.placeInList)
             .clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),

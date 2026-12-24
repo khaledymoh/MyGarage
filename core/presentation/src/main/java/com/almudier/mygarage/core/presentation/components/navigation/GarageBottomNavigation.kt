@@ -41,6 +41,7 @@ import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButt
 import com.almudier.mygarage.core.presentation.components.buttons.floatingShadow
 import com.almudier.mygarage.core.presentation.components.icons.GarageIcons
 import com.almudier.mygarage.core.presentation.motion.GarageMotion
+import com.almudier.mygarage.core.presentation.motion.coversSharedRows
 import com.almudier.mygarage.core.presentation.motion.settleWhenSelected
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
@@ -79,6 +80,7 @@ fun GarageBottomNavigation(
             Modifier
                 .weight(1f)
                 .heightIn(min = BarHeight)
+                .coversSharedRows(CircleShape)
                 .floatingShadow(CircleShape)
                 .clip(CircleShape)
                 .background(GarageDesignTheme.colors.surface)

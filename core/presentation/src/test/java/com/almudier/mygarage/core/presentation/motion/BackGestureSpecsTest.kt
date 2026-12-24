@@ -51,6 +51,25 @@ class BackGestureSpecsTest {
     }
 
     @Test
+    fun `the card of a row and its fades depend only on where the finger is`() {
+        assertSameInAnyOrder(rowBounds(byFinger = true, isOpening = false), Rect.VectorConverter, form, button)
+        listOf(cardColorLeaves(byFinger = true), rowReturns(byFinger = true), pageLeaves(byFinger = true)).forEach {
+            assertSameInAnyOrder(it, Float.VectorConverter, 1f, 0f)
+            assertTrue(it.lengthMillis(Float.VectorConverter, 1f, 0f) <= FOLLOW_FINGER)
+        }
+        assertEquals(FOLLOW_FINGER, rowBounds(byFinger = true, isOpening = false).lengthMillis(Rect.VectorConverter, form, button))
+    }
+
+    @Test
+    fun `the page fades early and the card keeps its colour until it is nearly there`() {
+        val page = pageLeaves(byFinger = true).vectorize(Float.VectorConverter)
+        val color = cardColorLeaves(byFinger = true).vectorize(Float.VectorConverter)
+        assertEquals(0f, page.valueAt(FOLLOW_FINGER * 30 / 100, Float.VectorConverter, 1f, 0f))
+        assertEquals(1f, color.valueAt(FOLLOW_FINGER * 90 / 100, Float.VectorConverter, 1f, 0f))
+        assertEquals(0f, color.valueAt(FOLLOW_FINGER, Float.VectorConverter, 1f, 0f))
+    }
+
+    @Test
     fun `playedInFull is unfit for the finger`() {
         val spec = GarageMotion.standard<Float>().playedInFull(CLOSING_STALL)
         assertEquals(GarageMotion.STANDARD + CLOSING_STALL, spec.lengthMillis(Float.VectorConverter, 0f, 1f))

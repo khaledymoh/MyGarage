@@ -40,7 +40,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 data class GarageSharedKey(val part: String, val id: String)
 
 @OptIn(ExperimentalSharedTransitionApi::class)
-private val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
+internal val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
 
 /** The app-level navigation scope, set by a shell that has its own inner navigation. */
 private val LocalShellScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
@@ -62,19 +62,23 @@ internal fun boundsTransform(byFinger: Boolean): BoundsTransform = if (byFinger)
  * Every animation in this file needs a version for the gesture. See [GarageMotion] for what it may use.
  */
 @Composable
-private fun AnimatedVisibilityScope.isDrivenByFinger(): Boolean {
+internal fun AnimatedVisibilityScope.isDrivenByFinger(): Boolean {
     val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher ?: return false
     return remember(dispatcher, transition.currentState, transition.targetState) {
         dispatcher.transitionState.value is NavigationEventTransitionState.InProgress
     }
 }
 
-/** Wraps the app-level navigation so [garageSharedElement] and [garageSharedBounds] work inside it. */
+/**
+ * Wraps the app-level navigation so [garageSharedElement] and [garageSharedBounds] work inside it.
+ *
+ * @param rows needed for [garageSharedRow]; give it to the nav graph of the page the rows open too.
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun GarageSharedTransitionHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun GarageSharedTransitionHost(modifier: Modifier = Modifier, rows: SharedRows? = null, content: @Composable () -> Unit) {
     SharedTransitionLayout(modifier) {
-        CompositionLocalProvider(LocalSharedTransitionScope provides this, content = content)
+        CompositionLocalProvider(LocalSharedTransitionScope provides this, LocalSharedRows provides rows, content = content)
     }
 }
 
@@ -125,7 +129,7 @@ fun Modifier.garageSharedBounds(key: GarageSharedKey, shape: Shape? = null): Mod
             enter = fadeIn(GarageMotion.standard<Float>().played(byFinger)),
             exit = fadeOut(GarageMotion.quick<Float>().played(byFinger)),
             boundsTransform = boundsTransform(byFinger),
-            clipInOverlayDuringTransition = if (shape == null) NoClip else OverlayClip(shape),
+            clipInOverlayDuringTransition = if (shape == null) ClipOfParent else OverlayClip(shape),
         )
     }
 }
@@ -156,6 +160,17 @@ fun Modifier.garageSharedContainer(key: GarageSharedKey, isOpened: Boolean, butt
             clipInOverlayDuringTransition = NoClip,
         ).then(if (isOpened) Modifier.clipToContainer(scope, buttonRadius, byFinger) else Modifier)
     }
+}
+
+/** Not clipped by itself. Inside a [garageSharedRow] it stays under the same bars as the row. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+private object ClipOfParent : SharedTransitionScope.OverlayClip {
+    override fun getClipPath(
+        sharedContentState: SharedTransitionScope.SharedContentState,
+        bounds: Rect,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Path? = sharedContentState.parentSharedContentState?.clipPathInOverlay
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -232,7 +247,7 @@ private class ContainerShape(private val progress: Float, private val buttonRadi
  * tab switch two tabs can show the same item, and they must not morph into each other.
  */
 @Composable
-private fun currentScreenScope(): AnimatedVisibilityScope? {
+internal fun currentScreenScope(): AnimatedVisibilityScope? {
     val inner = LocalNavAnimatedContentScope.current
     val shell = LocalShellScope.current ?: return inner
     return shell.takeIf { inner.transition.targetState == EnterExitState.Visible }

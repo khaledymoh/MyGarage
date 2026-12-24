@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.almudier.mygarage.authentication.navigation.authNavGraph
 import com.almudier.mygarage.core.presentation.motion.GarageSharedTransitionHost
+import com.almudier.mygarage.core.presentation.motion.SharedRows
 import com.almudier.mygarage.core.presentation.motion.ignoreTouchesWhileLeaving
 import com.almudier.mygarage.core.presentation.motion.screenBack
 import com.almudier.mygarage.core.presentation.motion.screenForward
@@ -31,13 +32,14 @@ import com.almudier.mygarage.vehicle.navigation.vehicleNavGraph
 @Composable
 fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {
     val backStack = rememberNavBackStack(startRoute)
+    val rows = remember { SharedRows() }
 
     LaunchedEffect(navigator) {
         navigator.commands.collect { command -> backStack.follow(command) }
     }
 
     // Both screens are see-through while they cross-fade, so the page background has to be behind them.
-    GarageSharedTransitionHost(Modifier.fillMaxSize().background(GarageDesignTheme.colors.background)) {
+    GarageSharedTransitionHost(Modifier.fillMaxSize().background(GarageDesignTheme.colors.background), rows) {
         NavDisplay(
             backStack = backStack,
             onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
@@ -54,7 +56,7 @@ fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {
                 authNavGraph { navigator.replaceAll(GarageRoute) }
                 garageNavGraph()
                 vehicleNavGraph()
-                maintenanceNavGraph()
+                maintenanceNavGraph(rows)
                 settingsNavGraph()
             },
         )

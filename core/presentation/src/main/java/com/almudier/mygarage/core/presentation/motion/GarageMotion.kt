@@ -121,12 +121,33 @@ fun AnimatedContentTransitionScope<*>.containerTransition(): ContentTransform =
 fun AnimatedContentTransitionScope<*>.containerPredictiveBack(): ContentTransform =
     onlyContainerMoves(GarageMotion.followFinger())
 
-private fun AnimatedContentTransitionScope<*>.onlyContainerMoves(length: FiniteAnimationSpec<IntOffset>): ContentTransform {
-    // One pixel, too small to see. A transition without an animation of its own ends at once, before the
-    // container joins it. Not a fade: that draws the screen in a layer, and the container's clip then lags behind.
-    val enter = slideInVertically(length) { 1 }
-    return enter togetherWith ExitTransition.KeepUntilTransitionsFinished
-}
+private fun AnimatedContentTransitionScope<*>.onlyContainerMoves(length: FiniteAnimationSpec<IntOffset>): ContentTransform =
+    lastsAsLongAs(length) togetherWith ExitTransition.KeepUntilTransitionsFinished
+
+/**
+ * One pixel, too small to see. A transition without an animation of its own ends at once, before the
+ * container joins it. Not a fade: that draws the screen in a layer, and the container's clip then lags behind.
+ */
+private fun lastsAsLongAs(length: FiniteAnimationSpec<IntOffset>): EnterTransition = slideInVertically(length) { 1 }
+
+/**
+ * Opening a page whose card grows out of a [garageSharedRow]: the list fades and the page appears around
+ * the card. Use [rowCloses] and [rowPredictiveBack] for going back, and only while [SharedRows] allows it.
+ */
+fun AnimatedContentTransitionScope<*>.rowOpens(): ContentTransform =
+    fadeIn(pageArrives()) togetherWith fadeOut(GarageMotion.quick<Float>().playedInFull())
+
+/** Going back from a page opened with [rowOpens]: it fades early and the card shrinks into its row. */
+fun AnimatedContentTransitionScope<*>.rowCloses(): ContentTransform =
+    onlyPageFades(byFinger = false, length = GarageMotion.standard<IntOffset>().playedInFull(CLOSING_STALL))
+
+/** [rowCloses] for the predictive back gesture: the card moves with the finger. */
+fun AnimatedContentTransitionScope<*>.rowPredictiveBack(): ContentTransform =
+    onlyPageFades(byFinger = true, length = GarageMotion.followFinger())
+
+/** The list is there from the start: the page lies on top of it until it has faded. */
+private fun onlyPageFades(byFinger: Boolean, length: FiniteAnimationSpec<IntOffset>): ContentTransform =
+    lastsAsLongAs(length) togetherWith fadeOut(pageLeaves(byFinger))
 
 /** Switching tab: the old content fades away quickly. The new one brings its own entrance, [enterTab]. */
 fun tabSwitch(): ContentTransform =

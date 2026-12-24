@@ -3,6 +3,7 @@ package com.almudier.mygarage.main
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +40,7 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageBotto
 import com.almudier.mygarage.core.presentation.components.navigation.GarageNavItem
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.motion.GarageSharedShell
+import com.almudier.mygarage.core.presentation.motion.coversSharedRows
 import com.almudier.mygarage.core.presentation.motion.enterTab
 import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
 import com.almudier.mygarage.core.presentation.motion.tabPredictiveBack
@@ -114,7 +116,7 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
                         onClick = { navigator.navigate(MaintenanceFormRoute(vehicleId)) },
                         style = GarageIconButtonStyle.Filled,
                         size = GarageIconButtonSize.Large,
-                        modifier = Modifier.garageSharedContainer(AddRecordKey, isOpened = false, buttonRadius = 32.dp),
+                        modifier = Modifier.coversSharedRows(CircleShape).garageSharedContainer(AddRecordKey, isOpened = false, buttonRadius = 32.dp),
                     )
                 },
             ) {

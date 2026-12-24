@@ -149,8 +149,8 @@ fun Modifier.garageSharedContainer(key: GarageSharedKey, isOpened: Boolean, butt
             sharedContentState = rememberSharedContentState(key),
             animatedVisibilityScope = scope,
             // Going back, the screen stays visible until it is nearly the size of the button.
-            enter = fadeIn(if (isOpened) GarageMotion.quick() else lateFade(byFinger)),
-            exit = fadeOut(if (isOpened) lateFade(byFinger) else GarageMotion.quick()),
+            enter = fadeIn(if (isOpened) openingFade() else lateFade(byFinger)),
+            exit = fadeOut(if (isOpened) lateFade(byFinger) else openingFade()),
             boundsTransform = boundsTransform(byFinger),
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
             clipInOverlayDuringTransition = NoClip,
@@ -169,6 +169,18 @@ private object NoClip : SharedTransitionScope.OverlayClip {
 }
 
 private fun FiniteAnimationSpec<Float>.played(byFinger: Boolean) = if (byFinger) this else playedInFull(CLOSING_STALL)
+
+/**
+ * How the button turns into the opened screen. It leaves out stalls like the bounds and the clip do:
+ * going back before the opening is over plays the opening backwards, and a fade that counts the stall
+ * would only start once the small screen has stood in the button's place for as long as the stall was.
+ * It is shorter than [containerTransition], so it can make up for more without making that longer. The
+ * bounds need that: they only start once the screen is composed, however long it takes.
+ */
+internal fun openingFade(): FiniteAnimationSpec<Float> =
+    GarageMotion.quick<Float>().playedInFull(CONTAINER_OPENING - GarageMotion.QUICK)
+
+internal fun openingClip(): FiniteAnimationSpec<Float> = GarageMotion.moveSpring(0.001f).playedInFull(OPENING_STALL)
 
 /** Under the finger the container shrinks evenly and is still large halfway, so it fades in the last fifth. */
 internal fun lateFade(byFinger: Boolean): FiniteAnimationSpec<Float> =
@@ -189,7 +201,7 @@ private fun Modifier.clipToContainer(scope: AnimatedVisibilityScope, buttonRadiu
         transitionSpec = {
             when {
                 byFinger -> GarageMotion.followFinger()
-                targetState == EnterExitState.Visible -> GarageMotion.moveSpring(0.001f).playedInFull(OPENING_STALL)
+                targetState == EnterExitState.Visible -> openingClip()
                 else -> GarageMotion.moveSpring(0.001f).playedInFull(CLOSING_STALL)
             }
         },

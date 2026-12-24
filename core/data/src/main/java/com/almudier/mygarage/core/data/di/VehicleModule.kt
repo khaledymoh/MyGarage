@@ -19,7 +19,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class VehicleBindsModule {
-
     @Binds
     @Singleton
     abstract fun bindVehicleRepository(impl: VehicleRepositoryImpl): VehicleRepository
@@ -40,7 +39,6 @@ abstract class VehicleBindsModule {
 @Module
 @InstallIn(SingletonComponent::class)
 object FirestoreModule {
-
     @Provides
     @Singleton
     fun provideFirestore(): FirebaseFirestore = FirebaseFirestore.getInstance()

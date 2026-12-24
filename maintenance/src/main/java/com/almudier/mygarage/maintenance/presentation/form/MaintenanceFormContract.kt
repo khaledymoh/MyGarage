@@ -6,7 +6,6 @@ import com.almudier.mygarage.core.presentation.mvi.UiIntent
 import com.almudier.mygarage.core.presentation.mvi.UiState
 
 object MaintenanceFormContract {
-
     data class ItemForm(
         /** Tells items apart while others are added and removed; it is not stored. */
         val id: Int = 0,
@@ -29,7 +28,7 @@ object MaintenanceFormContract {
         val mileage: String = "",
         val workshop: String = "",
         val notes: String = "",
-        val type: RecordType = RecordType.Maintenance,
+        val type: RecordType = RecordType.MAINTENANCE,
         /** Receipt image: stored `data:` URI or a newly picked content URI; null = none. */
         val receipt: String? = null,
         /** The stored record has a receipt that isn't in [receipt], because it is still loading or couldn't be loaded. Saving keeps it. */

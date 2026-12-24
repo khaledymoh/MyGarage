@@ -35,6 +35,18 @@ class MaintenanceFormViewModelTest {
     private val navigator = FakeNavigator()
     private val snackbar = SnackbarManager()
 
+    private val noConnection = NetworkException(NetworkError.NoConnection)
+    private val stored = MaintenanceRecord(
+        "r1", "car", "2026-10-16", 98000, "Bavaria", 30.0,
+        items = listOf(MaintenanceItem("Engine oil", 30.0)), hasReceipt = true,
+    )
+
+    private val logged = listOf(
+        detailing("2026-10-14", "Wax", 40.0, "Wax place"),
+        detailing("2026-10-12", "Car wash", 5.0, "Shine Car Wash"),
+        detailing("2026-09-06", "Car wash", 17.0, "Old place"),
+    )
+
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -121,7 +133,7 @@ class MaintenanceFormViewModelTest {
         val form = newForm()
         form.fillFirstItem()
         form.onEvent(Intent.Update("mileage", "98000"))
-        form.onEvent(Intent.SetType(RecordType.Upgrade))
+        form.onEvent(Intent.SetType(RecordType.UPGRADE))
         form.onEvent(Intent.Save)
         assertEquals(0, repository.saved.single().mileage)
     }
@@ -130,7 +142,7 @@ class MaintenanceFormViewModelTest {
     fun `labor typed before switching to detailing is neither counted nor saved`() = runTest {
         val form = newForm()
         form.fillFirstItem()
-        form.onEvent(Intent.SetType(RecordType.Detailing))
+        form.onEvent(Intent.SetType(RecordType.DETAILING))
         assertEquals(30.0, form.uiState.value.totalCost, 0.0)
 
         form.onEvent(Intent.Save)
@@ -144,8 +156,8 @@ class MaintenanceFormViewModelTest {
     fun `switching back from detailing brings the labor back`() = runTest {
         val form = newForm()
         form.fillFirstItem()
-        form.onEvent(Intent.SetType(RecordType.Detailing))
-        form.onEvent(Intent.SetType(RecordType.Maintenance))
+        form.onEvent(Intent.SetType(RecordType.DETAILING))
+        form.onEvent(Intent.SetType(RecordType.MAINTENANCE))
         assertEquals("5", form.uiState.value.items.single().laborCost)
         assertEquals(35.0, form.uiState.value.totalCost, 0.0)
     }
@@ -154,7 +166,7 @@ class MaintenanceFormViewModelTest {
     fun `an old detailing record with labor keeps its total`() = runTest {
         val record = MaintenanceRecord(
             "r1", "car", "2026-10-16", 0, "", 0.3,
-            items = listOf(MaintenanceItem("Car wash", 0.1, 0.2)), type = RecordType.Detailing,
+            items = listOf(MaintenanceItem("Car wash", 0.1, 0.2)), type = RecordType.DETAILING,
         )
         repository.record = flowOf(record)
         val form = MaintenanceFormViewModel(navigator, repository, snackbar, services)
@@ -200,12 +212,6 @@ class MaintenanceFormViewModelTest {
 
         assertEquals(record.copy(totalCost = 47.5), repository.saved.single())
     }
-
-    private val noConnection = NetworkException(NetworkError.NoConnection)
-    private val stored = MaintenanceRecord(
-        "r1", "car", "2026-10-16", 98000, "Bavaria", 30.0,
-        items = listOf(MaintenanceItem("Engine oil", 30.0)), hasReceipt = true,
-    )
 
     private fun editForm() = MaintenanceFormViewModel(navigator, repository, snackbar, services).apply { onEvent(Intent.Load("car", "r1")) }
 
@@ -373,15 +379,9 @@ class MaintenanceFormViewModelTest {
     }
 
     private fun detailing(date: String, service: String, cost: Double, place: String) =
-        MaintenanceRecord(date, "car", date, 0, place, cost, items = listOf(MaintenanceItem(service, cost)), type = RecordType.Detailing)
+        MaintenanceRecord(date, "car", date, 0, place, cost, items = listOf(MaintenanceItem(service, cost)), type = RecordType.DETAILING)
 
-    private val logged = listOf(
-        detailing("2026-10-14", "Wax", 40.0, "Wax place"),
-        detailing("2026-10-12", "Car wash", 5.0, "Shine Car Wash"),
-        detailing("2026-09-06", "Car wash", 17.0, "Old place"),
-    )
-
-    private fun detailingForm() = newForm().apply { onEvent(Intent.SetType(RecordType.Detailing)) }
+    private fun detailingForm() = newForm().apply { onEvent(Intent.SetType(RecordType.DETAILING)) }
 
     private fun MaintenanceFormViewModel.assertForm(service: String, cost: String, place: String) {
         val state = uiState.value
@@ -445,7 +445,7 @@ class MaintenanceFormViewModelTest {
     @Test
     fun `switching to maintenance or upgrade takes out only what was filled in`() = runTest {
         repository.records = flowOf(logged)
-        listOf(RecordType.Maintenance, RecordType.Upgrade).forEach { type ->
+        listOf(RecordType.MAINTENANCE, RecordType.UPGRADE).forEach { type ->
             val form = detailingForm()
             form.onEvent(Intent.Preset("Car wash"))
             form.onEvent(Intent.SetType(type))
@@ -500,7 +500,7 @@ class MaintenanceFormViewModelTest {
         repository.records = flow { emit(late.await()) }
         val otherType = detailingForm()
         otherType.onEvent(Intent.Preset("Car wash"))
-        otherType.onEvent(Intent.SetType(RecordType.Maintenance))
+        otherType.onEvent(Intent.SetType(RecordType.MAINTENANCE))
         val otherService = detailingForm()
         otherService.onEvent(Intent.Preset("Car wash"))
         otherService.onEvent(Intent.UpdateItem(0, "service", "Ceramic coating"))
@@ -584,10 +584,10 @@ class MaintenanceFormViewModelTest {
         assertFalse(editForm().asksOnBack())
 
         val form = editForm()
-        form.onEvent(Intent.SetType(RecordType.Upgrade))
+        form.onEvent(Intent.SetType(RecordType.UPGRADE))
         assertTrue(form.asksOnBack())
         form.onEvent(Intent.KeepEditing)
-        form.onEvent(Intent.SetType(RecordType.Maintenance))
+        form.onEvent(Intent.SetType(RecordType.MAINTENANCE))
         assertFalse(form.asksOnBack())
     }
 

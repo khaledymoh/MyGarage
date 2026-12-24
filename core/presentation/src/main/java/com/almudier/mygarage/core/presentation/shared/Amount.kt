@@ -39,6 +39,39 @@ import kotlin.math.roundToLong
 /** The user's currency code, provided at the app root from settings. */
 val LocalCurrency = staticCompositionLocalOf { "JOD" }
 
+/**
+ * Money with its currency, in one style: "2,187 JOD".
+ *
+ * @param animated count up to [value] the first time it is shown and move to a new value when it
+ * changes. For totals, not for the rows of a list. TalkBack always reads the final value. An animated
+ * amount stays on one line and shrinks when it would not fit.
+ */
+@Composable
+fun Amount(
+    value: Double,
+    modifier: Modifier = Modifier,
+    size: AmountSize = AmountSize.MEDIUM,
+    currency: String = LocalCurrency.current,
+    color: Color = Color.Unspecified,
+    animated: Boolean = false,
+) {
+    val typography = GarageDesignTheme.typography
+    val style = when (size) {
+        AmountSize.HERO -> typography.numberHero
+        AmountSize.HEADING -> typography.h1
+        AmountSize.TITLE -> typography.display
+        AmountSize.LARGE -> typography.number
+        AmountSize.MEDIUM -> typography.label
+        AmountSize.SMALL -> typography.caption.copy(fontWeight = FontWeight.Medium, color = GarageDesignTheme.colors.text)
+    }.let { if (color.isSpecified) it.copy(color = color) else it }
+
+    if (animated) {
+        CountingAmount(value, currency, style, modifier)
+    } else {
+        Text(formatMoney(value, currency), modifier, style = style)
+    }
+}
+
 /** Grouped number, decimals only when the value isn't whole (max 2): 1,480 · 12.5. */
 fun formatAmount(value: Double): String = formatAmount(value, decimals = decimalsOf(value))
 
@@ -65,55 +98,22 @@ fun formatMoney(value: Double, currency: String): String = "${formatAmount(value
 
 enum class AmountSize {
     /** The big total of a screen. */
-    Hero,
+    HERO,
 
     /** The total of a single record. */
-    Heading,
+    HEADING,
 
     /** The total at the top of a card. */
-    Title,
+    TITLE,
 
     /** The value of a stat tile. */
-    Large,
+    LARGE,
 
     /** Amounts in rows. */
-    Medium,
+    MEDIUM,
 
     /** Amounts next to secondary text. */
-    Small,
-}
-
-/**
- * Money with its currency, in one style: "2,187 JOD".
- *
- * @param animated count up to [value] the first time it is shown and move to a new value when it
- * changes. For totals, not for the rows of a list. TalkBack always reads the final value. An animated
- * amount stays on one line and shrinks when it would not fit.
- */
-@Composable
-fun Amount(
-    value: Double,
-    modifier: Modifier = Modifier,
-    size: AmountSize = AmountSize.Medium,
-    currency: String = LocalCurrency.current,
-    color: Color = Color.Unspecified,
-    animated: Boolean = false,
-) {
-    val typography = GarageDesignTheme.typography
-    val style = when (size) {
-        AmountSize.Hero -> typography.numberHero
-        AmountSize.Heading -> typography.h1
-        AmountSize.Title -> typography.display
-        AmountSize.Large -> typography.number
-        AmountSize.Medium -> typography.label
-        AmountSize.Small -> typography.caption.copy(fontWeight = FontWeight.Medium, color = GarageDesignTheme.colors.text)
-    }.let { if (color.isSpecified) it.copy(color = color) else it }
-
-    if (animated) {
-        CountingAmount(value, currency, style, modifier)
-    } else {
-        Text(formatMoney(value, currency), modifier, style = style)
-    }
+    SMALL,
 }
 
 @Composable
@@ -122,6 +122,7 @@ private fun CountingAmount(value: Double, currency: String, style: TextStyle, mo
     val finalText = formatMoney(value, currency)
     val decimals = remember(value) { decimalsOf(value) }
     val measurer = rememberTextMeasurer()
+
     Text(
         if (shown == value) finalText else "${formatAmount(shown, decimals)} $currency",
         modifier
@@ -174,9 +175,9 @@ private class ShrinkToFit(private val fullWidth: () -> Int) : LayoutModifier {
 @Composable
 private fun AmountPreview() {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Amount(2187.0, size = AmountSize.Hero, animated = true)
-        Amount(1093.5, size = AmountSize.Large)
+        Amount(2187.0, size = AmountSize.HERO, animated = true)
+        Amount(1093.5, size = AmountSize.LARGE)
         Amount(35.0)
-        Amount(0.0, size = AmountSize.Small)
+        Amount(0.0, size = AmountSize.SMALL)
     }
 }

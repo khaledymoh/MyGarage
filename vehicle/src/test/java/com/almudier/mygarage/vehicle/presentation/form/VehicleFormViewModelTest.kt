@@ -33,6 +33,8 @@ class VehicleFormViewModelTest {
     private val navigator = FakeNavigator()
     private val snackbar = SnackbarManager()
 
+    private val noConnection = NetworkException(NetworkError.NoConnection)
+
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -57,7 +59,7 @@ class VehicleFormViewModelTest {
         form.onEvent(Intent.Save)
 
         assertTrue(form.uiState.value.showInvalid)
-        assertEquals(listOf(VehicleField.Manufacturer, VehicleField.Year, VehicleField.Mileage), form.uiState.value.invalid)
+        assertEquals(listOf(VehicleField.MANUFACTURER, VehicleField.YEAR, VehicleField.MILEAGE), form.uiState.value.invalid)
         assertEquals(1, refused)
         assertTrue(vehicles.saved.isEmpty())
         assertEquals(0, navigator.backCount)
@@ -103,8 +105,6 @@ class VehicleFormViewModelTest {
         assertEquals(1, errors.size)
         assertEquals(0, navigator.backCount)
     }
-
-    private val noConnection = NetworkException(NetworkError.NoConnection)
 
     @Test
     fun `a car that couldn't be loaded can't be saved over`() = runTest {

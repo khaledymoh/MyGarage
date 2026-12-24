@@ -42,7 +42,7 @@ import androidx.lifecycle.viewModelScope
 import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.maintenance.firstRecordDate
 import com.almudier.mygarage.core.domain.maintenance.totalsByType
-import com.almudier.mygarage.core.domain.vehicle.EmptyVehicle
+import com.almudier.mygarage.core.domain.vehicle.EMPTY_VEHICLE
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
@@ -93,13 +93,15 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
-enum class InsightsPeriod { ThisYear, AllTime }
+private val CARD_GAP = 10.dp
+
+enum class InsightsPeriod { THIS_YEAR, ALL_TIME }
 
 object InsightsContract {
     data class State(
-        val vehicle: Vehicle = EmptyVehicle,
+        val vehicle: Vehicle = EMPTY_VEHICLE,
         val records: List<MaintenanceRecord> = emptyList(),
-        val period: InsightsPeriod = InsightsPeriod.ThisYear,
+        val period: InsightsPeriod = InsightsPeriod.THIS_YEAR,
         val isLoading: Boolean = true,
         /** Loading ended without any records to show. */
         val loadFailed: Boolean = false,
@@ -122,7 +124,6 @@ class InsightsViewModel @Inject constructor(
     private val loader: CarRecordsLoader,
     private val snackbarManager: SnackbarManager,
 ) : BaseMviViewModel<InsightsContract.Intent, InsightsContract.State, InsightsContract.Effect>(InsightsContract.State()) {
-
     private var vehicleId: String? = null
     private var loadJob: Job? = null
 
@@ -164,11 +165,11 @@ class InsightsViewModel @Inject constructor(
 @Composable
 fun InsightsScreen(route: InsightsRoute, viewModel: InsightsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
     LaunchedEffect(route.vehicleId) { viewModel.onEvent(InsightsContract.Intent.Load(route.vehicleId)) }
+
     InsightsContent(state.records, state.period, state.isLoading, state.loadFailed, viewModel::onEvent)
 }
-
-private val CardGap = 10.dp
 
 @Composable
 fun InsightsContent(
@@ -180,12 +181,14 @@ fun InsightsContent(
     today: LocalDate = remember { LocalDate.now() },
 ) {
     val spacing = GarageDesignTheme.spacing
+
     if (isLoading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GarageDesignTheme.colors.primary) }
         return
     }
+
     val inPeriod = remember(records, period, today) {
-        if (period == InsightsPeriod.AllTime) records
+        if (period == InsightsPeriod.ALL_TIME) records
         else records.filter { runCatching { LocalDate.parse(it.date).year == today.year }.getOrDefault(false) }
     }
 
@@ -202,9 +205,9 @@ fun InsightsContent(
             GarageCard(Modifier.fillMaxWidth().padding(top = spacing.xxs)) { RecordsLoadFailed(onRetry = { onEvent(InsightsContract.Intent.Retry) }) }
             return@Column
         }
-        GarageTabs(Modifier.padding(top = spacing.xxs, bottom = CardGap)) {
-            GarageTab(stringResource(R.string.insights_this_year), period == InsightsPeriod.ThisYear, { onEvent(InsightsContract.Intent.SetPeriod(InsightsPeriod.ThisYear)) })
-            GarageTab(stringResource(R.string.insights_all_time), period == InsightsPeriod.AllTime, { onEvent(InsightsContract.Intent.SetPeriod(InsightsPeriod.AllTime)) })
+        GarageTabs(Modifier.padding(top = spacing.xxs, bottom = CARD_GAP)) {
+            GarageTab(stringResource(R.string.insights_this_year), period == InsightsPeriod.THIS_YEAR, { onEvent(InsightsContract.Intent.SetPeriod(InsightsPeriod.THIS_YEAR)) })
+            GarageTab(stringResource(R.string.insights_all_time), period == InsightsPeriod.ALL_TIME, { onEvent(InsightsContract.Intent.SetPeriod(InsightsPeriod.ALL_TIME)) })
         }
         if (inPeriod.isEmpty()) {
             GarageCard(Modifier.fillMaxWidth()) {
@@ -213,7 +216,7 @@ fun InsightsContent(
             return@Column
         }
         BreakdownCard(inPeriod)
-        StatTiles(inPeriod, today, Modifier.padding(top = CardGap))
+        StatTiles(inPeriod, today, Modifier.padding(top = CARD_GAP))
         BuildList(inPeriod)
         TopPlaces(inPeriod)
     }
@@ -224,9 +227,10 @@ fun InsightsContent(
 private fun BreakdownCard(records: List<MaintenanceRecord>) {
     val typography = GarageDesignTheme.typography
     val totals = remember(records) { totalsByType(records) }
+
     GarageCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp)) {
         Text(stringResource(R.string.insights_breakdown), style = typography.label.copy(fontSize = 15.sp, lineHeight = 20.sp))
-        Amount(totals.values.sum(), size = AmountSize.Title, animated = true)
+        Amount(totals.values.sum(), size = AmountSize.TITLE, animated = true)
         GarageStackedBar(
             RecordType.entries.map { BarSegment(totals.getValue(it).toFloat(), it.accent.chart) },
             Modifier.padding(top = 12.dp, bottom = 6.dp),
@@ -234,7 +238,7 @@ private fun BreakdownCard(records: List<MaintenanceRecord>) {
         RecordType.entries.forEach { type ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 36.dp),
-                horizontalArrangement = Arrangement.spacedBy(CardGap),
+                horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(type.icon, contentDescription = null, tint = type.accent.chart, modifier = Modifier.size(20.dp))
@@ -249,10 +253,11 @@ private fun BreakdownCard(records: List<MaintenanceRecord>) {
 private fun StatTiles(records: List<MaintenanceRecord>, today: LocalDate, modifier: Modifier = Modifier) {
     val first = firstRecordDate(records) ?: today
     val months = (ChronoUnit.MONTHS.between(first.withDayOfMonth(1), today.withDayOfMonth(1)) + 1).coerceAtLeast(1)
-    val washes = remember(records) { records.filter { it.type == RecordType.Detailing } }
-    Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+    val washes = remember(records) { records.filter { it.type == RecordType.DETAILING } }
+
+    Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
         StatTile(stringResource(R.string.insights_per_month), stringResource(R.string.insights_per_month_caption), Modifier.weight(1f).fillMaxHeight()) {
-            Amount(records.sumOf { it.cost } / months, size = AmountSize.Large, animated = true)
+            Amount(records.sumOf { it.cost } / months, size = AmountSize.LARGE, animated = true)
         }
         StatTile(
             stringResource(R.string.insights_washes),
@@ -267,6 +272,7 @@ private fun StatTiles(records: List<MaintenanceRecord>, today: LocalDate, modifi
 @Composable
 private fun StatTile(label: String, caption: String, modifier: Modifier, value: @Composable () -> Unit) {
     val style = GarageDesignTheme.typography.caption.copy(lineHeight = 20.sp)
+
     GarageCard(modifier.semantics(mergeDescendants = true) {}, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
         Text(label, style = style)
         value()
@@ -278,6 +284,7 @@ private fun StatTile(label: String, caption: String, modifier: Modifier, value: 
 @Composable
 private fun CountingNumber(value: Int) {
     val shown by rememberCountUp(value.toDouble(), play = rememberPlayOnce())
+
     Text(
         shown.roundToInt().toString(),
         style = GarageDesignTheme.typography.number,
@@ -289,14 +296,15 @@ private fun CountingNumber(value: Int) {
 @Composable
 private fun BuildList(records: List<MaintenanceRecord>) {
     val items = remember(records) {
-        records.filter { it.type == RecordType.Upgrade }.flatMap { it.items }
+        records.filter { it.type == RecordType.UPGRADE }.flatMap { it.items }
             .map { it.service to it.cost + it.laborCost }.sortedByDescending { it.second }
     }
     if (items.isEmpty()) return
+
     Section(stringResource(R.string.insights_build_list)) {
         Text(pluralStringResource(R.plurals.insights_build_parts, items.size, items.size))
     }
-    RankedBars(items, RecordType.Upgrade.accent.chart)
+    RankedBars(items, RecordType.UPGRADE.accent.chart)
 }
 
 @Composable
@@ -307,6 +315,7 @@ private fun TopPlaces(records: List<MaintenanceRecord>) {
             .sortedByDescending { it.second }.take(4)
     }
     if (places.isEmpty()) return
+
     Section(stringResource(R.string.insights_top_places))
     RankedBars(places, GarageDesignTheme.colors.primary)
 }
@@ -320,6 +329,7 @@ private fun Section(title: String, trailing: (@Composable () -> Unit)? = null) {
 @Composable
 private fun RankedBars(entries: List<Pair<String, Double>>, color: Color) {
     val largest = entries.first().second.coerceAtLeast(1.0)
+
     GarageCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp)) {
         entries.forEach { (name, amount) ->
             Row(
@@ -335,20 +345,20 @@ private fun RankedBars(entries: List<Pair<String, Double>>, color: Color) {
     }
 }
 
-private val previewRecords = listOf(
-    MaintenanceRecord("1", "v", "2026-10-12", 0, "Tune Lab", 900.0, items = listOf(MaintenanceItem("Valvetronic catback exhaust", 800.0, 100.0)), type = RecordType.Upgrade),
+private val PREVIEW_RECORDS = listOf(
+    MaintenanceRecord("1", "v", "2026-10-12", 0, "Tune Lab", 900.0, items = listOf(MaintenanceItem("Valvetronic catback exhaust", 800.0, 100.0)), type = RecordType.UPGRADE),
     MaintenanceRecord("2", "v", "2026-10-12", 48600, "Bavaria Motors", 50.0, items = listOf(MaintenanceItem("Brake fluid", 35.0, 15.0))),
-    MaintenanceRecord("3", "v", "2026-09-27", 0, "Sparkle Wash", 22.0, items = listOf(MaintenanceItem("Car wash", 22.0)), type = RecordType.Detailing),
+    MaintenanceRecord("3", "v", "2026-09-27", 0, "Sparkle Wash", 22.0, items = listOf(MaintenanceItem("Car wash", 22.0)), type = RecordType.DETAILING),
     MaintenanceRecord(
         "4", "v", "2026-09-22", 0, "Tune Lab", 860.0,
         items = listOf(MaintenanceItem("Downpipe", 290.0), MaintenanceItem("Tune", 250.0), MaintenanceItem("Exhaust tips", 220.0), MaintenanceItem("Front lip", 100.0)),
-        type = RecordType.Upgrade,
+        type = RecordType.UPGRADE,
     ),
 )
 
 @Composable
-private fun InsightsPreviewContent(records: List<MaintenanceRecord> = previewRecords, isLoading: Boolean = false, loadFailed: Boolean = false) {
-    InsightsContent(records, InsightsPeriod.ThisYear, isLoading, loadFailed, onEvent = {}, today = LocalDate.of(2026, 10, 16))
+private fun InsightsPreviewContent(records: List<MaintenanceRecord> = PREVIEW_RECORDS, isLoading: Boolean = false, loadFailed: Boolean = false) {
+    InsightsContent(records, InsightsPeriod.THIS_YEAR, isLoading, loadFailed, onEvent = {}, today = LocalDate.of(2026, 10, 16))
 }
 
 @ThemePreviews
@@ -359,7 +369,7 @@ private fun InsightsPreview() = InsightsPreviewContent()
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun InsightsOneRecordPreview() = InsightsPreviewContent(previewRecords.drop(1).take(1))
+private fun InsightsOneRecordPreview() = InsightsPreviewContent(PREVIEW_RECORDS.drop(1).take(1))
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
@@ -380,7 +390,7 @@ private fun InsightsLoadFailedPreview() = InsightsPreviewContent(emptyList(), lo
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun InsightsLongTextPreview() = InsightsPreviewContent(
-    previewRecords.map { record ->
+    PREVIEW_RECORDS.map { record ->
         record.copy(
             workshop = "Bavaria Motors Specialist Service Centre",
             totalCost = (record.totalCost ?: 0.0) * 137.25,

@@ -5,7 +5,6 @@ import com.almudier.mygarage.core.presentation.mvi.UiIntent
 import com.almudier.mygarage.core.presentation.mvi.UiState
 
 object VehicleFormContract {
-
     data class State(
         val editing: Boolean = false,
         val vehicleId: String? = null,

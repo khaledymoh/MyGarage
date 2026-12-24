@@ -14,7 +14,6 @@ class AuthRepositoryImpl @Inject constructor(
     private val userPreferencesDataSource: UserPreferencesDataSource,
     private val networkCaller: FirebaseNetworkCaller,
 ): AuthRepository {
-
     override val signedInUser: Flow<AuthUser?> =
         userPreferencesDataSource.userPreferences.map { it.toDomainOrNull() }
 

@@ -28,7 +28,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
+import com.almudier.mygarage.core.domain.maintenance.DEFAULT_SERVICE_INTERVALS
 import com.almudier.mygarage.core.domain.maintenance.ReminderState
 import com.almudier.mygarage.core.domain.maintenance.ReminderStatus
 import com.almudier.mygarage.core.domain.maintenance.ServiceInterval
@@ -70,6 +70,7 @@ import java.time.LocalDate
 @Composable
 fun GarageScreen(viewModel: GarageViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
     GarageScreenContent(
         vehicles = state.vehicles,
         records = state.records,
@@ -91,6 +92,7 @@ fun GarageScreenContent(
     today: LocalDate = remember { LocalDate.now() },
 ) {
     val spacing = GarageDesignTheme.spacing
+
     if (vehicles.isEmpty()) {
         when {
             isLoading -> LateSpinner()
@@ -99,7 +101,9 @@ fun GarageScreenContent(
         }
         return
     }
+
     val play = rememberPlayOnce()
+
     GarageScaffold(
         bottomBar = { AddCarBar(stringResource(R.string.garage_add_button), onClick = { onEvent(GarageContract.Intent.AddVehicle) }) },
     ) { barPadding ->
@@ -121,7 +125,7 @@ fun GarageScreenContent(
                 val vehicleRecords = records[vehicle.id]
                 val due = remember(vehicleRecords, intervals, today) {
                     reminderStatuses(intervals, vehicleRecords.orEmpty(), today)
-                        .firstOrNull { it.state == ReminderState.DueSoon || it.state == ReminderState.Overdue }
+                        .firstOrNull { it.state == ReminderState.DUE_SOON || it.state == ReminderState.OVERDUE }
                 }
                 VehicleCard(
                     vehicle = vehicle,
@@ -139,6 +143,7 @@ fun GarageScreenContent(
 @Composable
 private fun CarsLoadFailed(onEvent: (GarageContract.Intent) -> Unit) {
     val spacing = GarageDesignTheme.spacing
+
     GarageScaffold {
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = spacing.nr)) {
             GarageTabTitle(stringResource(CoreR.string.garage_title)) { SettingsButton(onEvent) }
@@ -173,6 +178,7 @@ private fun VehicleCard(
     val typography = GarageDesignTheme.typography
     val radius = GarageDesignTheme.radius.lg
     val secondary = typography.body.copy(color = GarageDesignTheme.colors.dim)
+
     GarageCard(modifier.fillMaxWidth(), onClick = onClick, contentPadding = PaddingValues(), radius = radius) {
         CarVisual(
             vehicle,
@@ -207,27 +213,27 @@ private fun VehicleCard(
     }
 }
 
-private val previewCars = listOf(
+private val PREVIEW_CARS = listOf(
     Vehicle("bmw", "BMW", "330e", 2020, "M Sport", 48600, "21-88330", color = "White"),
     Vehicle("ford", "Ford", "Fusion", 2017, "Titanium", 142350, "", color = "Blue"),
 )
 
-private val previewRecords = mapOf(
+private val PREVIEW_RECORDS = mapOf(
     "bmw" to listOf(
         MaintenanceRecord("1", "bmw", "2026-05-06", 48000, "Bavaria Motors", 35.0, items = listOf(MaintenanceItem("Oil change"))),
-        MaintenanceRecord("2", "bmw", "2026-09-22", 0, "Tune Lab", 2152.0, items = listOf(MaintenanceItem("Tune")), type = RecordType.Upgrade),
+        MaintenanceRecord("2", "bmw", "2026-09-22", 0, "Tune Lab", 2152.0, items = listOf(MaintenanceItem("Tune")), type = RecordType.UPGRADE),
     ),
     "ford" to emptyList(),
 )
 
 @Composable
 private fun GaragePreviewContent(
-    vehicles: List<Vehicle> = previewCars,
-    records: Map<String, List<MaintenanceRecord>> = previewRecords,
+    vehicles: List<Vehicle> = PREVIEW_CARS,
+    records: Map<String, List<MaintenanceRecord>> = PREVIEW_RECORDS,
     isLoading: Boolean = false,
     loadFailed: Boolean = false,
 ) {
-    GarageScreenContent(vehicles, records, DefaultServiceIntervals, isLoading, loadFailed, onEvent = {}, today = LocalDate.of(2026, 10, 16))
+    GarageScreenContent(vehicles, records, DEFAULT_SERVICE_INTERVALS, isLoading, loadFailed, onEvent = {}, today = LocalDate.of(2026, 10, 16))
 }
 
 @ThemePreviews
@@ -260,5 +266,5 @@ private fun GarageScreenRecordsLoadingPreview() = GaragePreviewContent(records =
 @Composable
 private fun GarageScreenLongTextPreview() = GaragePreviewContent(
     vehicles = listOf(Vehicle("bmw", "Mercedes-Benz", "E 300 de Estate", 2023, "AMG Line Premium Plus", 48600, "", color = "")),
-    records = previewRecords.mapValues { (_, list) -> list.map { it.copy(totalCost = 123456.75) } },
+    records = PREVIEW_RECORDS.mapValues { (_, list) -> list.map { it.copy(totalCost = 123456.75) } },
 )

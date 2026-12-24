@@ -39,7 +39,7 @@ class BarMotion internal constructor(initial: List<Float>, private val groupSize
         if (progress.value >= 1f) return target
         val start = from.getOrElse(index) { 0f }
         val elapsed = progress.value * totalMillis - (index / groupSize) * stagger
-        return start + (target - start) * GarageMotion.EaseOut.transform((elapsed / BAR_MILLIS).coerceIn(0f, 1f))
+        return start + (target - start) * GarageMotion.EASE_OUT.transform((elapsed / BAR_MILLIS).coerceIn(0f, 1f))
     }
 
     internal suspend fun animateTo(lengths: List<Float>) {
@@ -61,6 +61,8 @@ class BarMotion internal constructor(initial: List<Float>, private val groupSize
 @Composable
 fun rememberBarMotion(lengths: List<Float>, play: Boolean, groupSize: Int = 1): BarMotion {
     val motion = remember(groupSize) { BarMotion(lengths, groupSize.coerceAtLeast(1), play) }
+
     LaunchedEffect(motion, lengths) { motion.animateTo(lengths) }
+
     return motion
 }

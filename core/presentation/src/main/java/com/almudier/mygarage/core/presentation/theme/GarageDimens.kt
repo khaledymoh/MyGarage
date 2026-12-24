@@ -45,7 +45,7 @@ data class GarageStroke(
     val thick: Dp,
 )
 
-internal val garageSpacing = GarageSpacing(
+internal val GARAGE_SPACING = GarageSpacing(
     xxs = 4.dp,
     xs = 8.dp,
     sm = 12.dp,
@@ -56,7 +56,7 @@ internal val garageSpacing = GarageSpacing(
     xxl = 48.dp,
 )
 
-internal val garageRadius = GarageRadius(
+internal val GARAGE_RADIUS = GarageRadius(
     xxs = 3.dp,
     xs = 12.dp,
     sm = 16.dp,
@@ -67,14 +67,14 @@ internal val garageRadius = GarageRadius(
     full = 1000.dp,
 )
 
-internal val garageStroke = GarageStroke(
+internal val GARAGE_STROKE = GarageStroke(
     thin = 1.dp,
     medium = 1.5.dp,
     thick = 2.dp,
 )
 
-val LocalGarageSpacing = staticCompositionLocalOf { garageSpacing }
+val LocalGarageSpacing = staticCompositionLocalOf { GARAGE_SPACING }
 
-val LocalGarageRadius = staticCompositionLocalOf { garageRadius }
+val LocalGarageRadius = staticCompositionLocalOf { GARAGE_RADIUS }
 
-val LocalGarageStroke = staticCompositionLocalOf { garageStroke }
+val LocalGarageStroke = staticCompositionLocalOf { GARAGE_STROKE }

@@ -1,7 +1,7 @@
 package com.almudier.mygarage.widget
 
 import android.content.Context
-import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
+import com.almudier.mygarage.core.domain.maintenance.DEFAULT_SERVICE_INTERVALS
 import com.almudier.mygarage.core.domain.maintenance.MaintenanceRepository
 import com.almudier.mygarage.core.domain.maintenance.MonthSpend
 import com.almudier.mygarage.core.domain.maintenance.ReminderState
@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import java.time.LocalDate
 
+private const val LOAD_TIMEOUT_MS = 20_000L
+private const val WIDGET_MONTHS = 4
+
 /** What the home-screen widget shows. */
 sealed interface GarageWidgetState {
     /** No car is picked, or the picked one no longer exists. */
@@ -42,11 +45,11 @@ sealed interface GarageWidgetState {
     ) : GarageWidgetState {
         val total: Double get() = byType.values.sum()
         val thisMonth: Double get() = months.last().total
-        val isNothingLogged: Boolean get() = reminders.all { it.state == ReminderState.NoRecord }
+        val isNothingLogged: Boolean get() = reminders.all { it.state == ReminderState.NO_RECORD }
 
         /** The first service that is overdue or due soon. */
         val urgent: ReminderStatus?
-            get() = reminders.firstOrNull { it.state == ReminderState.Overdue || it.state == ReminderState.DueSoon }
+            get() = reminders.firstOrNull { it.state == ReminderState.OVERDUE || it.state == ReminderState.DUE_SOON }
     }
 }
 
@@ -79,7 +82,7 @@ internal suspend fun loadGarageWidgetState(
         val vehicleId = settings.selectedVehicleId.first() ?: return@withTimeout GarageWidgetState.NoCar
         val vehicle = vehicles.observeVehicle(vehicleId).first() ?: return@withTimeout GarageWidgetState.NoCar
         val records = maintenance.observeRecords(vehicleId).first()
-        val intervals = settings.serviceIntervals.first().ifEmpty { DefaultServiceIntervals }
+        val intervals = settings.serviceIntervals.first().ifEmpty { DEFAULT_SERVICE_INTERVALS }
         GarageWidgetState.Ready(
             carName = vehicle.displayName,
             currency = settings.currency.first(),
@@ -95,6 +98,3 @@ internal suspend fun loadGarageWidgetState(
 } catch (_: Exception) {
     GarageWidgetState.LoadFailed
 }
-
-private const val LOAD_TIMEOUT_MS = 20_000L
-private const val WIDGET_MONTHS = 4

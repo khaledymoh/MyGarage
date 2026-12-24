@@ -38,20 +38,20 @@ import com.almudier.mygarage.core.presentation.theme.GarageAccent
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import kotlinx.coroutines.flow.map
 
+private val PROGRESS_HEIGHT = 6.dp
+private val STACKED_HEIGHT = 12.dp
+private val STACKED_GAP = 3.dp
+private val STACKED_MIN_SEGMENT = 10.dp
+private val COLUMN_GAP = 7.dp
+private val COLUMN_SEGMENT_GAP = 2.dp
+private val COLUMN_MIN_SEGMENT = 5.dp
+private val COLUMN_STUB = 3.dp
+private val COLUMN_RADIUS = 4.dp
+private val MAX_COLUMN_WIDTH = 36.dp
+
 /** One part of a bar. [value] can be in any unit; only its share of the bar or chart matters. */
 @Immutable
 data class BarSegment(val value: Float, val color: Color)
-
-private val ProgressHeight = 6.dp
-private val StackedHeight = 12.dp
-private val StackedGap = 3.dp
-private val StackedMinSegment = 10.dp
-private val ColumnGap = 7.dp
-private val ColumnSegmentGap = 2.dp
-private val ColumnMinSegment = 5.dp
-private val ColumnStub = 3.dp
-private val ColumnRadius = 4.dp
-private val MaxColumnWidth = 36.dp
 
 /** Thin linear progress. [progress] is clamped to 0..1. It grows from zero the first time it is shown. */
 @Composable
@@ -59,7 +59,8 @@ fun GarageProgressBar(progress: Float, color: Color, modifier: Modifier = Modifi
     val track = GarageDesignTheme.colors.line
     val radius = GarageDesignTheme.radius.xxs
     val motion = rememberBarMotion(listOf(progress.coerceIn(0f, 1f)), play = rememberPlayOnce())
-    Canvas(modifier.fillMaxWidth().height(ProgressHeight)) {
+
+    Canvas(modifier.fillMaxWidth().height(PROGRESS_HEIGHT)) {
         val corner = CornerRadius(radius.toPx())
         drawRoundRect(track, cornerRadius = corner)
         val width = size.width * motion[0]
@@ -80,20 +81,21 @@ fun GarageStackedBar(segments: List<BarSegment>, modifier: Modifier = Modifier) 
     val total = segments.sumOf { it.value.coerceAtLeast(0f).toDouble() }.toFloat()
     val shares = segments.map { if (total > 0f) it.value.coerceAtLeast(0f) / total else 0f }
     val motion = rememberBarMotion(shares, play = rememberPlayOnce())
-    Canvas(modifier.fillMaxWidth().height(StackedHeight)) {
+
+    Canvas(modifier.fillMaxWidth().height(STACKED_HEIGHT)) {
         val corner = CornerRadius(radius.toPx())
         if (total <= 0f) {
             drawRoundRect(track, cornerRadius = corner)
             return@Canvas
         }
-        val gap = StackedGap.toPx()
+        val gap = STACKED_GAP.toPx()
         // The lengths on their way to their shares. They add up to less than 1 only while the bar grows.
         val lengths = shares.indices.map { motion[it] }
         val grown = lengths.sum()
         if (grown <= 0f) return@Canvas
         val available = size.width - gap * (lengths.count { it > 0f } - 1)
         val fullWidths = lengths.mapIndexed { i, length ->
-            val minWidth = if (shares[i] > 0f) StackedMinSegment.toPx() * (length / shares[i]).coerceAtMost(1f) else 0f
+            val minWidth = if (shares[i] > 0f) STACKED_MIN_SEGMENT.toPx() * (length / shares[i]).coerceAtMost(1f) else 0f
             (length / grown * available).coerceAtLeast(minWidth)
         }
         val scale = available / fullWidths.sum() * grown.coerceAtMost(1f)
@@ -135,15 +137,16 @@ fun GarageBarChart(
     val shares = columns.flatMap { column -> List(groupSize) { i -> (column.getOrNull(i)?.value ?: 0f) / highest } }
     val motion = rememberBarMotion(shares, play = rememberPlayOnce(), groupSize = groupSize)
     val outline = remember { Path() }
+
     Column(modifier.fillMaxWidth()) {
         Canvas(Modifier.fillMaxWidth().height(chartHeight)) {
             if (columns.isEmpty()) return@Canvas
-            val gap = ColumnGap.toPx()
+            val gap = COLUMN_GAP.toPx()
             val slot = (size.width - gap * (columns.size - 1)) / columns.size
-            val width = slot.coerceAtMost(MaxColumnWidth.toPx())
-            val corner = CornerRadius(ColumnRadius.toPx())
-            val segmentGap = ColumnSegmentGap.toPx()
-            val minHeight = ColumnMinSegment.toPx()
+            val width = slot.coerceAtMost(MAX_COLUMN_WIDTH.toPx())
+            val corner = CornerRadius(COLUMN_RADIUS.toPx())
+            val segmentGap = COLUMN_SEGMENT_GAP.toPx()
+            val minHeight = COLUMN_MIN_SEGMENT.toPx()
             val tallest = size.height - segmentGap * (groupSize - 1)
             columns.forEachIndexed { column, segments ->
                 val x = startX(column * (slot + gap) + (slot - width) / 2, width)
@@ -167,12 +170,12 @@ fun GarageBarChart(
                     }
                 }
                 if (segments.none { it.value > 0f }) {
-                    val stub = ColumnStub.toPx()
+                    val stub = COLUMN_STUB.toPx()
                     drawRoundRect(stubColor, Offset(x, size.height - stub), Size(width, stub), CornerRadius(stub / 2))
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
             labels.forEachIndexed { i, label ->
                 val highlighted = i == highlightIndex
                 Text(
@@ -208,6 +211,7 @@ private fun GarageChartsPreview() {
         month.zip(listOf(colors.accent1, colors.accent2, colors.accent3)) { value, accent -> BarSegment(value, pick(accent)) }
     }
     val labels = listOf("Jul", "Aug", "Sep", "Oct")
+
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         GarageProgressBar(0.88f, colors.warning)
         GarageStackedBar(listOf(BarSegment(50f, colors.accent1.chart), BarSegment(2115f, colors.accent2.chart), BarSegment(22f, colors.accent3.chart)))

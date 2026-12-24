@@ -31,7 +31,36 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import kotlinx.coroutines.flow.collectLatest
 
-enum class GarageSnackbarType { Error, Success, Info }
+/** Inverted, so it stands out from the page in both themes; errors use the danger colour. */
+@Composable
+private fun GarageSnackbar(message: String, type: GarageSnackbarType) {
+    val colors = GarageDesignTheme.colors
+    val error = type == GarageSnackbarType.ERROR
+    val content = if (error) colors.onDanger else colors.background
+    val icon = when (type) {
+        GarageSnackbarType.ERROR -> GarageIcons.Error
+        GarageSnackbarType.SUCCESS -> GarageIcons.Check
+        GarageSnackbarType.INFO -> GarageIcons.Info
+    }
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(GarageDesignTheme.spacing.nr)
+            .heightIn(min = 52.dp)
+            .floatingShadow(RoundedCornerShape(GarageDesignTheme.radius.sm))
+            .clip(RoundedCornerShape(GarageDesignTheme.radius.sm))
+            .background(if (error) colors.danger else colors.text)
+            .padding(horizontal = GarageDesignTheme.spacing.nr, vertical = GarageDesignTheme.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
+        Text(message, style = GarageDesignTheme.typography.label.copy(color = content), modifier = Modifier.weight(1f))
+    }
+}
+
+enum class GarageSnackbarType { ERROR, SUCCESS, INFO }
 
 private data class GarageSnackbarVisuals(
     override val message: String,
@@ -57,36 +86,8 @@ fun GarageSnackbarHost(
     }
 
     SnackbarHost(hostState = hostState, modifier = modifier) { data ->
-        val type = (data.visuals as? GarageSnackbarVisuals)?.type ?: GarageSnackbarType.Info
+        val type = (data.visuals as? GarageSnackbarVisuals)?.type ?: GarageSnackbarType.INFO
         GarageSnackbar(data.visuals.message, type)
-    }
-}
-
-/** Inverted, so it stands out from the page in both themes; errors use the danger colour. */
-@Composable
-private fun GarageSnackbar(message: String, type: GarageSnackbarType) {
-    val colors = GarageDesignTheme.colors
-    val error = type == GarageSnackbarType.Error
-    val content = if (error) colors.onDanger else colors.background
-    val icon = when (type) {
-        GarageSnackbarType.Error -> GarageIcons.Error
-        GarageSnackbarType.Success -> GarageIcons.Check
-        GarageSnackbarType.Info -> GarageIcons.Info
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(GarageDesignTheme.spacing.nr)
-            .heightIn(min = 52.dp)
-            .floatingShadow(RoundedCornerShape(GarageDesignTheme.radius.sm))
-            .clip(RoundedCornerShape(GarageDesignTheme.radius.sm))
-            .background(if (error) colors.danger else colors.text)
-            .padding(horizontal = GarageDesignTheme.spacing.nr, vertical = GarageDesignTheme.spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
-        Text(message, style = GarageDesignTheme.typography.label.copy(color = content), modifier = Modifier.weight(1f))
     }
 }
 
@@ -95,8 +96,8 @@ private fun GarageSnackbar(message: String, type: GarageSnackbarType) {
 @Composable
 private fun GarageSnackbarPreview() {
     Column {
-        GarageSnackbar("Maintenance visit saved", GarageSnackbarType.Success)
-        GarageSnackbar("No internet connection. Check it and try again.", GarageSnackbarType.Error)
-        GarageSnackbar("Import isn't available yet", GarageSnackbarType.Info)
+        GarageSnackbar("Maintenance visit saved", GarageSnackbarType.SUCCESS)
+        GarageSnackbar("No internet connection. Check it and try again.", GarageSnackbarType.ERROR)
+        GarageSnackbar("Import isn't available yet", GarageSnackbarType.INFO)
     }
 }

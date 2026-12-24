@@ -18,7 +18,6 @@ class SettingsViewModel @Inject constructor(
     private val signOutUseCase: SignOutUseCase,
     private val appSettings: AppSettingsRepository,
 ) : BaseMviViewModel<SettingsContract.Intent, SettingsContract.State, SettingsContract.Effect>(SettingsContract.State()) {
-
     init {
         appSettings.currency.onEach { setState { copy(currency = it) } }.launchIn(viewModelScope)
         appSettings.appearance.onEach { setState { copy(appearance = it) } }.launchIn(viewModelScope)

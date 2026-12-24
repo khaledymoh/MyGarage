@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
+private const val SERVER_CHECK_TIMEOUT_MS = 15_000L
+
 /** The query's results as they change. An empty first answer is only sent when the server confirms it, see [FirstAnswerCheck]. */
 internal fun <T> Query.snapshotFlow(transform: (QuerySnapshot) -> T): Flow<T> = callbackFlow {
     val answers = FirstAnswerCheck(
@@ -100,5 +102,3 @@ internal class FirstAnswerCheck<S : Any>(
         }
     }
 }
-
-private const val SERVER_CHECK_TIMEOUT_MS = 15_000L

@@ -22,7 +22,6 @@ class LogViewModel @Inject constructor(
     private val loader: CarRecordsLoader,
     private val snackbarManager: SnackbarManager,
 ) : BaseMviViewModel<LogContract.Intent, LogContract.State, LogContract.Effect>(LogContract.State()) {
-
     private var vehicleId: String? = null
     private var loadJob: Job? = null
 

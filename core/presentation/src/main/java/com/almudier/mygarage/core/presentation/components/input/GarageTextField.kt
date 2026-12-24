@@ -48,8 +48,6 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-enum class GarageTextFieldStyle { Boxed, Search }
-
 /**
  * Generic text input with the label inside the box. Leading and trailing are slots,
  * so units ("km", "JOD"), icons and clear buttons are the caller's choice.
@@ -63,7 +61,7 @@ fun GarageTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    style: GarageTextFieldStyle = GarageTextFieldStyle.Boxed,
+    style: GarageTextFieldStyle = GarageTextFieldStyle.BOXED,
     label: String? = null,
     placeholder: String? = null,
     leading: (@Composable () -> Unit)? = null,
@@ -83,7 +81,7 @@ fun GarageTextField(
     val typography = GarageDesignTheme.typography
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val search = style == GarageTextFieldStyle.Search
+    val search = style == GarageTextFieldStyle.SEARCH
     val joinedShape = LocalJoinedFieldShape.current.takeUnless { search }
     val joined = joinedShape != null
     val shape = when {
@@ -182,6 +180,8 @@ fun GarageTextField(
     }
 }
 
+enum class GarageTextFieldStyle { BOXED, SEARCH }
+
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
@@ -208,7 +208,7 @@ private fun GarageTextFieldPreview() {
         )
         GarageTextField("Kept", {}, label = "Disabled", enabled = false)
         GarageTextField(
-            "", {}, style = GarageTextFieldStyle.Search, placeholder = "Search this car's records",
+            "", {}, style = GarageTextFieldStyle.SEARCH, placeholder = "Search this car's records",
             leading = { Icon(GarageIcons.Search, null, Modifier.size(22.dp)) },
         )
     }

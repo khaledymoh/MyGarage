@@ -10,7 +10,7 @@ object DocRules {
     private const val MAX_LINE_CHARS = 200
     private const val FINISHED = "✅"
 
-    private val marks = listOf(FINISHED, "🔄", "📝", "⛔")
+    private val MARKS = listOf(FINISHED, "🔄", "📝", "⛔")
 
     /** Problems of the file at [path] (relative to the root project, with `/`). */
     fun check(path: String, text: String): List<Problem> = when {
@@ -44,7 +44,7 @@ object DocRules {
     /** One line per change with a limited length, and only the last finished ones. Text above the first change is free. */
     private fun progress(path: String, text: String): List<Problem> {
         val lines = text.lines().map { it.trim() }
-        fun mark(line: String) = line.removePrefix("- ").removePrefix("* ").let { entry -> marks.firstOrNull(entry::startsWith) }
+        fun mark(line: String) = line.removePrefix("- ").removePrefix("* ").let { entry -> MARKS.firstOrNull(entry::startsWith) }
         val firstEntry = lines.indexOfFirst { mark(it) != null }
         if (firstEntry < 0) return emptyList()
 

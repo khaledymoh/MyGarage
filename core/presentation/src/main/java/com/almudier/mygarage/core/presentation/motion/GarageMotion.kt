@@ -25,6 +25,26 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.IntOffset
 
+private const val SCREEN_SLIDE_FRACTION = 8
+
+/** About 20 dp on a phone. */
+private const val PAGE_RISE_FRACTION = 45
+internal const val TAB_DURATION = 200
+
+/** How long a shared element or container travels during the back gesture. Must not exceed [SWIPE_BACK_DURATION]. */
+internal const val FOLLOW_FINGER = 300
+
+/** How long [containerTransition] counts as running. */
+internal const val CONTAINER_OPENING = GarageMotion.EMPHASISED + OPENING_STALL
+
+private const val BELOW_SCALE = 0.94f
+private const val LEAVING_SCALE = 1.08f
+internal const val SWIPE_BACK_DURATION = 340
+private const val BELOW_FADE_DELAY = 50
+private const val LEAVING_FADE_DURATION = 220
+private val BELOW_EASING = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val LEAVING_EASING = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
 /**
  * Durations, easings and transitions of the app: lively but quick. Everything here runs on Compose
  * animations, which follow the phone's animator scale, so nothing moves when animations are off.
@@ -47,13 +67,13 @@ object GarageMotion {
     const val EMPHASISED = 400
 
     /** Fast start, soft landing. */
-    val EaseOut: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val EASE_OUT: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-    fun <T> quick(): FiniteAnimationSpec<T> = tween(QUICK, easing = EaseOut)
+    fun <T> quick(): FiniteAnimationSpec<T> = tween(QUICK, easing = EASE_OUT)
 
-    fun <T> standard(): FiniteAnimationSpec<T> = tween(STANDARD, easing = EaseOut)
+    fun <T> standard(): FiniteAnimationSpec<T> = tween(STANDARD, easing = EASE_OUT)
 
-    fun <T> emphasised(): FiniteAnimationSpec<T> = tween(EMPHASISED, easing = EaseOut)
+    fun <T> emphasised(): FiniteAnimationSpec<T> = tween(EMPHASISED, easing = EASE_OUT)
 
     /** For things that travel during the back gesture: they move exactly as far as the finger. */
     fun <T> followFinger(): FiniteAnimationSpec<T> = tween(FOLLOW_FINGER, easing = LinearEasing)
@@ -65,26 +85,6 @@ object GarageMotion {
     fun <T> moveSpring(visibilityThreshold: T? = null): SpringSpec<T> =
         spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = visibilityThreshold)
 }
-
-private const val SCREEN_SLIDE_FRACTION = 8
-
-/** About 20 dp on a phone. */
-private const val PAGE_RISE_FRACTION = 45
-internal const val TAB_DURATION = 200
-
-/** How long a shared element or container travels during the back gesture. Must not exceed [SWIPE_BACK_DURATION]. */
-internal const val FOLLOW_FINGER = 300
-
-/** How long [containerTransition] counts as running. */
-internal const val CONTAINER_OPENING = GarageMotion.EMPHASISED + OPENING_STALL
-
-private const val BELOW_SCALE = 0.94f
-private const val LEAVING_SCALE = 1.08f
-internal const val SWIPE_BACK_DURATION = 340
-private const val BELOW_FADE_DELAY = 50
-private const val LEAVING_FADE_DURATION = 220
-private val BelowEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private val LeavingEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
 /** Opening a screen: it slides in a short way from the end edge while the old one fades. */
 fun AnimatedContentTransitionScope<*>.screenForward(): ContentTransform = screenSlide(SlideDirection.Start, OPENING_STALL)
@@ -105,9 +105,9 @@ private fun AnimatedContentTransitionScope<*>.screenSlide(towards: SlideDirectio
  * below grows to its full size. `NavDisplay` already draws the screen below underneath.
  */
 fun screenPredictiveBack(): ContentTransform {
-    val enter = scaleIn(tween(SWIPE_BACK_DURATION, easing = BelowEasing), initialScale = BELOW_SCALE) +
+    val enter = scaleIn(tween(SWIPE_BACK_DURATION, easing = BELOW_EASING), initialScale = BELOW_SCALE) +
         fadeIn(tween(SWIPE_BACK_DURATION - 2 * BELOW_FADE_DELAY, delayMillis = BELOW_FADE_DELAY, easing = LinearOutSlowInEasing))
-    val exit = scaleOut(tween(SWIPE_BACK_DURATION, easing = LeavingEasing), targetScale = LEAVING_SCALE) +
+    val exit = scaleOut(tween(SWIPE_BACK_DURATION, easing = LEAVING_EASING), targetScale = LEAVING_SCALE) +
         fadeOut(tween(LEAVING_FADE_DURATION, easing = FastOutLinearInEasing))
     return enter togetherWith exit
 }
@@ -155,7 +155,7 @@ private fun pageGivesWay(byFinger: Boolean): ContentTransform =
 
 /** Switching tab: the old content fades away quickly. The new one brings its own entrance, [enterTab]. */
 fun tabSwitch(): ContentTransform =
-    EnterTransition.None togetherWith fadeOut(tween(TAB_DURATION / 2, easing = GarageMotion.EaseOut))
+    EnterTransition.None togetherWith fadeOut(tween(TAB_DURATION / 2, easing = GarageMotion.EASE_OUT))
 
 /**
  * Going back to the first tab with the predictive back gesture. The finger drives its progress.

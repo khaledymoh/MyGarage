@@ -50,11 +50,11 @@ import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 /** Height of the floating bottom bar, so tab content can pad its last item above it. */
 val LocalMainBottomBarInset = staticCompositionLocalOf { 0.dp }
 
-private val BarHeight = 64.dp
-private val BottomGap = 24.dp
+private val BAR_HEIGHT = 64.dp
+private val BOTTOM_GAP = 24.dp
 
 /** Space kept between the bar and the system navigation area when that area is tall (3-button mode). */
-private val SystemBarGap = 8.dp
+private val SYSTEM_BAR_GAP = 8.dp
 
 /**
  * Floating bottom bar: a rounded bar with the tab items from [content] (use [GarageNavItem]) and a
@@ -68,18 +68,19 @@ fun GarageBottomNavigation(
     content: @Composable RowScope.() -> Unit,
 ) {
     val systemBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Row(
         modifier
             .fillMaxWidth()
             .padding(horizontal = GarageDesignTheme.spacing.nr)
-            .padding(bottom = max(BottomGap, systemBar + SystemBarGap)),
+            .padding(bottom = max(BOTTOM_GAP, systemBar + SYSTEM_BAR_GAP)),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             Modifier
                 .weight(1f)
-                .heightIn(min = BarHeight)
+                .heightIn(min = BAR_HEIGHT)
                 .coversSharedRows(CircleShape)
                 .floatingShadow(CircleShape)
                 .clip(CircleShape)
@@ -105,10 +106,11 @@ fun RowScope.GarageNavItem(
 ) {
     val colors = GarageDesignTheme.colors
     val color by animateColorAsState(if (selected) colors.primary else colors.dim, GarageMotion.quick(), label = "navItemColor")
+
     Column(
         modifier = modifier
             .weight(1f)
-            .heightIn(min = BarHeight)
+            .heightIn(min = BAR_HEIGHT)
             .selectable(
                 selected = selected,
                 interactionSource = remember { MutableInteractionSource() },
@@ -147,7 +149,7 @@ private fun GarageBottomNavigationPreview() {
     GarageBottomNavigation(
         Modifier.padding(top = 24.dp),
         action = {
-            GarageIconButton(GarageIcons.Add, "Add record", onClick = {}, style = GarageIconButtonStyle.Filled, size = GarageIconButtonSize.Large)
+            GarageIconButton(GarageIcons.Add, "Add record", onClick = {}, style = GarageIconButtonStyle.FILLED, size = GarageIconButtonSize.LARGE)
         },
     ) {
         GarageNavItem(true, {}, GarageIcons.Dash, "Dash", selectedIcon = GarageIcons.DashSelected)

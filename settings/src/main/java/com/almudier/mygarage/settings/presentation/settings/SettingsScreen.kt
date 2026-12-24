@@ -34,7 +34,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
+import com.almudier.mygarage.core.domain.maintenance.DEFAULT_SERVICE_INTERVALS
 import com.almudier.mygarage.core.domain.maintenance.ServiceInterval
 import com.almudier.mygarage.core.domain.settings.AppearanceMode
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
@@ -59,11 +59,12 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.settings.R
 
-private val Currencies = listOf("JOD", "SAR", "AED", "USD", "EUR", "GBP")
+private val CURRENCIES = listOf("JOD", "SAR", "AED", "USD", "EUR", "GBP")
 
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
     SettingsScreenContent(
         confirmingSignOut = state.confirmingSignOut,
         sheet = state.sheet,
@@ -87,6 +88,7 @@ fun SettingsScreenContent(
 ) {
     val colors = GarageDesignTheme.colors
     val spacing = GarageDesignTheme.spacing
+
     Column(
         Modifier
             .fillMaxSize()
@@ -154,7 +156,7 @@ fun SettingsScreenContent(
             GarageListItem(
                 leading = { GarageListIcon(GarageIcons.SignOut, background = colors.dangerMuted) },
                 headline = { Text(stringResource(R.string.settings_sign_out)) },
-                tone = GarageTone.Danger,
+                tone = GarageTone.DANGER,
                 onClick = { onEvent(SettingsContract.Intent.AskSignOut) },
             )
         }
@@ -195,7 +197,7 @@ fun SettingsScreenContent(
         GarageDialog(
             onDismissRequest = { onEvent(SettingsContract.Intent.DismissSignOut) },
             icon = GarageIcons.SignOut,
-            tone = GarageTone.Default,
+            tone = GarageTone.DEFAULT,
             title = { Text(stringResource(R.string.settings_sign_out_title)) },
             text = { Text(stringResource(R.string.settings_sign_out_text)) },
             dismissButton = { GarageDialogButton(stringResource(com.almudier.mygarage.core.presentation.R.string.common_cancel), onClick = { onEvent(SettingsContract.Intent.DismissSignOut) }) },
@@ -203,7 +205,7 @@ fun SettingsScreenContent(
                 GarageDialogButton(
                     stringResource(R.string.settings_sign_out),
                     onClick = { onEvent(SettingsContract.Intent.ConfirmSignOut) },
-                    tone = GarageTone.Default,
+                    tone = GarageTone.DEFAULT,
                     emphasized = true,
                     loading = signingOut,
                 )
@@ -217,34 +219,34 @@ private fun Section(title: Int) {
     GarageSectionHeader(
         stringResource(title),
         Modifier.padding(top = GarageDesignTheme.spacing.xs, bottom = 6.dp),
-        style = GarageSectionHeaderStyle.Label,
+        style = GarageSectionHeaderStyle.LABEL,
     )
 }
 
 @get:StringRes
 private val AppearanceMode.label: Int
     get() = when (this) {
-        AppearanceMode.System -> R.string.settings_same_as_phone
-        AppearanceMode.Light -> R.string.settings_light
-        AppearanceMode.Dark -> R.string.settings_dark
+        AppearanceMode.SYSTEM -> R.string.settings_same_as_phone
+        AppearanceMode.LIGHT -> R.string.settings_light
+        AppearanceMode.DARK -> R.string.settings_dark
     }
 
 @Composable
 private fun CurrencyOptions(selected: String, onSelect: (String) -> Unit) {
     GarageListGroup(Modifier.fillMaxWidth().selectableGroup(), contained = false) {
-        Currencies.forEach { code -> Option(code, isSelected = code == selected, onSelect = { onSelect(code) }) }
+        CURRENCIES.forEach { code -> Option(code, isSelected = code == selected, onSelect = { onSelect(code) }) }
     }
 }
 
 @Composable
 private fun AppearanceOptions(selected: AppearanceMode?, onSelect: (AppearanceMode) -> Unit) {
     GarageListGroup(Modifier.fillMaxWidth().selectableGroup(), contained = false) {
-        listOf(AppearanceMode.Light, AppearanceMode.Dark, AppearanceMode.System).forEach { mode ->
+        listOf(AppearanceMode.LIGHT, AppearanceMode.DARK, AppearanceMode.SYSTEM).forEach { mode ->
             Option(
                 stringResource(mode.label),
                 isSelected = mode == selected,
                 onSelect = { onSelect(mode) },
-                hint = if (mode == AppearanceMode.System) stringResource(R.string.settings_same_as_phone_hint) else null,
+                hint = if (mode == AppearanceMode.SYSTEM) stringResource(R.string.settings_same_as_phone_hint) else null,
             )
         }
     }
@@ -279,7 +281,7 @@ private fun IntervalFields(intervals: List<ServiceInterval>, onChange: (id: Stri
                         GarageIcons.Remove,
                         stringResource(R.string.settings_months_fewer, interval.name),
                         onClick = { onChange(interval.id, interval.months - 1) },
-                        size = GarageIconButtonSize.Compact,
+                        size = GarageIconButtonSize.COMPACT,
                         enabled = interval.months > 1,
                     )
                     RollingMonths(interval.months)
@@ -287,7 +289,7 @@ private fun IntervalFields(intervals: List<ServiceInterval>, onChange: (id: Stri
                         GarageIcons.Add,
                         stringResource(R.string.settings_months_more, interval.name),
                         onClick = { onChange(interval.id, interval.months + 1) },
-                        size = GarageIconButtonSize.Compact,
+                        size = GarageIconButtonSize.COMPACT,
                     )
                 },
                 dense = true,
@@ -330,7 +332,7 @@ private fun SettingsScreenLongTextPreview() = SettingsPreviewContent()
 
 @Composable
 private fun SettingsPreviewContent() {
-    SettingsScreenContent(confirmingSignOut = false, sheet = null, currency = "JOD", appearance = AppearanceMode.System, intervals = DefaultServiceIntervals, onEvent = {})
+    SettingsScreenContent(confirmingSignOut = false, sheet = null, currency = "JOD", appearance = AppearanceMode.SYSTEM, intervals = DEFAULT_SERVICE_INTERVALS, onEvent = {})
 }
 
 @ThemePreviews
@@ -345,7 +347,7 @@ private fun SettingsSigningOutPreview() = SettingsSignOutPreviewContent(signingO
 
 @Composable
 private fun SettingsSignOutPreviewContent(signingOut: Boolean) {
-    SettingsScreenContent(confirmingSignOut = true, sheet = null, currency = "JOD", appearance = AppearanceMode.System, intervals = DefaultServiceIntervals, onEvent = {}, signingOut = signingOut)
+    SettingsScreenContent(confirmingSignOut = true, sheet = null, currency = "JOD", appearance = AppearanceMode.SYSTEM, intervals = DEFAULT_SERVICE_INTERVALS, onEvent = {}, signingOut = signingOut)
 }
 
 @ThemePreviews
@@ -353,8 +355,8 @@ private fun SettingsSignOutPreviewContent(signingOut: Boolean) {
 @Composable
 private fun SettingsSheetsPreview() {
     Column(Modifier.padding(GarageDesignTheme.spacing.nr), verticalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.nr)) {
-        GarageCard { IntervalFields(DefaultServiceIntervals, onChange = { _, _ -> }) }
+        GarageCard { IntervalFields(DEFAULT_SERVICE_INTERVALS, onChange = { _, _ -> }) }
         GarageCard { CurrencyOptions("JOD", onSelect = {}) }
-        GarageCard { AppearanceOptions(AppearanceMode.Light, onSelect = {}) }
+        GarageCard { AppearanceOptions(AppearanceMode.LIGHT, onSelect = {}) }
     }
 }

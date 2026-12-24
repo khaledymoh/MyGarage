@@ -12,9 +12,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
-/** The picked car with its records, as one stream for Dash, Log and Insights. */
-data class CarData(val vehicle: Vehicle, val records: List<MaintenanceRecord>)
-
 class CarRecordsLoader @Inject constructor(
     private val vehicleRepository: VehicleRepository,
     private val maintenanceRepository: MaintenanceRepository,
@@ -38,3 +35,6 @@ class CarRecordsLoader @Inject constructor(
         navigator.replaceAll(GarageRoute)
     }
 }
+
+/** The picked car with its records, as one stream for Dash, Log and Insights. */
+data class CarData(val vehicle: Vehicle, val records: List<MaintenanceRecord>)

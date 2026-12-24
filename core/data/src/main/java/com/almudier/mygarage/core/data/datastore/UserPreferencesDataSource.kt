@@ -3,7 +3,6 @@ package com.almudier.mygarage.core.data.datastore
 import kotlinx.coroutines.flow.Flow
 
 interface UserPreferencesDataSource {
-
     val userPreferences: Flow<UserPreferences>
 
     suspend fun current(): UserPreferences

@@ -26,13 +26,15 @@ fun rememberCountUp(value: Double, play: Boolean): State<Double> {
     val shown = remember {
         derivedStateOf { if (progress.value >= 1f) to else from + (to - from) * progress.value }
     }
+
     LaunchedEffect(value) {
         if (value != to) {
             from = shown.value
             to = value
             progress.snapTo(0f)
         }
-        progress.animateTo(1f, tween(COUNT_MILLIS, easing = GarageMotion.EaseOut))
+        progress.animateTo(1f, tween(COUNT_MILLIS, easing = GarageMotion.EASE_OUT))
     }
+
     return shown
 }

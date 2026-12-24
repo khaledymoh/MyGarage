@@ -45,8 +45,8 @@ class UnsavedChangesTest {
 
     @Test
     fun `the type counts only in a saved record`() {
-        assertFalse(new.differsAfter { copy(type = RecordType.Detailing) })
-        assertTrue(saved.differsAfter { copy(type = RecordType.Detailing) })
+        assertFalse(new.differsAfter { copy(type = RecordType.DETAILING) })
+        assertTrue(saved.differsAfter { copy(type = RecordType.DETAILING) })
     }
 
     @Test

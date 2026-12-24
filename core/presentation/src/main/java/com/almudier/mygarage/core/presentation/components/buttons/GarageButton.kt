@@ -40,37 +40,13 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-enum class GarageButtonStyle {
-    /** The main action. Once per screen. */
-    Primary,
-    Secondary,
-
-    /** An action that deletes something. */
-    Danger,
-}
-
-/** Minimum heights; a button grows when its label wraps at a large font size. */
-enum class GarageButtonSize(internal val minHeight: Dp, internal val horizontalPadding: Dp) {
-    /** The action pinned at the bottom of a screen. */
-    Regular(60.dp, 24.dp),
-
-    /** Side by side at the bottom of a sheet. */
-    Sheet(56.dp, 16.dp),
-
-    /** Buttons that sit side by side, as in dialogs. */
-    Medium(52.dp, 16.dp),
-
-    /** An action inside a card. */
-    Small(48.dp, 20.dp),
-}
-
 /** Generic round action button. The label is a slot, so callers decide what goes inside. */
 @Composable
 fun GarageButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    style: GarageButtonStyle = GarageButtonStyle.Primary,
-    size: GarageButtonSize = GarageButtonSize.Regular,
+    style: GarageButtonStyle = GarageButtonStyle.PRIMARY,
+    size: GarageButtonSize = GarageButtonSize.REGULAR,
     enabled: Boolean = true,
     loading: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
@@ -78,14 +54,14 @@ fun GarageButton(
 ) {
     val colors = GarageDesignTheme.colors
     val (container, contentColor) = when (style) {
-        GarageButtonStyle.Primary -> colors.primary to colors.onPrimary
-        GarageButtonStyle.Secondary -> GarageDesignTheme.controlFill to colors.text
-        GarageButtonStyle.Danger -> colors.danger to colors.onDanger
+        GarageButtonStyle.PRIMARY -> colors.primary to colors.onPrimary
+        GarageButtonStyle.SECONDARY -> GarageDesignTheme.controlFill to colors.text
+        GarageButtonStyle.DANGER -> colors.danger to colors.onDanger
     }
     val interaction = remember { MutableInteractionSource() }
     val labelStyle = GarageDesignTheme.typography.label.copy(
         color = contentColor,
-        fontSize = if (size == GarageButtonSize.Regular) 18.sp else 16.sp,
+        fontSize = if (size == GarageButtonSize.REGULAR) 18.sp else 16.sp,
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.Center,
     )
@@ -125,8 +101,8 @@ fun GarageButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    style: GarageButtonStyle = GarageButtonStyle.Primary,
-    size: GarageButtonSize = GarageButtonSize.Regular,
+    style: GarageButtonStyle = GarageButtonStyle.PRIMARY,
+    size: GarageButtonSize = GarageButtonSize.REGULAR,
     enabled: Boolean = true,
     loading: Boolean = false,
     leadingIcon: ImageVector? = null,
@@ -144,6 +120,30 @@ fun GarageButton(
     }
 }
 
+enum class GarageButtonStyle {
+    /** The main action. Once per screen. */
+    PRIMARY,
+    SECONDARY,
+
+    /** An action that deletes something. */
+    DANGER,
+}
+
+/** Minimum heights; a button grows when its label wraps at a large font size. */
+enum class GarageButtonSize(internal val minHeight: Dp, internal val horizontalPadding: Dp) {
+    /** The action pinned at the bottom of a screen. */
+    REGULAR(60.dp, 24.dp),
+
+    /** Side by side at the bottom of a sheet. */
+    SHEET(56.dp, 16.dp),
+
+    /** Buttons that sit side by side, as in dialogs. */
+    MEDIUM(52.dp, 16.dp),
+
+    /** An action inside a card. */
+    SMALL(48.dp, 20.dp),
+}
+
 /** A quiet action in the primary colour: "Reset" in a sheet's title row, "Add another item" under a list. */
 @Composable
 fun GarageTextButton(
@@ -154,6 +154,7 @@ fun GarageTextButton(
     leadingIcon: ImageVector? = null,
 ) {
     val color = GarageDesignTheme.colors.primary
+
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -175,11 +176,11 @@ fun GarageTextButton(
 private fun GarageButtonPreview() {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         GarageButton("Add your first car", onClick = {}, Modifier.fillMaxWidth(), leadingIcon = GarageIcons.Add)
-        GarageButton("Car profile", onClick = {}, Modifier.fillMaxWidth(), style = GarageButtonStyle.Secondary)
-        GarageButton("Delete vehicle", onClick = {}, Modifier.fillMaxWidth(), style = GarageButtonStyle.Danger)
+        GarageButton("Car profile", onClick = {}, Modifier.fillMaxWidth(), style = GarageButtonStyle.SECONDARY)
+        GarageButton("Delete vehicle", onClick = {}, Modifier.fillMaxWidth(), style = GarageButtonStyle.DANGER)
         GarageButton("Save changes", onClick = {}, Modifier.fillMaxWidth(), enabled = false)
         GarageButton("Save", onClick = {}, Modifier.fillMaxWidth(), loading = true)
-        GarageButton("Log it", onClick = {}, size = GarageButtonSize.Small)
+        GarageButton("Log it", onClick = {}, size = GarageButtonSize.SMALL)
         GarageTextButton("Add another item", onClick = {}, leadingIcon = GarageIcons.Add)
     }
 }

@@ -27,7 +27,9 @@ fun Modifier.enterTab(offsetPx: Int): Modifier {
     val start = remember { offsetPx }
     if (start == 0) return this
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(TAB_DURATION, easing = GarageMotion.EaseOut)) }
+
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(TAB_DURATION, easing = GarageMotion.EASE_OUT)) }
+
     return graphicsLayer {
         alpha = START_ALPHA + (1f - START_ALPHA) * progress.value
         translationX = (1f - progress.value) * start

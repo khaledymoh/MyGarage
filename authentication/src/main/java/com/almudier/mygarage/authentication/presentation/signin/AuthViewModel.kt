@@ -22,7 +22,6 @@ class AuthViewModel @Inject constructor(
 ) : BaseMviViewModel<AuthContract.Intent, AuthContract.State, AuthContract.Effect>(
     AuthContract.State()
 ) {
-
     override fun onEvent(intent: AuthContract.Intent) {
         when (intent) {
             is AuthContract.Intent.ContinueWithGoogleClicked -> signIn(intent.activityContext)

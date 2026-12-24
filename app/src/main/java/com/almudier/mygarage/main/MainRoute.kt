@@ -33,5 +33,6 @@ internal fun HandlesBackWhile(active: Boolean, content: @Composable () -> Unit) 
     // The owner applies the change a moment later. Until then nothing would handle back, and a quick
     // second press would close the app.
     SideEffect { owner.navigationEventDispatcher.isEnabled = active }
+
     CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner, content = content)
 }

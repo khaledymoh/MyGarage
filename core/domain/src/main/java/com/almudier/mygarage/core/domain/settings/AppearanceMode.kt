@@ -5,12 +5,12 @@ enum class AppearanceMode(
     /** What is written to storage. Never change it: it must keep reading what older versions saved. */
     val storedValue: String,
 ) {
-    System("system"),
-    Light("light"),
-    Dark("dark");
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark");
 
     companion object {
-        /** Anything missing or unknown, such as a value from a newer version, means [System]. */
-        fun fromStored(value: String?): AppearanceMode = entries.firstOrNull { it.storedValue == value } ?: System
+        /** Anything missing or unknown, such as a value from a newer version, means [SYSTEM]. */
+        fun fromStored(value: String?): AppearanceMode = entries.firstOrNull { it.storedValue == value } ?: SYSTEM
     }
 }

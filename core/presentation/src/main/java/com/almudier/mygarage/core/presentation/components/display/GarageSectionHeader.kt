@@ -23,14 +23,6 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-enum class GarageSectionHeaderStyle {
-    /** Starts a section of content. */
-    Title,
-
-    /** Names a group of rows that explain themselves, as in Settings. */
-    Label,
-}
-
 /**
  * The heading of a section, with an optional trailing slot (count, total, action). Above a card it is
  * [inset] a little to sit with the card's round corner; pass `false` inside a card, to line up with its content.
@@ -39,16 +31,17 @@ enum class GarageSectionHeaderStyle {
 fun GarageSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
-    style: GarageSectionHeaderStyle = GarageSectionHeaderStyle.Title,
+    style: GarageSectionHeaderStyle = GarageSectionHeaderStyle.TITLE,
     inset: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = GarageDesignTheme.colors
     val typography = GarageDesignTheme.typography
     val titleStyle = when (style) {
-        GarageSectionHeaderStyle.Title -> typography.h3
-        GarageSectionHeaderStyle.Label -> typography.label.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.dim)
+        GarageSectionHeaderStyle.TITLE -> typography.h3
+        GarageSectionHeaderStyle.LABEL -> typography.label.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.dim)
     }
+
     Row(
         modifier.fillMaxWidth().padding(horizontal = if (inset) GarageDesignTheme.spacing.xxs else 0.dp),
         horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
@@ -65,6 +58,14 @@ fun GarageSectionHeader(
     }
 }
 
+enum class GarageSectionHeaderStyle {
+    /** Starts a section of content. */
+    TITLE,
+
+    /** Names a group of rows that explain themselves, as in Settings. */
+    LABEL,
+}
+
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
@@ -72,6 +73,6 @@ private fun GarageSectionHeaderPreview() {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GarageSectionHeader("Service reminders")
         GarageSectionHeader("Items", trailing = { Text("9 items") })
-        GarageSectionHeader("Units and format", style = GarageSectionHeaderStyle.Label)
+        GarageSectionHeader("Units and format", style = GarageSectionHeaderStyle.LABEL)
     }
 }

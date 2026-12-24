@@ -43,6 +43,9 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.core.presentation.theme.OnSurface
 
+private val DIALOG_MARGIN = 24.dp
+private val DIALOG_MAX_WIDTH = 420.dp
+
 /**
  * Confirm dialog for destructive or account actions. Title, text and buttons are slots;
  * use [GarageDialogButton] for the actions.
@@ -56,20 +59,18 @@ fun GarageDialog(
     icon: ImageVector? = null,
     text: (@Composable () -> Unit)? = null,
     dismissButton: (@Composable () -> Unit)? = null,
-    tone: GarageTone = GarageTone.Danger,
+    tone: GarageTone = GarageTone.DANGER,
 ) {
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+
     BackUntilWindowHasFocus(onDismissRequest)
     // The platform's own width is too narrow for two buttons side by side on most phones.
     Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         OwnWindowBack {
-            GarageDialogContent(title, confirmButton, modifier.width(min(windowWidth - DialogMargin * 2, DialogMaxWidth)), icon, text, dismissButton, tone)
+            GarageDialogContent(title, confirmButton, modifier.width(min(windowWidth - DIALOG_MARGIN * 2, DIALOG_MAX_WIDTH)), icon, text, dismissButton, tone)
         }
     }
 }
-
-private val DialogMargin = 24.dp
-private val DialogMaxWidth = 420.dp
 
 @Composable
 private fun GarageDialogContent(
@@ -84,6 +85,7 @@ private fun GarageDialogContent(
     val colors = GarageDesignTheme.colors
     val typography = GarageDesignTheme.typography
     val shape = RoundedCornerShape(GarageDesignTheme.radius.xl)
+
     OnSurface {
         Column(
             modifier = modifier
@@ -99,7 +101,7 @@ private fun GarageDialogContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (icon != null) {
-                    val danger = tone == GarageTone.Danger
+                    val danger = tone == GarageTone.DANGER
                     Box(
                         Modifier
                             .padding(bottom = GarageDesignTheme.spacing.nr)
@@ -136,14 +138,14 @@ private fun GarageDialogContent(
 
 /**
  * An action of a [GarageDialog]. The [emphasized] one is filled, in the danger colour for a
- * [GarageTone.Danger] action. While [loading] it shows a spinner and ignores taps.
+ * [GarageTone.DANGER] action. While [loading] it shows a spinner and ignores taps.
  */
 @Composable
 fun GarageDialogButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tone: GarageTone = GarageTone.Default,
+    tone: GarageTone = GarageTone.DEFAULT,
     emphasized: Boolean = false,
     loading: Boolean = false,
 ) {
@@ -152,11 +154,11 @@ fun GarageDialogButton(
         onClick = onClick,
         modifier = modifier,
         style = when {
-            !emphasized -> GarageButtonStyle.Secondary
-            tone == GarageTone.Danger -> GarageButtonStyle.Danger
-            else -> GarageButtonStyle.Primary
+            !emphasized -> GarageButtonStyle.SECONDARY
+            tone == GarageTone.DANGER -> GarageButtonStyle.DANGER
+            else -> GarageButtonStyle.PRIMARY
         },
-        size = GarageButtonSize.Medium,
+        size = GarageButtonSize.MEDIUM,
         loading = loading,
     )
 }
@@ -170,11 +172,11 @@ private fun GarageDialogPreview() {
             GarageDialogContent(
                 title = { Text("Delete this upgrade?") },
                 text = { Text("This removes the upgrade and its 9 items (1,115 JOD). This can't be undone.") },
-                confirmButton = { GarageDialogButton("Delete upgrade", {}, tone = GarageTone.Danger, emphasized = true, loading = deleting) },
+                confirmButton = { GarageDialogButton("Delete upgrade", {}, tone = GarageTone.DANGER, emphasized = true, loading = deleting) },
                 dismissButton = { GarageDialogButton("Cancel", {}) },
                 modifier = Modifier,
                 icon = GarageIcons.Delete,
-                tone = GarageTone.Danger,
+                tone = GarageTone.DANGER,
             )
         }
     }

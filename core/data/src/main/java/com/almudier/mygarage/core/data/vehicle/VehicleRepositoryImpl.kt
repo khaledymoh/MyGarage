@@ -41,7 +41,6 @@ class VehicleRepositoryImpl @Inject constructor(
     private val userPreferences: UserPreferencesDataSource,
     private val networkCaller: FirebaseNetworkCaller,
 ) : VehicleRepository {
-
     private val known = MutableStateFlow(KnownCars())
 
     override fun knownVehicles(): List<Vehicle>? = knownOfSignedInUser()?.all

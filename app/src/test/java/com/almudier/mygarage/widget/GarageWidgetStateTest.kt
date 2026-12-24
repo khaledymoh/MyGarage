@@ -92,7 +92,7 @@ class GarageWidgetStateTest {
 
     @Test
     fun `records without any tracked service`() = runTest {
-        val state = ready(record("2026-10-01", 500.0, "Exhaust", RecordType.Upgrade))
+        val state = ready(record("2026-10-01", 500.0, "Exhaust", RecordType.UPGRADE))
         assertEquals(500.0, state.total, 0.0)
         assertTrue(state.isNothingLogged)
     }
@@ -111,7 +111,7 @@ class GarageWidgetStateTest {
             record("2026-04-10", 50.0, "Engine oil"),
         )
         assertEquals("Engine oil", state.urgent?.interval?.name)
-        assertEquals(ReminderState.Overdue, state.urgent?.state)
+        assertEquals(ReminderState.OVERDUE, state.urgent?.state)
         assertEquals(-6L, state.urgent?.daysLeft)
         assertEquals(state.urgent, state.reminders.first())
     }
@@ -120,18 +120,18 @@ class GarageWidgetStateTest {
     fun `this month and the four months`() = runTest {
         val state = ready(
             record("2026-06-30", 7.0, "Engine oil"),
-            record("2026-09-05", 1165.0, "Exhaust", RecordType.Upgrade),
-            record("2026-10-05", 950.0, "Wheels", RecordType.Upgrade),
-            record("2026-10-06", 10.0, "Wash", RecordType.Detailing),
+            record("2026-09-05", 1165.0, "Exhaust", RecordType.UPGRADE),
+            record("2026-10-05", 950.0, "Wheels", RecordType.UPGRADE),
+            record("2026-10-06", 10.0, "Wash", RecordType.DETAILING),
         )
         assertEquals((7..10).map { YearMonth.of(2026, it) }, state.months.map { it.month })
         assertEquals(listOf(0.0, 0.0, 1165.0, 960.0), state.months.map { it.total })
         assertEquals(960.0, state.thisMonth, 0.0)
         assertEquals(2132.0, state.total, 0.0)
-        assertEquals(2115.0, state.byType.getValue(RecordType.Upgrade), 0.0)
+        assertEquals(2115.0, state.byType.getValue(RecordType.UPGRADE), 0.0)
     }
 
-    private fun record(date: String, cost: Double, service: String, type: RecordType = RecordType.Maintenance) =
+    private fun record(date: String, cost: Double, service: String, type: RecordType = RecordType.MAINTENANCE) =
         MaintenanceRecord(date + service, "car", date, 0, "", cost, items = listOf(MaintenanceItem(service)), type = type)
 }
 
@@ -156,7 +156,7 @@ private class FakeMaintenance(private val records: Flow<List<MaintenanceRecord>>
 private class FakeSettings : AppSettingsRepository {
     override val selectedVehicleId = MutableStateFlow<String?>("car")
     override val currency = MutableStateFlow("JOD")
-    override val appearance = MutableStateFlow(AppearanceMode.System)
+    override val appearance = MutableStateFlow(AppearanceMode.SYSTEM)
     override val serviceIntervals = MutableStateFlow(emptyList<ServiceInterval>())
     override suspend fun selectVehicle(id: String?) = Unit
     override suspend fun setCurrency(code: String) = Unit

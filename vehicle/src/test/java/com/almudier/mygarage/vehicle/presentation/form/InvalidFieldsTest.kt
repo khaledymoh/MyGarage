@@ -17,12 +17,12 @@ class InvalidFieldsTest {
 
     @Test
     fun `a year or mileage that is not a number is wrong`() =
-        assertEquals(listOf(VehicleField.Year, VehicleField.Mileage), check(year = "x", mileage = "9999999999"))
+        assertEquals(listOf(VehicleField.YEAR, VehicleField.MILEAGE), check(year = "x", mileage = "9999999999"))
 
     @Test
     fun `mileage may equal the latest service but not be below it`() {
         assertEquals(emptyList<VehicleField>(), check(mileage = "48600", min = 48600))
-        assertEquals(listOf(VehicleField.Mileage), check(mileage = "48599", min = 48600))
+        assertEquals(listOf(VehicleField.MILEAGE), check(mileage = "48599", min = 48600))
     }
 
     @Test

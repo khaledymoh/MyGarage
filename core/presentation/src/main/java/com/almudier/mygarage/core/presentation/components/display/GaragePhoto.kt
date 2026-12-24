@@ -20,6 +20,7 @@ fun rememberPhotoModel(photo: String?): Any? = remember(photo) { photoModel(phot
 @Composable
 fun rememberSharedPhotoModel(photo: String): Any {
     val context = LocalContext.current
+
     return remember(photo, context) {
         // A photo that was just picked can be a full camera image, too large to decode whole.
         if (!photo.startsWith("data:")) return@remember photo

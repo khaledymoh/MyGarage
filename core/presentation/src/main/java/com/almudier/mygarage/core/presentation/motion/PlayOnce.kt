@@ -27,7 +27,9 @@ fun rememberPlayOnce(key: Any? = Unit): Boolean {
     val animated = rememberAnimationsEnabled()
     var played by rememberSaveable(key) { mutableStateOf(false) }
     val play = remember(key) { animated && !played }
+
     LaunchedEffect(key) { played = true }
+
     return play
 }
 
@@ -35,6 +37,7 @@ fun rememberPlayOnce(key: Any? = Unit): Boolean {
 private fun rememberAnimationsEnabled(): Boolean {
     val context = LocalContext.current
     val inPreview = LocalInspectionMode.current
+
     return remember(context, inPreview) { !inPreview && animationsEnabled(context) }
 }
 

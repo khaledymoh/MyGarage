@@ -8,11 +8,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class SnackbarEvent(
-    @param:StringRes val messageRes: Int,
-    val type: GarageSnackbarType,
-)
-
 @Singleton
 class SnackbarManager @Inject constructor() {
     private val _events = MutableSharedFlow<SnackbarEvent>(
@@ -21,13 +16,18 @@ class SnackbarManager @Inject constructor() {
     )
     val events: SharedFlow<SnackbarEvent> = _events.asSharedFlow()
 
-    fun showError(@StringRes messageRes: Int) = show(messageRes, GarageSnackbarType.Error)
+    fun showError(@StringRes messageRes: Int) = show(messageRes, GarageSnackbarType.ERROR)
 
-    fun showSuccess(@StringRes messageRes: Int) = show(messageRes, GarageSnackbarType.Success)
+    fun showSuccess(@StringRes messageRes: Int) = show(messageRes, GarageSnackbarType.SUCCESS)
 
-    fun showInfo(@StringRes messageRes: Int) = show(messageRes, GarageSnackbarType.Info)
+    fun showInfo(@StringRes messageRes: Int) = show(messageRes, GarageSnackbarType.INFO)
 
     private fun show(@StringRes messageRes: Int, type: GarageSnackbarType) {
         _events.tryEmit(SnackbarEvent(messageRes, type))
     }
 }
+
+data class SnackbarEvent(
+    @param:StringRes val messageRes: Int,
+    val type: GarageSnackbarType,
+)

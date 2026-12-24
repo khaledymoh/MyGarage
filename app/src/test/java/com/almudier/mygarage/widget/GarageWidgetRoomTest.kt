@@ -60,25 +60,25 @@ class GarageWidgetRoomTest {
 
     @Test
     fun `layout follows the size`() {
-        assertEquals(WidgetLayout.Small, widgetLayout(small, 1f))
-        assertEquals(WidgetLayout.Small, widgetLayout(DpSize(173.dp, 364.dp), 1f))
-        assertEquals(WidgetLayout.Medium, widgetLayout(medium, 1f))
-        assertEquals(WidgetLayout.Medium, widgetLayout(DpSize(230.dp, 299.dp), 1f))
-        assertEquals(WidgetLayout.Large, widgetLayout(DpSize(230.dp, 300.dp), 1f))
-        assertEquals(WidgetLayout.Large, widgetLayout(DpSize(230.dp, 300.dp), 1.3f))
-        assertEquals(WidgetLayout.Large, widgetLayout(large, 1f))
+        assertEquals(WidgetLayout.SMALL, widgetLayout(small, 1f))
+        assertEquals(WidgetLayout.SMALL, widgetLayout(DpSize(173.dp, 364.dp), 1f))
+        assertEquals(WidgetLayout.MEDIUM, widgetLayout(medium, 1f))
+        assertEquals(WidgetLayout.MEDIUM, widgetLayout(DpSize(230.dp, 299.dp), 1f))
+        assertEquals(WidgetLayout.LARGE, widgetLayout(DpSize(230.dp, 300.dp), 1f))
+        assertEquals(WidgetLayout.LARGE, widgetLayout(DpSize(230.dp, 300.dp), 1.3f))
+        assertEquals(WidgetLayout.LARGE, widgetLayout(large, 1f))
     }
 
     @Test
     fun `two rows on a phone with tall cells are medium with three services`() {
         val size = DpSize(373.dp, 244.dp)
-        assertEquals(WidgetLayout.Medium, widgetLayout(size, 1f))
+        assertEquals(WidgetLayout.MEDIUM, widgetLayout(size, 1f))
         assertEquals(3, mediumRoom(size, 1f).services)
     }
 
     @Test
     fun `large becomes medium when the font leaves no room for a service`() {
-        assertEquals(WidgetLayout.Medium, widgetLayout(DpSize(230.dp, 300.dp), 2f))
+        assertEquals(WidgetLayout.MEDIUM, widgetLayout(DpSize(230.dp, 300.dp), 2f))
     }
 
     @Test
@@ -189,16 +189,16 @@ class GarageWidgetRoomTest {
 
     @Test
     fun `bars are in proportion to the highest month`() {
-        val month = MonthSpend(YearMonth.of(2026, 9), mapOf(RecordType.Upgrade to 500.0))
-        assertEquals(28f, barHeights(month, 1000.0, 56.dp).getValue(RecordType.Upgrade).value, 0.01f)
+        val month = MonthSpend(YearMonth.of(2026, 9), mapOf(RecordType.UPGRADE to 500.0))
+        assertEquals(28f, barHeights(month, 1000.0, 56.dp).getValue(RecordType.UPGRADE).value, 0.01f)
         assertTrue(barHeights(month.copy(byType = RecordType.entries.associateWith { 0.0 }), 1000.0, 56.dp).isEmpty())
     }
 
     @Test
     fun `small parts stay visible and the bar stays in the chart`() {
-        val month = MonthSpend(YearMonth.of(2026, 9), mapOf(RecordType.Maintenance to 1.0, RecordType.Upgrade to 5000.0, RecordType.Detailing to 1.0))
+        val month = MonthSpend(YearMonth.of(2026, 9), mapOf(RecordType.MAINTENANCE to 1.0, RecordType.UPGRADE to 5000.0, RecordType.DETAILING to 1.0))
         val heights = barHeights(month, 5002.0, 56.dp)
-        assertEquals(4.dp, heights.getValue(RecordType.Maintenance))
+        assertEquals(4.dp, heights.getValue(RecordType.MAINTENANCE))
         assertEquals(52f, heights.values.sumOf { it.value.toDouble() }.toFloat(), 0.01f)
         val lower = barHeights(month, 10_004.0, 56.dp)
         assertEquals(24f, lower.values.sumOf { it.value.toDouble() }.toFloat(), 0.01f)

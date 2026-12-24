@@ -34,7 +34,7 @@ import androidx.lifecycle.viewModelScope
 import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.maintenance.totalsByType
 import com.almudier.mygarage.core.domain.settings.AppSettingsRepository
-import com.almudier.mygarage.core.domain.vehicle.EmptyVehicle
+import com.almudier.mygarage.core.domain.vehicle.EMPTY_VEHICLE
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
@@ -95,7 +95,7 @@ import kotlinx.coroutines.launch
 object VehicleProfileContract {
     data class State(
         /** While [isLoading] this is the car as last seen, or empty. */
-        val vehicle: Vehicle = EmptyVehicle,
+        val vehicle: Vehicle = EMPTY_VEHICLE,
         val records: List<MaintenanceRecord> = emptyList(),
         val isLoading: Boolean = true,
         /** Loading ended without any records to show. */
@@ -125,7 +125,6 @@ class VehicleProfileViewModel @Inject constructor(
     private val appSettings: AppSettingsRepository,
     private val snackbarManager: SnackbarManager,
 ) : BaseMviViewModel<Intent, VehicleProfileContract.State, VehicleProfileContract.Effect>(VehicleProfileContract.State()) {
-
     private var vehicleId: String? = null
     private var loadJob: Job? = null
 
@@ -195,7 +194,9 @@ class VehicleProfileViewModel @Inject constructor(
 @Composable
 fun VehicleProfileScreen(route: VehicleProfileRoute, viewModel: VehicleProfileViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
     LaunchedEffect(route.vehicleId) { viewModel.onEvent(Intent.Load(route.vehicleId)) }
+
     VehicleProfileContent(
         vehicle = state.vehicle,
         records = state.records,
@@ -219,6 +220,7 @@ fun VehicleProfileContent(
 ) {
     val spacing = GarageDesignTheme.spacing
     val play = rememberPlayOnce()
+
     GarageScaffold(
         topBar = {
             GarageTopBar(
@@ -230,7 +232,7 @@ fun VehicleProfileContent(
                         GarageIcons.Delete,
                         stringResource(R.string.profile_delete),
                         onClick = { onEvent(Intent.AskDelete) },
-                        style = GarageIconButtonStyle.Danger,
+                        style = GarageIconButtonStyle.DANGER,
                         enabled = !isLoading && !loadFailed && !isDeleting,
                     )
                 },
@@ -278,6 +280,7 @@ fun VehicleProfileContent(
 @Composable
 private fun Specs(vehicle: Vehicle, modifier: Modifier) {
     val none = stringResource(R.string.profile_none)
+
     GarageListGroup(modifier.fillMaxWidth(), dividerInset = 0.dp) {
         SpecPair(
             stringResource(R.string.profile_last_odometer) to stringResource(R.string.profile_km, formatNumber(vehicle.mileage)),
@@ -295,6 +298,7 @@ private fun Specs(vehicle: Vehicle, modifier: Modifier) {
 private fun SpecPair(start: Pair<String, String>, end: Pair<String, String>) {
     val line = GarageDesignTheme.colors.line
     val stroke = GarageDesignTheme.stroke.thin
+
     Row(
         Modifier.height(IntrinsicSize.Min).drawBehind {
             drawLine(line, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), stroke.toPx())
@@ -308,6 +312,7 @@ private fun SpecPair(start: Pair<String, String>, end: Pair<String, String>) {
 @Composable
 private fun Spec(label: String, value: String, modifier: Modifier) {
     val typography = GarageDesignTheme.typography
+
     Column(modifier.padding(horizontal = GarageDesignTheme.spacing.nr, vertical = 10.dp).semantics(mergeDescendants = true) {}) {
         Text(label, style = typography.caption)
         Text(value, style = typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
@@ -318,6 +323,7 @@ private fun Spec(label: String, value: String, modifier: Modifier) {
 @Composable
 private fun AtAGlance(records: List<MaintenanceRecord>) {
     val totals = remember(records) { totalsByType(records) }
+
     GarageListGroup(Modifier.fillMaxWidth()) {
         RecordType.entries.forEach { type ->
             GarageListItem(
@@ -333,9 +339,9 @@ private fun AtAGlance(records: List<MaintenanceRecord>) {
 
 @Composable
 private fun countText(type: RecordType, records: List<MaintenanceRecord>): String = when (type) {
-    RecordType.Maintenance -> pluralStringResource(R.plurals.profile_visits, records.size, records.size)
-    RecordType.Detailing -> pluralStringResource(R.plurals.profile_washes, records.size, records.size)
-    RecordType.Upgrade -> {
+    RecordType.MAINTENANCE -> pluralStringResource(R.plurals.profile_visits, records.size, records.size)
+    RecordType.DETAILING -> pluralStringResource(R.plurals.profile_washes, records.size, records.size)
+    RecordType.UPGRADE -> {
         val items = records.sumOf { it.items.size }
         listOf(
             pluralStringResource(CoreR.plurals.records_count, records.size, records.size),
@@ -347,6 +353,7 @@ private fun countText(type: RecordType, records: List<MaintenanceRecord>): Strin
 @Composable
 private fun DeleteDialog(vehicle: Vehicle, records: List<MaintenanceRecord>, onEvent: (Intent) -> Unit) {
     val name = listOf(vehicle.manufacturer, vehicle.displayName).filter { it.isNotBlank() }.joinToString(" ")
+
     GarageDialog(
         onDismissRequest = { onEvent(Intent.CancelDelete) },
         icon = GarageIcons.Delete,
@@ -370,25 +377,25 @@ private fun DeleteDialog(vehicle: Vehicle, records: List<MaintenanceRecord>, onE
             GarageDialogButton(
                 stringResource(R.string.profile_delete),
                 onClick = { onEvent(Intent.ConfirmDelete) },
-                tone = GarageTone.Danger,
+                tone = GarageTone.DANGER,
                 emphasized = true,
             )
         },
     )
 }
 
-private val previewCar = Vehicle("v", "BMW", "330e", 2020, "M Sport", 98000, "21-88330", vin = "WBA5P7C0XXXXX4821", color = "White")
+private val PREVIEW_CAR = Vehicle("v", "BMW", "330e", 2020, "M Sport", 98000, "21-88330", vin = "WBA5P7C0XXXXX4821", color = "White")
 
-private val previewRecords = listOf(
+private val PREVIEW_RECORDS = listOf(
     MaintenanceRecord("1", "v", "2026-10-12", 98000, "Bavaria Motors", 50.0, items = listOf(MaintenanceItem("Brake oil"))),
-    MaintenanceRecord("2", "v", "2026-10-12", 0, "Tune Lab", 2115.0, items = List(12) { MaintenanceItem("Part $it") }, type = RecordType.Upgrade),
-    MaintenanceRecord("3", "v", "2026-10-12", 0, "", 22.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
+    MaintenanceRecord("2", "v", "2026-10-12", 0, "Tune Lab", 2115.0, items = List(12) { MaintenanceItem("Part $it") }, type = RecordType.UPGRADE),
+    MaintenanceRecord("3", "v", "2026-10-12", 0, "", 22.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.DETAILING),
 )
 
 @Composable
 private fun ProfilePreviewContent(
-    vehicle: Vehicle = previewCar,
-    records: List<MaintenanceRecord> = previewRecords,
+    vehicle: Vehicle = PREVIEW_CAR,
+    records: List<MaintenanceRecord> = PREVIEW_RECORDS,
     isLoading: Boolean = false,
     loadFailed: Boolean = false,
     showDelete: Boolean = false,
@@ -420,12 +427,12 @@ private fun VehicleProfileLoadFailedPreview() = ProfilePreviewContent(records = 
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun VehicleProfileNoDetailsPreview() =
-    ProfilePreviewContent(previewCar.copy(plate = "", vin = "", color = "", year = 0), records = emptyList())
+    ProfilePreviewContent(PREVIEW_CAR.copy(plate = "", vin = "", color = "", year = 0), records = emptyList())
 
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun VehicleProfileLongTextPreview() = ProfilePreviewContent(
-    previewCar.copy(manufacturer = "Mercedes-Benz", model = "E 300 de Estate", trim = "AMG Line Premium Plus", color = "Obsidian black metallic"),
-    previewRecords.map { it.copy(totalCost = 123456.75) },
+    PREVIEW_CAR.copy(manufacturer = "Mercedes-Benz", model = "E 300 de Estate", trim = "AMG Line Premium Plus", color = "Obsidian black metallic"),
+    PREVIEW_RECORDS.map { it.copy(totalCost = 123456.75) },
 )

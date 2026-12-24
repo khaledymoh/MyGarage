@@ -8,12 +8,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LastLoggedTest {
-
     private fun record(
         date: String,
         place: String,
         vararg items: MaintenanceItem,
-        type: RecordType = RecordType.Detailing,
+        type: RecordType = RecordType.DETAILING,
     ) = MaintenanceRecord(id = date + place, vehicleId = "v", date = date, mileage = 0, workshop = place, items = items.toList(), type = type)
 
     private fun lastWash(vararg records: MaintenanceRecord) = lastDetailing(records.toList(), "Car wash")
@@ -38,8 +37,8 @@ class LastLoggedTest {
     fun `other services and other types don't count`() {
         val wash = record("2026-09-06", "Shine", MaintenanceItem("Car wash", 5.0))
         val wax = record("2026-10-12", "Wax place", MaintenanceItem("Wax", 40.0))
-        val maintenance = record("2026-10-13", "Bavaria", MaintenanceItem("Car wash", 8.0), type = RecordType.Maintenance)
-        val upgrade = record("2026-10-14", "Tune Lab", MaintenanceItem("Car wash", 9.0), type = RecordType.Upgrade)
+        val maintenance = record("2026-10-13", "Bavaria", MaintenanceItem("Car wash", 8.0), type = RecordType.MAINTENANCE)
+        val upgrade = record("2026-10-14", "Tune Lab", MaintenanceItem("Car wash", 9.0), type = RecordType.UPGRADE)
         assertEquals(LastLogged(5.0, "Shine"), lastWash(upgrade, maintenance, wax, wash))
     }
 

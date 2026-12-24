@@ -6,8 +6,8 @@ import org.gradle.api.artifacts.ProjectDependency
 /**
  * `app.module.graph` (root project only): registers `checkModuleGraph`, which fails the build when a module depends
  * on something the architecture forbids. It also runs `checkPackageStructure`, which fails on misplaced classes and
- * separate preview files. `checkDocSizes` keeps the agent files short. The rules are in [ModuleRules], [PackageRules]
- * and [DocRules].
+ * separate preview files. `checkCodeStyle` checks names and order, `checkDocSizes` keeps the agent files short. The
+ * rules are in [ModuleRules], [PackageRules], [CodeStyleRules] and [DocRules].
  */
 class ModuleGraphConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -58,6 +58,22 @@ class ModuleGraphConventionPlugin : Plugin<Project> {
                 logger.lifecycle("Module graph OK")
             }
         }
+        val kotlinSources = sources.filter { it.extension == "kt" }
+        target.tasks.register("checkCodeStyle") {
+            group = "verification"
+            description = "Fails on enum values that aren't ALL_CAPS and on an init block above a property."
+            inputs.files(kotlinSources)
+            doLast {
+                val found = kotlinSources.files.sorted()
+                    .flatMap { CodeStyleRules.violations(it.relativeTo(rootDir).invariantSeparatorsPath, it.readText()) }
+                if (found.isNotEmpty()) {
+                    throw GradleException(
+                        "Code style violations (see the code-style skill):\n" + found.joinToString("\n") { "  - $it" },
+                    )
+                }
+                logger.lifecycle("Code style OK")
+            }
+        }
         val docs = target.files("AGENTS.md", "bugs.md", "progress.md") +
             target.fileTree("docs/modules") { include("*.md") }
         target.tasks.register("checkDocSizes") {
@@ -87,20 +103,18 @@ class ModuleGraphConventionPlugin : Plugin<Project> {
 object ModuleRules {
     private const val TESTING = ":core:testing"
 
-    private val checkedConfigurations = setOf(
+    private val CHECKED_CONFIGURATIONS = setOf(
         "api", "implementation", "compileOnly", "runtimeOnly", "debugImplementation", "releaseImplementation",
     )
 
-    private val pureKotlin = setOf(":core:domain", ":core:common")
-
-    private enum class Kind { App, Core, Resources, Api, Feature }
+    private val PURE_KOTLIN = setOf(":core:domain", ":core:common")
 
     private fun kind(path: String): Kind = when {
-        path == ":app" -> Kind.App
-        path == ":core" || path.startsWith(":core:") -> Kind.Core
-        path == ":resources" -> Kind.Resources
-        path.endsWith(":api") -> Kind.Api
-        else -> Kind.Feature
+        path == ":app" -> Kind.APP
+        path == ":core" || path.startsWith(":core:") -> Kind.CORE
+        path == ":resources" -> Kind.RESOURCES
+        path.endsWith(":api") -> Kind.API
+        else -> Kind.FEATURE
     }
 
     /** What is wrong with [from] depending on [to] through [configuration], or null when it follows the rules. */
@@ -108,7 +122,7 @@ object ModuleRules {
         to == TESTING ->
             "$from depends on $TESTING with $configuration; only testImplementation may use it"
                 .takeIf { from != TESTING && configuration != "testImplementation" }
-        configuration in checkedConfigurations -> violation(from, to)
+        configuration in CHECKED_CONFIGURATIONS -> violation(from, to)
         else -> null
     }
 
@@ -117,20 +131,22 @@ object ModuleRules {
         val toKind = kind(to)
         return when {
             // Holds only strings, and the convention plugins add it to every module.
-            toKind == Kind.Resources -> null
+            toKind == Kind.RESOURCES -> null
             from == ":core:common" ->
                 "$from is the bottom layer and must not depend on $to"
-            from in pureKotlin && to != ":core:common" ->
+            from in PURE_KOTLIN && to != ":core:common" ->
                 "$from is pure Kotlin and may depend only on :core:common, not $to"
             from == ":core:presentation" && to == ":core:data" ->
                 ":core:presentation must not depend on :core:data (go through :core:domain)"
-            fromKind == Kind.Core && (toKind == Kind.Feature || toKind == Kind.Api) ->
+            fromKind == Kind.CORE && (toKind == Kind.FEATURE || toKind == Kind.API) ->
                 "core module $from must not depend on feature module $to"
-            fromKind == Kind.Api && toKind != Kind.Api && to !in pureKotlin ->
+            fromKind == Kind.API && toKind != Kind.API && to !in PURE_KOTLIN ->
                 "$from is an :api module and may depend only on :core:domain, :core:common or other :api modules, not $to"
-            toKind == Kind.Feature && fromKind != Kind.App ->
+            toKind == Kind.FEATURE && fromKind != Kind.APP ->
                 "$from depends on the feature implementation $to; depend on $to:api instead"
             else -> null
         }
     }
+
+    private enum class Kind { APP, CORE, RESOURCES, API, FEATURE }
 }

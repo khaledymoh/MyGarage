@@ -45,6 +45,17 @@ import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 
+/** What an element opens is larger than the element, so growing means opening and shrinking means going back. */
+private val SHARED_BOUNDS_TRANSFORM = BoundsTransform { initial, target ->
+    GarageMotion.moveSpring(Rect(1f, 1f, 1f, 1f)).playedInFull(if (target.width >= initial.width) OPENING_STALL else CLOSING_STALL)
+}
+
+/** [SHARED_BOUNDS_TRANSFORM] during the back gesture. */
+private val FOLLOW_FINGER_BOUNDS = BoundsTransform { _, _ -> GarageMotion.followFinger() }
+
+/** The clip mustn't cut off the shadow of the button. */
+private val SHADOW_ROOM = 32.dp
+
 /** Identifies one element on two screens: the same [part] (such as "icon") of the same item [id]. */
 data class GarageSharedKey(val part: String, val id: String)
 
@@ -54,15 +65,7 @@ internal val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionSco
 /** The app-level navigation scope, set by a shell that has its own inner navigation. */
 private val LocalShellScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
-/** What an element opens is larger than the element, so growing means opening and shrinking means going back. */
-private val SharedBoundsTransform = BoundsTransform { initial, target ->
-    GarageMotion.moveSpring(Rect(1f, 1f, 1f, 1f)).playedInFull(if (target.width >= initial.width) OPENING_STALL else CLOSING_STALL)
-}
-
-/** [SharedBoundsTransform] during the back gesture. */
-private val FollowFinger = BoundsTransform { _, _ -> GarageMotion.followFinger() }
-
-internal fun boundsTransform(byFinger: Boolean): BoundsTransform = if (byFinger) FollowFinger else SharedBoundsTransform
+internal fun boundsTransform(byFinger: Boolean): BoundsTransform = if (byFinger) FOLLOW_FINGER_BOUNDS else SHARED_BOUNDS_TRANSFORM
 
 /**
  * The animation [choose] gives at the moment something starts to move with it, told whether that is under a finger.
@@ -84,6 +87,7 @@ internal class ChosenAtStart<T>(
 @Composable
 private fun turningBoundsTransform(): BoundsTransform {
     val swipeBack = LocalSwipeBack.current
+
     return remember(swipeBack) {
         BoundsTransform { initial, target ->
             ChosenAtStart(swipeBack) { byFinger -> boundsTransform(byFinger).createAnimationSpec(initial, target) }
@@ -100,6 +104,7 @@ private fun turningBoundsTransform(): BoundsTransform {
 @Composable
 internal fun AnimatedVisibilityScope.isDrivenByFinger(): Boolean {
     val swipeBack = LocalSwipeBack.current ?: return false
+
     return remember(swipeBack, transition.currentState, transition.targetState) { swipeBack.isInProgress }
 }
 
@@ -135,6 +140,7 @@ fun GarageSharedShell(content: @Composable () -> Unit) {
 fun Modifier.garageSharedElement(key: GarageSharedKey): Modifier {
     val shared = LocalSharedTransitionScope.current ?: return this
     val scope = currentScreenScope() ?: return this
+
     return with(shared) {
         this@garageSharedElement.sharedElement(
             sharedContentState = rememberSharedContentState(key),
@@ -162,6 +168,7 @@ fun Modifier.garageSharedContainer(key: GarageSharedKey, isOpened: Boolean, butt
     val swipeBack = LocalSwipeBack.current
     val byFinger = scope.isDrivenByFinger()
     val lateFade = remember(swipeBack) { ChosenAtStart(swipeBack, ::lateFade) }
+
     return with(shared) {
         this@garageSharedContainer.sharedBounds(
             sharedContentState = rememberSharedContentState(key),
@@ -186,6 +193,7 @@ fun Modifier.garageSharedContainer(key: GarageSharedKey, isOpened: Boolean, butt
 @Composable
 fun Modifier.tapsWhereItRests(onTap: () -> Unit): Modifier {
     val currentOnTap by rememberUpdatedState(onTap)
+
     return this
         // The button is drawn above everything while it is stretched, so this only cuts off its touches.
         .graphicsLayer {
@@ -201,11 +209,8 @@ fun Modifier.tapsWhereItRests(onTap: () -> Unit): Modifier {
 
 private object InPlace : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Rectangle(size.toRect().inflate(with(density) { ShadowRoom.toPx() }))
+        Outline.Rectangle(size.toRect().inflate(with(density) { SHADOW_ROOM.toPx() }))
 }
-
-/** The clip mustn't cut off the shadow of the button. */
-private val ShadowRoom = 32.dp
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 private object NoClip : SharedTransitionScope.OverlayClip {
@@ -254,6 +259,7 @@ private fun Modifier.clipToContainer(scope: AnimatedVisibilityScope, buttonRadiu
         },
         label = "containerClip",
     ) { if (it == EnterExitState.Visible) 1f else 0f }
+
     return graphicsLayer {
         if (progress < 1f) {
             clip = true
@@ -282,5 +288,6 @@ private class ContainerShape(private val progress: Float, private val buttonRadi
 internal fun currentScreenScope(): AnimatedVisibilityScope? {
     val inner = LocalNavAnimatedContentScope.current
     val shell = LocalShellScope.current ?: return inner
+
     return shell.takeIf { inner.transition.targetState == EnterExitState.Visible }
 }

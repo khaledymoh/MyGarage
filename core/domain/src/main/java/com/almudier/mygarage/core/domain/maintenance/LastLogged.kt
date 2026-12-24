@@ -11,7 +11,7 @@ data class LastLogged(val cost: Double, val place: String)
 /** The newest detailing record in [records] with an item named [service], or null. On equal dates the first in the list wins. */
 fun lastDetailing(records: List<MaintenanceRecord>, service: String): LastLogged? =
     records
-        .filter { it.type == RecordType.Detailing }
+        .filter { it.type == RecordType.DETAILING }
         .mapNotNull { record -> record.items.firstOrNull { it.isNamed(service) }?.let { record to it } }
         .maxByOrNull { (record, _) -> runCatching { LocalDate.parse(record.date) }.getOrDefault(LocalDate.MIN) }
         ?.let { (record, item) -> LastLogged(item.costWithLabor, record.workshop.trim()) }

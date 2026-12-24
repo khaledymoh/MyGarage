@@ -59,6 +59,7 @@ fun GarageFieldGroup(modifier: Modifier = Modifier, content: @Composable ColumnS
     val colors = GarageDesignTheme.colors
     val stroke = GarageDesignTheme.stroke.thin
     val shape = RoundedCornerShape(GarageDesignTheme.radius.group)
+
     OnSurface {
         Column(
             modifier.fillMaxWidth().clip(shape).background(colors.surface).border(stroke, colors.outline, shape).padding(stroke),
@@ -86,6 +87,7 @@ fun GarageFieldRow(
 ) {
     val lineColor = GarageDesignTheme.colors.outline
     val stroke = GarageDesignTheme.stroke.thin
+
     Column(
         modifier.fillMaxWidth().drawBehind {
             if (!isLast) {
@@ -138,6 +140,7 @@ private fun Fields(
     val lineColor = GarageDesignTheme.colors.outline
     val stroke = GarageDesignTheme.stroke.thin
     var startHeight by remember { mutableIntStateOf(0) }
+
     Layout(
         content = {
             val startShape = joinedShape(
@@ -199,6 +202,7 @@ private fun Fields(
 private fun joinedShape(topStart: Boolean, topEnd: Boolean, bottomStart: Boolean, bottomEnd: Boolean): Shape {
     val radius = GarageDesignTheme.radius.group - GarageDesignTheme.stroke.thin
     fun corner(rounded: Boolean) = if (rounded) radius else 0.dp
+
     return RoundedCornerShape(corner(topStart), corner(topEnd), corner(bottomEnd), corner(bottomStart))
 }
 

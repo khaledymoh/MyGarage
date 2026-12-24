@@ -28,6 +28,8 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
+private const val CHROME_PACKAGE = "com.android.chrome"
+
 /**
  * Offers a newer release. A required update can't be dismissed (no swipe, back or tap outside);
  * an optional one has "Later".
@@ -35,6 +37,7 @@ import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 @Composable
 fun UpdateSheet(update: AppUpdate, onLater: () -> Unit) {
     val context = LocalContext.current
+
     GarageBottomSheet(onDismissRequest = onLater, dismissible = !update.required) {
         UpdateContent(update.versionName, update.required, onUpdate = { openInChrome(context, update.url) }, onLater = onLater)
     }
@@ -44,6 +47,7 @@ fun UpdateSheet(update: AppUpdate, onLater: () -> Unit) {
 private fun UpdateContent(versionName: String, required: Boolean, onUpdate: () -> Unit, onLater: () -> Unit) {
     val spacing = GarageDesignTheme.spacing
     val typography = GarageDesignTheme.typography
+
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         GarageArt(Modifier.width(96.dp))
         Text(
@@ -61,7 +65,7 @@ private fun UpdateContent(versionName: String, required: Boolean, onUpdate: () -
             GarageButton(
                 stringResource(R.string.update_later),
                 onClick = onLater,
-                style = GarageButtonStyle.Secondary,
+                style = GarageButtonStyle.SECONDARY,
                 modifier = Modifier.padding(top = spacing.xs).fillMaxWidth(),
             )
         }
@@ -80,8 +84,6 @@ private fun openInChrome(context: Context, url: String) {
         runCatching { context.startActivity(intent) }
     }
 }
-
-private const val CHROME_PACKAGE = "com.android.chrome"
 
 @Composable
 private fun UpdatePreviewContent(required: Boolean) {

@@ -21,7 +21,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object UserPreferencesModule {
-
     @Provides
     @Singleton
     fun provideJson(): Json = Json {

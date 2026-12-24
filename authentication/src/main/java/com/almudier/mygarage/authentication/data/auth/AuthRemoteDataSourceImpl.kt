@@ -29,7 +29,6 @@ class AuthRemoteDataSourceImpl @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
     private val networkCaller: FirebaseNetworkCaller,
 ): AuthRemoteDataSource {
-
     override suspend fun getGoogleIdToken(activityContext: Context): Result<String> = runCatching {
         val option = GetSignInWithGoogleOption
             .Builder(appContext.getString(R.string.google_server_client_id))

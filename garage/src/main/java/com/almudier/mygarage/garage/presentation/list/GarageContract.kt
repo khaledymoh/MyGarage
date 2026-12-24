@@ -8,7 +8,6 @@ import com.almudier.mygarage.core.presentation.mvi.UiIntent
 import com.almudier.mygarage.core.presentation.mvi.UiState
 
 object GarageContract {
-
     data class State(
         val vehicles: List<Vehicle> = emptyList(),
         /** By car. A car whose records are still loading, or couldn't be loaded, is missing. */

@@ -72,9 +72,9 @@ private const val YEAR_COLUMNS = 4
 private const val YEARS_BACK = 60
 private const val YEARS_AHEAD = 10
 
-private val DayHeight = 46.dp
-private val monthTitle = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.ENGLISH)
-private val dayDescription = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
+private val DAY_HEIGHT = 46.dp
+private val MONTH_TITLE = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.ENGLISH)
+private val DAY_DESCRIPTION = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
 
 /**
  * A sheet to pick a day, opened on the month of [selected] (today's when null). Tapping the month's
@@ -99,6 +99,7 @@ private fun DateSheetContent(
     var picked by remember { mutableStateOf(selected ?: today) }
     var month by remember { mutableStateOf(YearMonth.from(picked)) }
     var choosingYear by remember { mutableStateOf(startWithYears) }
+
     Column(modifier.verticalScroll(rememberScrollState())) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -113,7 +114,7 @@ private fun DateSheetContent(
                     .clickable(role = Role.Button, onClickLabel = stringResource(R.string.date_choose_year)) { choosingYear = !choosingYear }
                     .padding(horizontal = GarageDesignTheme.spacing.nr),
                 contentAlignment = Alignment.Center,
-            ) { Text(month.format(monthTitle), style = GarageDesignTheme.typography.h3) }
+            ) { Text(month.format(MONTH_TITLE), style = GarageDesignTheme.typography.h3) }
             GarageIconButton(GarageIcons.ChevronRight, stringResource(R.string.date_next_month), onClick = { month = month.plusMonths(1) }, enabled = !choosingYear)
         }
         if (choosingYear) {
@@ -127,9 +128,9 @@ private fun DateSheetContent(
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GarageButton(
                 stringResource(R.string.common_cancel), onClick = onDismiss,
-                Modifier.weight(1f), style = GarageButtonStyle.Secondary, size = GarageButtonSize.Sheet,
+                Modifier.weight(1f), style = GarageButtonStyle.SECONDARY, size = GarageButtonSize.SHEET,
             )
-            GarageButton(stringResource(R.string.date_confirm), onClick = { onPick(picked) }, Modifier.weight(1f), size = GarageButtonSize.Sheet)
+            GarageButton(stringResource(R.string.date_confirm), onClick = { onPick(picked) }, Modifier.weight(1f), size = GarageButtonSize.SHEET)
         }
     }
 }
@@ -137,19 +138,20 @@ private fun DateSheetContent(
 @Composable
 private fun Month(month: YearMonth, picked: LocalDate, onPick: (LocalDate) -> Unit) {
     val firstDay = remember { WeekFields.of(Locale.getDefault()).firstDayOfWeek }
-    Row(Modifier.fillMaxWidth().padding(top = GarageDesignTheme.spacing.xxs).clearAndSetSemantics {}) {
-        repeat(DAYS_IN_WEEK) { index ->
-            Box(Modifier.weight(1f).height(DayHeight), contentAlignment = Alignment.Center) {
-                Text(shortName(firstDay.plus(index.toLong())), style = GarageDesignTheme.typography.caption, maxLines = 1)
-            }
-        }
-    }
     // The sheet only ever grows: if it also shrank, the arrows would move away under the finger.
     val weeks = weeksOf(month, firstDay).size
     var tallest by remember { mutableStateOf(weeks) }
     if (weeks > tallest) tallest = weeks
-    val height by animateDpAsState(DayHeight * tallest, GarageMotion.standard(), label = "monthHeight")
+    val height by animateDpAsState(DAY_HEIGHT * tallest, GarageMotion.standard(), label = "monthHeight")
     val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+
+    Row(Modifier.fillMaxWidth().padding(top = GarageDesignTheme.spacing.xxs).clearAndSetSemantics {}) {
+        repeat(DAYS_IN_WEEK) { index ->
+            Box(Modifier.weight(1f).height(DAY_HEIGHT), contentAlignment = Alignment.Center) {
+                Text(shortName(firstDay.plus(index.toLong())), style = GarageDesignTheme.typography.caption, maxLines = 1)
+            }
+        }
+    }
     AnimatedContent(
         month,
         Modifier.fillMaxWidth().height(height),
@@ -164,7 +166,7 @@ private fun Month(month: YearMonth, picked: LocalDate, onPick: (LocalDate) -> Un
             weeksOf(shown, firstDay).forEach { week ->
                 Row(Modifier.fillMaxWidth()) {
                     week.forEach { day ->
-                        Box(Modifier.weight(1f).height(DayHeight), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(DAY_HEIGHT), contentAlignment = Alignment.Center) {
                             if (day != null) Day(day, selected = day == picked, onClick = { onPick(day) })
                         }
                     }
@@ -179,13 +181,14 @@ private fun Day(day: LocalDate, selected: Boolean, onClick: () -> Unit) {
     val colors = GarageDesignTheme.colors
     val fill by animateColorAsState(if (selected) colors.primary else colors.primary.copy(alpha = 0f), GarageMotion.quick(), label = "dayFill")
     val content by animateColorAsState(if (selected) colors.onPrimary else colors.text, GarageMotion.quick(), label = "dayContent")
+
     Box(
         Modifier
-            .size(DayHeight)
+            .size(DAY_HEIGHT)
             .clip(CircleShape)
             .drawBehind { drawRect(fill) }
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = day.format(dayDescription) },
+            .semantics { contentDescription = day.format(DAY_DESCRIPTION) },
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -202,9 +205,10 @@ private fun Years(selected: Int, thisYear: Int, onPick: (Int) -> Unit) {
     val colors = GarageDesignTheme.colors
     val years = remember(thisYear) { (thisYear - YEARS_BACK..thisYear + YEARS_AHEAD).toList() }
     val grid = rememberLazyGridState(initialFirstVisibleItemIndex = (years.indexOf(selected) - 2 * YEAR_COLUMNS).coerceAtLeast(0))
+
     LazyVerticalGrid(
         GridCells.Fixed(YEAR_COLUMNS),
-        Modifier.fillMaxWidth().padding(top = GarageDesignTheme.spacing.xxs).height(DayHeight * (DAYS_IN_WEEK - 1)),
+        Modifier.fillMaxWidth().padding(top = GarageDesignTheme.spacing.xxs).height(DAY_HEIGHT * (DAYS_IN_WEEK - 1)),
         state = grid,
     ) {
         items(years, key = { it }) { year ->

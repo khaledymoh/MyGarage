@@ -19,8 +19,10 @@ import androidx.compose.runtime.withFrameNanos
 @Composable
 fun rememberPartsToShow(total: Int, gradual: Boolean, perFrame: Int = 1): Int {
     var shown by remember { mutableIntStateOf(if (gradual) perFrame else total) }
+
     LaunchedEffect(total) {
         while (shown < total) withFrameNanos { shown += perFrame }
     }
+
     return shown.coerceAtMost(total)
 }

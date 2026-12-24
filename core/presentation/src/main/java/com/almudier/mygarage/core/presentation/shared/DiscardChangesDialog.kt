@@ -21,7 +21,7 @@ fun DiscardChangesDialog(onKeepEditing: () -> Unit, onDiscard: () -> Unit) {
         text = { Text(stringResource(R.string.discard_text)) },
         dismissButton = { GarageDialogButton(stringResource(R.string.discard_keep_editing), onClick = onKeepEditing) },
         confirmButton = {
-            GarageDialogButton(stringResource(R.string.discard_confirm), onClick = onDiscard, tone = GarageTone.Danger, emphasized = true)
+            GarageDialogButton(stringResource(R.string.discard_confirm), onClick = onDiscard, tone = GarageTone.DANGER, emphasized = true)
         },
     )
 }

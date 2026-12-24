@@ -10,7 +10,6 @@ import javax.inject.Inject
 class UserPreferencesDataSourceImpl @Inject constructor(
     private val dataStore: DataStore<UserPreferences>,
 ) : UserPreferencesDataSource {
-
     override val userPreferences: Flow<UserPreferences> = dataStore.data
         .catch { throwable -> if (throwable is IOException) emit(UserPreferences()) else throw throwable }
 

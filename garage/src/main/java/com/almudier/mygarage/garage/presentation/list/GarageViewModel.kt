@@ -31,7 +31,6 @@ class GarageViewModel @Inject constructor(
     private val vehicleRepository: VehicleRepository,
     private val maintenanceRepository: MaintenanceRepository,
 ) : BaseMviViewModel<GarageContract.Intent, GarageContract.State, GarageContract.Effect>(GarageContract.State()) {
-
     private var loadJob: Job? = null
 
     init {

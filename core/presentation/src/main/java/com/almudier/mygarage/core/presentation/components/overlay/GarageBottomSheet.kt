@@ -36,6 +36,8 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.core.presentation.theme.OnSurface
 
+private val PAGE_ABOVE_SHEET = 64.dp
+
 /**
  * Bottom sheet for filters and short choices. Show it conditionally (`if (open) GarageBottomSheet(...)`).
  * [title] and [titleAction] (e.g. a "Reset" text action) sit on the header row. With
@@ -58,6 +60,7 @@ fun GarageBottomSheet(
         confirmValueChange = { dismissible || it != SheetValue.Hidden },
     )
     val dismiss = { if (dismissible) onDismissRequest() }
+
     BackUntilWindowHasFocus(dismiss)
     ModalBottomSheet(
         onDismissRequest = dismiss,
@@ -106,7 +109,7 @@ fun GarageBottomSheet(
 /** Keeps a tall sheet from covering the whole screen, so it still reads as a sheet over the page. */
 private fun Modifier.leavePageVisible() = layout { measurable, constraints ->
     val limited = if (constraints.hasBoundedHeight) {
-        val maxHeight = (constraints.maxHeight - PageAboveSheet.roundToPx()).coerceAtLeast(constraints.minHeight)
+        val maxHeight = (constraints.maxHeight - PAGE_ABOVE_SHEET.roundToPx()).coerceAtLeast(constraints.minHeight)
         constraints.copy(maxHeight = maxHeight)
     } else {
         constraints
@@ -114,8 +117,6 @@ private fun Modifier.leavePageVisible() = layout { measurable, constraints ->
     val placeable = measurable.measure(limited)
     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
-
-private val PageAboveSheet = 64.dp
 
 @Composable
 private fun SheetTitleRow(title: (@Composable () -> Unit)?, action: (@Composable () -> Unit)?) {

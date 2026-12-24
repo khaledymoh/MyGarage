@@ -44,7 +44,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.almudier.mygarage.core.domain.vehicle.EmptyVehicle
+import com.almudier.mygarage.core.domain.vehicle.EMPTY_VEHICLE
 import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.core.presentation.components.buttons.GarageButton
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
@@ -76,11 +76,18 @@ import com.almudier.mygarage.vehicle.R
 import com.almudier.mygarage.vehicle.api.VehicleFormRoute
 import com.almudier.mygarage.vehicle.presentation.form.VehicleFormContract.Intent
 
+private val WORDS_THEN_NEXT = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
+
 @Composable
 fun VehicleFormScreen(route: VehicleFormRoute, viewModel: VehicleFormViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var refusedSaves by remember { mutableIntStateOf(0) }
+    val isEditing = route.vehicleId != null
+    // Until Load arrives the state is an empty new car, which would show for a frame.
+    val isLoading = state.isLoading || state.vehicleId != route.vehicleId
+
     LaunchedEffect(route.vehicleId) { viewModel.onEvent(Intent.Load(route.vehicleId)) }
+
     LaunchedEffect(viewModel) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
@@ -88,10 +95,9 @@ fun VehicleFormScreen(route: VehicleFormRoute, viewModel: VehicleFormViewModel =
             }
         }
     }
+
     BackHandler(enabled = state.hasUnsavedChanges) { viewModel.onEvent(Intent.Back) }
-    val isEditing = route.vehicleId != null
-    // Until Load arrives the state is an empty new car, which would show for a frame.
-    val isLoading = state.isLoading || state.vehicleId != route.vehicleId
+
     VehicleFormContent(state.copy(editing = isEditing, isLoading = isLoading), viewModel::onEvent, refusedSaves)
 }
 
@@ -107,6 +113,7 @@ fun VehicleFormContent(
 ) {
     val spacing = GarageDesignTheme.spacing
     val fields = rememberFieldMarks(state.invalid, state.showInvalid, refusedSaves)
+
     if (state.isAskingToDiscard) {
         DiscardChangesDialog(onKeepEditing = { onEvent(Intent.KeepEditing) }, onDiscard = { onEvent(Intent.Discard) })
     }
@@ -168,10 +175,11 @@ private fun PhotoField(photo: String?, onChange: (String) -> Unit) {
     val typography = GarageDesignTheme.typography
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { onChange(it.toString()) } }
     val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+
     if (photo == null) {
         GarageCard(
             Modifier.fillMaxWidth().heightIn(min = 110.dp),
-            style = GarageCardStyle.Dashed,
+            style = GarageCardStyle.DASHED,
             onClick = pick,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.Center,
@@ -188,8 +196,9 @@ private fun PhotoField(photo: String?, onChange: (String) -> Unit) {
         }
         return
     }
+
     Box {
-        CarVisual(EmptyVehicle.copy(photoUri = photo), Modifier.fillMaxWidth().height(190.dp))
+        CarVisual(EMPTY_VEHICLE.copy(photoUri = photo), Modifier.fillMaxWidth().height(190.dp))
         Row(
             Modifier.align(Alignment.TopEnd).padding(GarageDesignTheme.spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.xs),
@@ -199,7 +208,7 @@ private fun PhotoField(photo: String?, onChange: (String) -> Unit) {
                 GarageIcons.Delete,
                 stringResource(R.string.vehicle_form_photo_remove),
                 onClick = { onChange("") },
-                style = GarageIconButtonStyle.Danger,
+                style = GarageIconButtonStyle.DANGER,
             )
         }
     }
@@ -208,32 +217,33 @@ private fun PhotoField(photo: String?, onChange: (String) -> Unit) {
 /** The details every car needs, and its trim. */
 @Composable
 private fun MainFields(state: VehicleFormContract.State, fields: FieldMarks<VehicleField>, onEvent: (Intent) -> Unit) {
-    val manufacturerMessage = stringResource(R.string.vehicle_form_missing_manufacturer).takeIf { fields.isMarked(VehicleField.Manufacturer) }
-    val modelMessage = stringResource(R.string.vehicle_form_missing_model).takeIf { fields.isMarked(VehicleField.Model) }
-    val yearMessage = stringResource(R.string.vehicle_form_missing_year).takeIf { fields.isMarked(VehicleField.Year) }
+    val manufacturerMessage = stringResource(R.string.vehicle_form_missing_manufacturer).takeIf { fields.isMarked(VehicleField.MANUFACTURER) }
+    val modelMessage = stringResource(R.string.vehicle_form_missing_model).takeIf { fields.isMarked(VehicleField.MODEL) }
+    val yearMessage = stringResource(R.string.vehicle_form_missing_year).takeIf { fields.isMarked(VehicleField.YEAR) }
     val minMileage = formatNumber(state.minMileage)
     val mileageMessage = when {
         state.isMileageBelowLatestService -> stringResource(R.string.vehicle_form_mileage_below_service, minMileage)
-        fields.isMarked(VehicleField.Mileage) -> stringResource(R.string.vehicle_form_missing_mileage)
+        fields.isMarked(VehicleField.MILEAGE) -> stringResource(R.string.vehicle_form_missing_mileage)
         else -> null
     }
     val number = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
+
     Column {
         GarageFieldGroup {
-            GarageFieldRow(Modifier.placeOf(fields, VehicleField.Manufacturer), isFirst = true, message = manufacturerMessage) {
+            GarageFieldRow(Modifier.placeOf(fields, VehicleField.MANUFACTURER), isFirst = true, message = manufacturerMessage) {
                 GarageTextField(
                     value = state.manufacturer,
                     onValueChange = { onEvent(Intent.Update("manufacturer", it)) },
                     label = stringResource(R.string.vehicle_form_manufacturer_label),
                     placeholder = stringResource(R.string.vehicle_form_manufacturer_placeholder),
-                    keyboardOptions = WordsThenNext,
+                    keyboardOptions = WORDS_THEN_NEXT,
                     isError = manufacturerMessage != null,
                     supportingText = manufacturerMessage,
-                    modifier = Modifier.marks(fields, VehicleField.Manufacturer),
+                    modifier = Modifier.marks(fields, VehicleField.MANUFACTURER),
                 )
             }
             GarageFieldRow(
-                Modifier.placeOf(fields, VehicleField.Model).placeOf(fields, VehicleField.Year),
+                Modifier.placeOf(fields, VehicleField.MODEL).placeOf(fields, VehicleField.YEAR),
                 message = listOfNotNull(modelMessage, yearMessage).takeIf { it.isNotEmpty() }?.joinToString("\n"),
                 start = {
                     GarageTextField(
@@ -241,10 +251,10 @@ private fun MainFields(state: VehicleFormContract.State, fields: FieldMarks<Vehi
                         onValueChange = { onEvent(Intent.Update("model", it)) },
                         label = stringResource(R.string.vehicle_form_model_label),
                         placeholder = stringResource(R.string.vehicle_form_model_placeholder),
-                        keyboardOptions = WordsThenNext,
+                        keyboardOptions = WORDS_THEN_NEXT,
                         isError = modelMessage != null,
                         supportingText = modelMessage,
-                        modifier = Modifier.marks(fields, VehicleField.Model),
+                        modifier = Modifier.marks(fields, VehicleField.MODEL),
                     )
                 },
                 end = {
@@ -256,7 +266,7 @@ private fun MainFields(state: VehicleFormContract.State, fields: FieldMarks<Vehi
                         keyboardOptions = number,
                         isError = yearMessage != null,
                         supportingText = yearMessage,
-                        modifier = Modifier.marks(fields, VehicleField.Year),
+                        modifier = Modifier.marks(fields, VehicleField.YEAR),
                     )
                 },
             )
@@ -266,10 +276,10 @@ private fun MainFields(state: VehicleFormContract.State, fields: FieldMarks<Vehi
                     onValueChange = { onEvent(Intent.Update("trim", it)) },
                     label = stringResource(R.string.vehicle_form_trim_label),
                     placeholder = stringResource(R.string.vehicle_form_optional),
-                    keyboardOptions = WordsThenNext,
+                    keyboardOptions = WORDS_THEN_NEXT,
                 )
             }
-            GarageFieldRow(Modifier.placeOf(fields, VehicleField.Mileage), isLast = true, message = mileageMessage) {
+            GarageFieldRow(Modifier.placeOf(fields, VehicleField.MILEAGE), isLast = true, message = mileageMessage) {
                 GarageTextField(
                     value = state.mileage,
                     onValueChange = { onEvent(Intent.Update("mileage", it)) },
@@ -280,7 +290,7 @@ private fun MainFields(state: VehicleFormContract.State, fields: FieldMarks<Vehi
                     visualTransformation = GroupedDigits,
                     isError = mileageMessage != null,
                     supportingText = mileageMessage,
-                    modifier = Modifier.marks(fields, VehicleField.Mileage),
+                    modifier = Modifier.marks(fields, VehicleField.MILEAGE),
                 )
             }
         }
@@ -296,6 +306,7 @@ private fun MainFields(state: VehicleFormContract.State, fields: FieldMarks<Vehi
 @Composable
 private fun OptionalFields(state: VehicleFormContract.State, onEvent: (Intent) -> Unit) {
     val optional = stringResource(R.string.vehicle_form_optional)
+
     GarageFieldGroup {
         GarageFieldRow(
             isFirst = true,
@@ -330,16 +341,14 @@ private fun OptionalFields(state: VehicleFormContract.State, onEvent: (Intent) -
     }
 }
 
-private val WordsThenNext = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
-
-private val previewState = VehicleFormContract.State(
+private val PREVIEW_STATE = VehicleFormContract.State(
     manufacturer = "BMW", model = "330e", year = "2020", trim = "M Sport", mileage = "98000", color = "White",
 )
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun VehicleFormPreview() = VehicleFormContent(previewState, onEvent = {})
+private fun VehicleFormPreview() = VehicleFormContent(PREVIEW_STATE, onEvent = {})
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
@@ -351,22 +360,22 @@ private fun VehicleFormMissingPreview() =
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun VehicleFormLowMileagePreview() =
-    VehicleFormContent(previewState.copy(editing = true, mileage = "47900", minMileage = 48600, photoUri = "preview"), onEvent = {})
+    VehicleFormContent(PREVIEW_STATE.copy(editing = true, mileage = "47900", minMileage = 48600, photoUri = "preview"), onEvent = {})
 
 @Preview
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun VehicleFormSavingPreview() = VehicleFormContent(previewState.copy(isSaving = true), onEvent = {})
+private fun VehicleFormSavingPreview() = VehicleFormContent(PREVIEW_STATE.copy(isSaving = true), onEvent = {})
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun VehicleFormDiscardPreview() = VehicleFormContent(previewState.copy(isAskingToDiscard = true), onEvent = {})
+private fun VehicleFormDiscardPreview() = VehicleFormContent(PREVIEW_STATE.copy(isAskingToDiscard = true), onEvent = {})
 
 @Preview
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun VehicleFormLoadingPreview() = VehicleFormContent(previewState.copy(editing = true, isLoading = true), onEvent = {})
+private fun VehicleFormLoadingPreview() = VehicleFormContent(PREVIEW_STATE.copy(editing = true, isLoading = true), onEvent = {})
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
@@ -376,4 +385,4 @@ private fun VehicleFormLoadFailedPreview() = VehicleFormContent(VehicleFormContr
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun VehicleFormLargeFontPreview() = VehicleFormContent(previewState.copy(showInvalid = true, year = "", mileage = ""), onEvent = {})
+private fun VehicleFormLargeFontPreview() = VehicleFormContent(PREVIEW_STATE.copy(showInvalid = true, year = "", mileage = ""), onEvent = {})

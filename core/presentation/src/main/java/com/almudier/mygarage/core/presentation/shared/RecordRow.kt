@@ -30,20 +30,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val shortDate = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
-
-/** "12 Oct" from an ISO date; the raw value if it can't be parsed. */
-fun formatShortDate(isoDate: String): String =
-    runCatching { LocalDate.parse(isoDate).format(shortDate) }.getOrDefault(isoDate)
-
-/** First item's name, plus "+N" when the record has more items. */
-@Composable
-fun recordTitle(record: MaintenanceRecord): String {
-    val first = record.items.firstOrNull()?.service?.takeIf { it.isNotBlank() }
-        ?: record.workshop.ifBlank { stringResource(record.type.label) }
-    val more = record.items.size - 1
-    return if (more > 0) stringResource(R.string.record_more_items, first, more) else first
-}
+private val SHORT_DATE = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
 /**
  * A record in a list: type icon, title, date and amount with currency. [highlight] marks a search
@@ -57,7 +44,7 @@ fun RecordRow(
     highlight: String? = null,
 ) {
     GarageListItem(
-        modifier = modifier.garageSharedRow(sharedKey(record.id, RecordPart.Container), record.placeInList),
+        modifier = modifier.garageSharedRow(sharedKey(record.id, RecordPart.CONTAINER), record.placeInList),
         onClick = onClick,
         leading = { RecordTypeIcon(record.type) },
         headline = {
@@ -66,6 +53,20 @@ fun RecordRow(
         supporting = { Text(formatShortDate(record.date)) },
         trailing = { Amount(record.totalCost ?: 0.0) },
     )
+}
+
+/** "12 Oct" from an ISO date; the raw value if it can't be parsed. */
+fun formatShortDate(isoDate: String): String =
+    runCatching { LocalDate.parse(isoDate).format(SHORT_DATE) }.getOrDefault(isoDate)
+
+/** First item's name, plus "+N" when the record has more items. */
+@Composable
+fun recordTitle(record: MaintenanceRecord): String {
+    val first = record.items.firstOrNull()?.service?.takeIf { it.isNotBlank() }
+        ?: record.workshop.ifBlank { stringResource(record.type.label) }
+    val more = record.items.size - 1
+
+    return if (more > 0) stringResource(R.string.record_more_items, first, more) else first
 }
 
 /** A record type's icon in a circle of its colour. */
@@ -81,6 +82,7 @@ fun highlightMatch(text: String, query: String?): AnnotatedString {
     val start = if (term.isEmpty()) -1 else text.indexOf(term, ignoreCase = true)
     if (start < 0) return AnnotatedString(text)
     val mark = GarageDesignTheme.colors.primaryMuted
+
     return buildAnnotatedString {
         append(text.substring(0, start))
         withStyle(SpanStyle(background = mark, fontWeight = FontWeight.SemiBold)) { append(text.substring(start, start + term.length)) }
@@ -99,11 +101,11 @@ private fun RecordRowPreview() {
                 onClick = {}, highlight = "brake",
             )
             RecordRow(
-                MaintenanceRecord("2", "v", "2026-10-12", 0, "Tune Lab", 650.0, items = listOf(MaintenanceItem("Valvetronic catback exhaust", 560.0, 90.0)), type = RecordType.Upgrade),
+                MaintenanceRecord("2", "v", "2026-10-12", 0, "Tune Lab", 650.0, items = listOf(MaintenanceItem("Valvetronic catback exhaust", 560.0, 90.0)), type = RecordType.UPGRADE),
                 onClick = {},
             )
             RecordRow(
-                MaintenanceRecord("3", "v", "2026-09-27", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash", 5.0)), type = RecordType.Detailing),
+                MaintenanceRecord("3", "v", "2026-09-27", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash", 5.0)), type = RecordType.DETAILING),
                 onClick = {},
             )
         }

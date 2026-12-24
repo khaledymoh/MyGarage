@@ -26,7 +26,9 @@ private const val SPINNER_DELAY = 300
 @Composable
 fun LateSpinner(modifier: Modifier = Modifier.fillMaxSize()) {
     val alpha = remember { Animatable(0f) }
+
     LaunchedEffect(Unit) { alpha.animateTo(1f, tween(GarageMotion.QUICK, delayMillis = SPINNER_DELAY)) }
+
     Box(modifier.graphicsLayer { this.alpha = alpha.value }, contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = GarageDesignTheme.colors.primary)
     }

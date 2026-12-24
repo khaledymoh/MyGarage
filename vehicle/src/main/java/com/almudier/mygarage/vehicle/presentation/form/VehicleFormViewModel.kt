@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val MAX_YEAR_DIGITS = 4
+private const val MAX_MILEAGE_DIGITS = 9
+
 @HiltViewModel
 class VehicleFormViewModel @Inject constructor(
     private val navigator: Navigator,
@@ -23,7 +26,6 @@ class VehicleFormViewModel @Inject constructor(
     private val maintenanceRepository: MaintenanceRepository,
     private val snackbarManager: SnackbarManager,
 ) : BaseMviViewModel<VehicleFormContract.Intent, VehicleFormContract.State, VehicleFormContract.Effect>(VehicleFormContract.State()) {
-
     private var loadJob: Job? = null
 
     override fun onEvent(intent: VehicleFormContract.Intent) {
@@ -144,6 +146,3 @@ class VehicleFormViewModel @Inject constructor(
         }
     }
 }
-
-private const val MAX_YEAR_DIGITS = 4
-private const val MAX_MILEAGE_DIGITS = 9

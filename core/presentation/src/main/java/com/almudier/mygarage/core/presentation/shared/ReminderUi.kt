@@ -31,8 +31,8 @@ fun reminderColor(state: ReminderState): Color = GarageDesignTheme.colors.remind
 
 /** good → warning → danger as a reminder gets closer; dim when never logged. In a composition use [reminderColor]. */
 fun GarageColors.reminderColorOf(state: ReminderState): Color = when (state) {
-    ReminderState.OnTrack -> good
-    ReminderState.DueSoon -> warning
-    ReminderState.Overdue -> danger
-    ReminderState.NoRecord -> dim
+    ReminderState.ON_TRACK -> good
+    ReminderState.DUE_SOON -> warning
+    ReminderState.OVERDUE -> danger
+    ReminderState.NO_RECORD -> dim
 }

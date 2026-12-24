@@ -25,6 +25,8 @@ internal class BlockPath private constructor(
         VectorizedBlockPath(converter, across.vectorize(converter), upright.vectorize(converter))
 
     companion object {
+        private const val QUARTER_TURN = (PI / 2).toFloat()
+
         /** Sideways ahead of up and down, for opening. */
         fun acrossFirst(durationMs: Int, easing: Easing) =
             BlockPath(across = tween(durationMs, easing = ahead(easing)), upright = tween(durationMs, easing = behind(easing)))
@@ -36,8 +38,6 @@ internal class BlockPath private constructor(
         private fun ahead(easing: Easing) = Easing { sin(easing.transform(it) * QUARTER_TURN) }
 
         private fun behind(easing: Easing) = Easing { 1f - cos(easing.transform(it) * QUARTER_TURN) }
-
-        private const val QUARTER_TURN = (PI / 2).toFloat()
     }
 }
 

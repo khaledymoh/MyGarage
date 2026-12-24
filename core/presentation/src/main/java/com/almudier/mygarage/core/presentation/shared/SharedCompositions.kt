@@ -77,6 +77,7 @@ private fun RecordTypeTile(type: RecordType, selected: Boolean, onClick: () -> U
     val fill by animateColorAsState(if (selected) accent.container else GarageDesignTheme.controlFill, GarageMotion.quick(), label = "typeFill")
     val content by animateColorAsState(if (selected) accent.content else colors.text, GarageMotion.quick(), label = "typeContent")
     val edge by animateColorAsState(if (selected) accent.content else accent.content.copy(alpha = 0f), GarageMotion.quick(), label = "typeEdge")
+
     Column(
         modifier
             .pressScale(interaction)
@@ -118,6 +119,7 @@ fun AttachmentField(
 ) {
     val colors = GarageDesignTheme.colors
     val spacing = GarageDesignTheme.spacing
+
     Row(
         modifier
             .fillMaxWidth()
@@ -144,7 +146,7 @@ fun AttachmentField(
             modifier = Modifier.weight(1f),
         )
         if (photo != null) {
-            GarageIconButton(GarageIcons.Close, stringResource(R.string.attachment_remove), onClick = onRemove, style = GarageIconButtonStyle.Ghost)
+            GarageIconButton(GarageIcons.Close, stringResource(R.string.attachment_remove), onClick = onRemove, style = GarageIconButtonStyle.GHOST)
         }
     }
 }
@@ -166,7 +168,7 @@ fun ReceiptPreview(photo: String, modifier: Modifier = Modifier, contentScale: C
 @Composable
 private fun SharedCompositionsPreview() {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        RecordTypeTabs(RecordType.Upgrade, onSelect = {})
+        RecordTypeTabs(RecordType.UPGRADE, onSelect = {})
         GarageFieldGroup {
             GarageFieldRow(isFirst = true) { AttachmentField(photo = null, onPick = {}, onRemove = {}) }
             GarageFieldRow { AttachmentField(photo = null, onPick = {}, onRemove = {}, label = stringResource(R.string.attachment_saved)) }

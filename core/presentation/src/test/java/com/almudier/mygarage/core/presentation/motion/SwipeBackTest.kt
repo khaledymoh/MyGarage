@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SwipeBackTest {
-
     @Test
     fun `the page goes on at the pace it would have had without the finger`() {
         assertEquals(FOLLOW_FINGER, restOfTheWay(0f))

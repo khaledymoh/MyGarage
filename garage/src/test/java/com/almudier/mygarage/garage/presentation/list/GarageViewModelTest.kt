@@ -195,7 +195,7 @@ private class FakeRecords : MaintenanceRepository {
 private object NoSettings : AppSettingsRepository {
     override val selectedVehicleId = MutableStateFlow<String?>(null)
     override val currency = MutableStateFlow("JOD")
-    override val appearance = MutableStateFlow(AppearanceMode.System)
+    override val appearance = MutableStateFlow(AppearanceMode.SYSTEM)
     override val serviceIntervals = MutableStateFlow(emptyList<ServiceInterval>())
     override suspend fun selectVehicle(id: String?) = Unit
     override suspend fun setCurrency(code: String) = Unit

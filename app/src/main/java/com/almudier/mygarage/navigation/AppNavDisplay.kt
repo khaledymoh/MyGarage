@@ -96,6 +96,7 @@ private fun AppPages(entries: List<NavEntry<NavKey>>, swipeBack: SwipeBack) {
     )
     val scene = sceneState.currentScene
     val gesture = rememberNavigationEventState(SceneInfo(scene), backInfo = sceneState.previousScenes.map { SceneInfo(it) })
+
     HandlesSwipeBack(swipeBack, isEnabled = scene.previousEntries.isNotEmpty()) {
         CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides swipeBack.forNavDisplay) {
             NavigationBackHandler(gesture, isBackEnabled = scene.previousEntries.isNotEmpty(), onBackCompleted = swipeBack.close)

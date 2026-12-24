@@ -25,8 +25,8 @@ fun LoadFailed(title: String, text: String, onRetry: () -> Unit, modifier: Modif
             GarageButton(
                 stringResource(R.string.common_try_again),
                 onClick = onRetry,
-                style = GarageButtonStyle.Secondary,
-                size = GarageButtonSize.Small,
+                style = GarageButtonStyle.SECONDARY,
+                size = GarageButtonSize.SMALL,
             )
         },
         modifier = modifier,

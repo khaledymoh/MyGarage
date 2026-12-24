@@ -85,13 +85,15 @@ import com.almudier.mygarage.maintenance.R
 import com.almudier.mygarage.maintenance.api.MaintenanceDetailRoute
 import com.almudier.mygarage.maintenance.presentation.detail.MaintenanceDetailContract.Intent
 
-private val SectionHeight = 44.dp
-private val ReceiptHeight = 180.dp
+private val SECTION_HEIGHT = 44.dp
+private val RECEIPT_HEIGHT = 180.dp
 
 @Composable
 fun MaintenanceDetailScreen(route: MaintenanceDetailRoute, viewModel: MaintenanceDetailViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
     LaunchedEffect(route.vehicleId, route.recordId) { viewModel.onEvent(Intent.Load(route.vehicleId, route.recordId)) }
+
     MaintenanceDetailContent(
         record = state.record.takeIf { state.hasRecord },
         receipt = state.receipt,
@@ -127,7 +129,7 @@ fun MaintenanceDetailContent(
                         GarageIconButton(
                             GarageIcons.Delete, stringResource(R.string.detail_delete),
                             onClick = { onEvent(Intent.AskDelete) },
-                            style = GarageIconButtonStyle.Danger,
+                            style = GarageIconButtonStyle.DANGER,
                             enabled = !isDeleting,
                         )
                     }
@@ -176,6 +178,7 @@ private fun RecordPage(
     onOpenReceipt: () -> Unit,
 ) {
     val spacing = GarageDesignTheme.spacing
+
     Column(
         Modifier
             .fillMaxSize()
@@ -189,7 +192,7 @@ private fun RecordPage(
         Facts(record, Modifier.padding(top = 10.dp))
         if (record.hasReceipt) {
             SectionTitle(stringResource(R.string.detail_receipt))
-            val image = Modifier.fillMaxWidth().height(ReceiptHeight).clip(RoundedCornerShape(GarageDesignTheme.radius.md))
+            val image = Modifier.fillMaxWidth().height(RECEIPT_HEIGHT).clip(RoundedCornerShape(GarageDesignTheme.radius.md))
             if (receipt != null) {
                 ReceiptPreview(receipt, image.clickable(role = Role.Button, onClickLabel = stringResource(R.string.detail_open_receipt), onClick = onOpenReceipt))
             } else {
@@ -213,11 +216,12 @@ private fun RecordPage(
 @Composable
 private fun TotalCard(record: MaintenanceRecord, isDeleting: Boolean) {
     val accent = record.type.accent
+
     Row(
         Modifier
             .fillMaxWidth()
             .garageSharedCard(
-                sharedKey(record.id, RecordPart.Container),
+                sharedKey(record.id, RecordPart.CONTAINER),
                 place = record.placeInList.takeUnless { isDeleting },
                 color = accent.container,
                 shape = RoundedCornerShape(GarageDesignTheme.radius.lg),
@@ -234,7 +238,7 @@ private fun TotalCard(record: MaintenanceRecord, isDeleting: Boolean) {
             modifier = Modifier.size(32.dp),
         )
         Column(Modifier.weight(1f)) {
-            Amount(record.cost, size = AmountSize.Heading)
+            Amount(record.cost, size = AmountSize.HEADING)
             Text(formatDate(record.date), style = GarageDesignTheme.typography.label.copy(color = accent.content))
         }
     }
@@ -254,6 +258,7 @@ private fun Facts(record: MaintenanceRecord, modifier: Modifier = Modifier) {
     if (facts.isEmpty() && record.notes.isBlank()) return
     val typography = GarageDesignTheme.typography
     val dim = typography.body.copy(color = GarageDesignTheme.colors.dim)
+
     GarageCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp)) {
         facts.forEachIndexed { index, (label, value) ->
             if (index > 0) Line()
@@ -281,6 +286,7 @@ private fun Facts(record: MaintenanceRecord, modifier: Modifier = Modifier) {
 private fun ItemRow(item: MaintenanceItem, type: RecordType) {
     val typography = GarageDesignTheme.typography
     val currency = LocalCurrency.current
+
     Column(Modifier.fillMaxWidth().padding(vertical = 13.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm)) {
             Text(item.service, style = typography.h3, modifier = Modifier.weight(1f))
@@ -301,6 +307,7 @@ private fun ItemRow(item: MaintenanceItem, type: RecordType) {
 @Composable
 private fun CostPart(label: String, amount: Double) {
     val colors = GarageDesignTheme.colors
+
     Text(
         buildAnnotatedString {
             append("$label ")
@@ -312,7 +319,7 @@ private fun CostPart(label: String, amount: Double) {
 
 @Composable
 private fun SectionTitle(title: String, trailing: String? = null) {
-    Box(Modifier.heightIn(min = SectionHeight), contentAlignment = Alignment.CenterStart) {
+    Box(Modifier.heightIn(min = SECTION_HEIGHT), contentAlignment = Alignment.CenterStart) {
         GarageSectionHeader(title, trailing = trailing?.let { { Text(it) } })
     }
 }
@@ -324,6 +331,7 @@ private fun Line() = Box(Modifier.fillMaxWidth().height(GarageDesignTheme.stroke
 private fun DeleteDialog(record: MaintenanceRecord, onEvent: (Intent) -> Unit) {
     val type = record.type
     val items = pluralStringResource(R.plurals.detail_items_count, record.items.size, record.items.size)
+
     GarageDialog(
         onDismissRequest = { onEvent(Intent.CancelDelete) },
         icon = GarageIcons.Delete,
@@ -342,26 +350,26 @@ private fun DeleteDialog(record: MaintenanceRecord, onEvent: (Intent) -> Unit) {
             GarageDialogButton(
                 stringResource(type.pick(R.string.detail_delete_confirm_maintenance, R.string.detail_delete_confirm_upgrade, R.string.detail_delete_confirm_detailing)),
                 onClick = { onEvent(Intent.ConfirmDelete) },
-                tone = GarageTone.Danger,
+                tone = GarageTone.DANGER,
                 emphasized = true,
             )
         },
     )
 }
 
-private val previewUpgrade = MaintenanceRecord(
+private val PREVIEW_UPGRADE = MaintenanceRecord(
     "1", "v", "2026-09-22", 0, "Rev7, Golden Tiger, Bavaria", 1115.0,
     notes = "Golden Tiger installed exhaust tips\nBavaria installed downpipe",
     items = listOf(
         "Diffuser" to 90.0, "Front lip" to 100.0, "Side skirts" to 75.0, "Spoiler" to 50.0, "Downpipe" to 290.0,
         "Tune" to 250.0, "Exhaust tips" to 220.0, "Mirror caps" to 25.0, "Grille" to 15.0,
     ).map { (name, cost) -> MaintenanceItem(name, cost) },
-    type = RecordType.Upgrade,
+    type = RecordType.UPGRADE,
 )
 
 @Composable
 private fun DetailPreviewContent(
-    record: MaintenanceRecord? = previewUpgrade,
+    record: MaintenanceRecord? = PREVIEW_UPGRADE,
     receipt: String? = null,
     showDelete: Boolean = false,
     isLoading: Boolean = false,
@@ -391,7 +399,7 @@ private fun MaintenanceDetailReceiptPreview() = DetailPreviewContent(
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun MaintenanceDetailOnlyItemsPreview() = DetailPreviewContent(
-    record = MaintenanceRecord("3", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash", 5.0)), type = RecordType.Detailing),
+    record = MaintenanceRecord("3", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash", 5.0)), type = RecordType.DETAILING),
 )
 
 @ThemePreviews

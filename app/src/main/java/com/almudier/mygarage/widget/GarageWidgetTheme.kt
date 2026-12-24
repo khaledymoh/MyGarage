@@ -11,43 +11,46 @@ import androidx.glance.unit.ColorProvider
 import com.almudier.mygarage.core.domain.maintenance.MonthSpend
 import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.presentation.theme.GarageColors
-import com.almudier.mygarage.core.presentation.theme.garageColorsDark
-import com.almudier.mygarage.core.presentation.theme.garageColorsLight
+import com.almudier.mygarage.core.presentation.theme.GARAGE_COLORS_DARK
+import com.almudier.mygarage.core.presentation.theme.GARAGE_COLORS_LIGHT
 import androidx.glance.color.ColorProvider as DayNightColorProvider
+
+/** Height of a line of text, with the padding Android adds around it, as a share of the font size. */
+private const val LINE_HEIGHT = 1.35f
 
 /** A colour of the app's palettes that follows the phone's light or dark mode: `themed { it.hero }`. */
 internal fun themed(pick: (GarageColors) -> Color): ColorProvider =
-    DayNightColorProvider(day = pick(garageColorsLight), night = pick(garageColorsDark))
+    DayNightColorProvider(day = pick(GARAGE_COLORS_LIGHT), night = pick(GARAGE_COLORS_DARK))
 
 /** Sizes of the approved mockups. Text sizes are in sp. */
 internal object WidgetSizes {
-    val Padding = 10.dp
-    val MessagePadding = 16.dp
-    val HeroPaddingX = 14.dp
-    val HeroPaddingY = 12.dp
-    val SmallTextInset = 4.dp
-    val HeroHeight = 134.dp
-    val HeroGap = 6.dp
-    val TileGap = 8.dp
-    val TileHeight = 40.dp
-    val TileIcon = 17.dp
-    val TileIconGap = 5.dp
-    val TilePadding = 6.dp
-    val ListGap = 4.dp
-    val ListInset = 6.dp
-    val MediumListStart = 14.dp
-    val StripHeight = 48.dp
-    val StripInset = 8.dp
-    val ColumnGap = 12.dp
-    val BarGap = 6.dp
-    val BarSegmentGap = 2.dp
-    val BarMinSegment = 4.dp
-    val BarHeight = 56.dp
-    val StubHeight = 3.dp
-    val MonthGap = 4.dp
-    val MessageIcon = 44.dp
-    val MessageIconGap = 14.dp
-    val MessageLineGap = 2.dp
+    val PADDING = 10.dp
+    val MESSAGE_PADDING = 16.dp
+    val HERO_PADDING_X = 14.dp
+    val HERO_PADDING_Y = 12.dp
+    val SMALL_TEXT_INSET = 4.dp
+    val HERO_HEIGHT = 134.dp
+    val HERO_GAP = 6.dp
+    val TILE_GAP = 8.dp
+    val TILE_HEIGHT = 40.dp
+    val TILE_ICON = 17.dp
+    val TILE_ICON_GAP = 5.dp
+    val TILE_PADDING = 6.dp
+    val LIST_GAP = 4.dp
+    val LIST_INSET = 6.dp
+    val MEDIUM_LIST_START = 14.dp
+    val STRIP_HEIGHT = 48.dp
+    val STRIP_INSET = 8.dp
+    val COLUMN_GAP = 12.dp
+    val BAR_GAP = 6.dp
+    val BAR_SEGMENT_GAP = 2.dp
+    val BAR_MIN_SEGMENT = 4.dp
+    val BAR_HEIGHT = 56.dp
+    val STUB_HEIGHT = 3.dp
+    val MONTH_GAP = 4.dp
+    val MESSAGE_ICON = 44.dp
+    val MESSAGE_ICON_GAP = 14.dp
+    val MESSAGE_LINE_GAP = 2.dp
 
     const val NAME = 15f
 
@@ -62,9 +65,6 @@ internal object WidgetSizes {
 }
 
 // ---- text
-
-/** Height of a line of text, with the padding Android adds around it, as a share of the font size. */
-private const val LINE_HEIGHT = 1.35f
 
 /** Rough width of [text] as a share of the font size, a little on the wide side: phones use different fonts. */
 private fun widthInEm(text: String): Float = text.sumOf { char ->
@@ -116,16 +116,16 @@ internal fun lineCount(text: String, size: Float, width: Dp, fontScale: Float): 
 
 // ---- what fits
 
-internal enum class WidgetLayout { Small, Medium, Large }
+internal enum class WidgetLayout { SMALL, MEDIUM, LARGE }
 
 /**
  * The layout for a widget of [size]. Large starts at 300dp high, because two rows of a home screen can be 244dp. It falls
  * back to medium when a large font leaves no room for a single service.
  */
 internal fun widgetLayout(size: DpSize, fontScale: Float): WidgetLayout = when {
-    size.width < 230.dp -> WidgetLayout.Small
-    size.height < 300.dp || largeRoom(size, fontScale, tilesFit = false).services == 0 -> WidgetLayout.Medium
-    else -> WidgetLayout.Large
+    size.width < 230.dp -> WidgetLayout.SMALL
+    size.height < 300.dp || largeRoom(size, fontScale, tilesFit = false).services == 0 -> WidgetLayout.MEDIUM
+    else -> WidgetLayout.LARGE
 }
 
 /** @property totalHeight the most the total may take. */
@@ -139,10 +139,10 @@ internal data class SmallRoom(
 
 /** Leaves out "Total spent", then the name. The total and the strip stay, and shrink if they must. */
 internal fun smallRoom(size: DpSize, fontScale: Float): SmallRoom {
-    val height = size.height - WidgetSizes.Padding * 2
-    val stripText = minOf(WidgetSizes.BODY, ((height / 2 - WidgetSizes.StripInset) / 2).value / (LINE_HEIGHT * fontScale))
-    val strip = (lineHeight(stripText, fontScale) * 2 + WidgetSizes.StripInset).coerceAtLeast(min(WidgetSizes.StripHeight, height * 0.4f))
-    val free = height - strip - WidgetSizes.SmallTextInset * 2
+    val height = size.height - WidgetSizes.PADDING * 2
+    val stripText = minOf(WidgetSizes.BODY, ((height / 2 - WidgetSizes.STRIP_INSET) / 2).value / (LINE_HEIGHT * fontScale))
+    val strip = (lineHeight(stripText, fontScale) * 2 + WidgetSizes.STRIP_INSET).coerceAtLeast(min(WidgetSizes.STRIP_HEIGHT, height * 0.4f))
+    val free = height - strip - WidgetSizes.SMALL_TEXT_INSET * 2
     val name = lineHeight(WidgetSizes.NAME, fontScale)
     val label = lineHeight(WidgetSizes.BODY, fontScale)
     val total = lineHeight(WidgetSizes.TOTAL_SMALL, fontScale)
@@ -162,8 +162,8 @@ internal data class MediumRoom(val showLabel: Boolean, val showMonth: Boolean, v
 
 /** Leaves out services down to one, "Total spent", then this month's spend. */
 internal fun mediumRoom(size: DpSize, fontScale: Float): MediumRoom {
-    val height = size.height - WidgetSizes.Padding * 2
-    val free = height - WidgetSizes.HeroPaddingY * 2
+    val height = size.height - WidgetSizes.PADDING * 2
+    val free = height - WidgetSizes.HERO_PADDING_Y * 2
     val name = lineHeight(WidgetSizes.NAME, fontScale)
     val line = lineHeight(WidgetSizes.BODY, fontScale)
     val total = lineHeight(WidgetSizes.TOTAL_MEDIUM, fontScale)
@@ -183,13 +183,13 @@ internal data class LargeRoom(val heroHeight: Dp, val showTiles: Boolean, val se
 /** Leaves out services down to one, then the type tiles. [tilesFit] says whether their prices fit side by side. */
 internal fun largeRoom(size: DpSize, fontScale: Float, tilesFit: Boolean): LargeRoom {
     val hero = (
-        WidgetSizes.HeroPaddingY * 2 + WidgetSizes.HeroGap + lineHeight(WidgetSizes.NAME, fontScale) +
+        WidgetSizes.HERO_PADDING_Y * 2 + WidgetSizes.HERO_GAP + lineHeight(WidgetSizes.NAME, fontScale) +
             lineHeight(WidgetSizes.TOTAL_LARGE, fontScale) + lineHeight(WidgetSizes.BODY, fontScale) * 2
-        ).coerceAtLeast(WidgetSizes.HeroHeight)
-    val free = size.height - WidgetSizes.Padding * 2 - hero - WidgetSizes.ListGap
+        ).coerceAtLeast(WidgetSizes.HERO_HEIGHT)
+    val free = size.height - WidgetSizes.PADDING * 2 - hero - WidgetSizes.LIST_GAP
     val row = lineHeight(WidgetSizes.BODY, fontScale) + 13.dp
     val most = if (size.height >= 400.dp) 5 else 4
-    val belowTiles = free - WidgetSizes.TileGap - tileHeight(fontScale)
+    val belowTiles = free - WidgetSizes.TILE_GAP - tileHeight(fontScale)
     val showTiles = tilesFit && belowTiles >= row
     val services = ((if (showTiles) belowTiles else free) / row).toInt().coerceIn(0, most)
     return LargeRoom(hero, showTiles, services)
@@ -200,12 +200,12 @@ internal fun nameSize(name: String, width: Dp, fontScale: Float): Float =
     fittingSize(name, WidgetSizes.NAME, width, fontScale).coerceAtLeast(minOf(WidgetSizes.NAME, WidgetSizes.NAME_MIN / fontScale))
 
 internal fun tileHeight(fontScale: Float): Dp =
-    (lineHeight(WidgetSizes.BODY, fontScale) + WidgetSizes.TilePadding * 2).coerceAtLeast(WidgetSizes.TileHeight)
+    (lineHeight(WidgetSizes.BODY, fontScale) + WidgetSizes.TILE_PADDING * 2).coerceAtLeast(WidgetSizes.TILE_HEIGHT)
 
 /** The font size of the three type tiles in [width], or null when a price would be too small to read. */
 internal fun tileTextSize(prices: List<String>, width: Dp, fontScale: Float): Float? {
-    val tile = (width - WidgetSizes.TileGap * (prices.size - 1)) / prices.size
-    val text = tile - WidgetSizes.TilePadding * 2 - WidgetSizes.TileIcon - WidgetSizes.TileIconGap
+    val tile = (width - WidgetSizes.TILE_GAP * (prices.size - 1)) / prices.size
+    val text = tile - WidgetSizes.TILE_PADDING * 2 - WidgetSizes.TILE_ICON - WidgetSizes.TILE_ICON_GAP
     return fittingSize(prices, WidgetSizes.BODY, text, fontScale).takeIf { it * fontScale >= WidgetSizes.TILE_MIN }
 }
 
@@ -217,15 +217,15 @@ internal data class MessageRoom(val showIcon: Boolean, val textScale: Float)
 
 /** Leaves out the icon when the texts would have to shrink much for it. [iconBeside] or above the texts. */
 internal fun messageRoom(size: DpSize, fontScale: Float, title: String, hint: String, iconBeside: Boolean): MessageRoom {
-    val width = size.width - WidgetSizes.MessagePadding * 2
-    val height = size.height - WidgetSizes.MessagePadding * 2
-    val icon = WidgetSizes.MessageIcon + WidgetSizes.MessageIconGap
+    val width = size.width - WidgetSizes.MESSAGE_PADDING * 2
+    val height = size.height - WidgetSizes.MESSAGE_PADDING * 2
+    val icon = WidgetSizes.MESSAGE_ICON + WidgetSizes.MESSAGE_ICON_GAP
     fun fits(scale: Float, width: Dp, height: Dp, mostTitleLines: Int = Int.MAX_VALUE): Boolean {
         val titleLines = lineCount(title, WidgetSizes.NAME * scale, width, fontScale)
         if (titleLines > mostTitleLines) return false
         val hintLines = lineCount(hint, WidgetSizes.BODY * scale, width, fontScale)
         if (titleLines == Int.MAX_VALUE || hintLines == Int.MAX_VALUE) return false
-        return lineHeight(WidgetSizes.NAME * scale, fontScale) * titleLines + WidgetSizes.MessageLineGap +
+        return lineHeight(WidgetSizes.NAME * scale, fontScale) * titleLines + WidgetSizes.MESSAGE_LINE_GAP +
             lineHeight(WidgetSizes.BODY * scale, fontScale) * hintLines <= height
     }
     val scales = (20 downTo 6).map { it / 20f }
@@ -248,9 +248,9 @@ internal fun messageRoom(size: DpSize, fontScale: Float, title: String, hint: St
 internal fun barHeights(month: MonthSpend, highest: Double, height: Dp): Map<RecordType, Dp> {
     val spent = month.byType.filterValues { it > 0 }
     if (spent.isEmpty() || highest <= 0) return emptyMap()
-    val bar = height * (month.total / highest).toFloat() - WidgetSizes.BarSegmentGap * (spent.size - 1)
-    val heights = spent.mapValues { (_, value) -> (bar * (value / month.total).toFloat()).coerceAtLeast(WidgetSizes.BarMinSegment) }
+    val bar = height * (month.total / highest).toFloat() - WidgetSizes.BAR_SEGMENT_GAP * (spent.size - 1)
+    val heights = spent.mapValues { (_, value) -> (bar * (value / month.total).toFloat()).coerceAtLeast(WidgetSizes.BAR_MIN_SEGMENT) }
     val over = heights.values.fold(0.dp) { sum, part -> sum + part } - bar
     val largest = spent.maxBy { it.value }.key
-    return heights + (largest to (heights.getValue(largest) - over).coerceAtLeast(WidgetSizes.BarMinSegment))
+    return heights + (largest to (heights.getValue(largest) - over).coerceAtLeast(WidgetSizes.BAR_MIN_SEGMENT))
 }

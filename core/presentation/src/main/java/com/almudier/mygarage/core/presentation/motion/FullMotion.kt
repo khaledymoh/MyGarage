@@ -16,6 +16,12 @@ private const val LONGEST_STEP_NANOS = 32_000_000L
 internal const val OPENING_STALL = 500
 internal const val CLOSING_STALL = 150
 
+/** What an opening shows after this is too little to see. */
+private const val SEEN_UNTIL_NANOS = 250_000_000L
+
+/** Halving the range this often is exact to a thousandth. */
+private const val EASING_STEPS = 10
+
 /**
  * The same animation, played in full when the screen it brings in is slow to build.
  *
@@ -90,9 +96,6 @@ internal class StallFreeClock(private val longestStep: Long, private val maxStal
     }
 }
 
-/** What an opening shows after this is too little to see. */
-private const val SEEN_UNTIL_NANOS = 250_000_000L
-
 /** When [FastOutSlowInEasing] has come [part] of the way, as a part of its length. */
 private fun timeAt(part: Float): Float {
     var early = 0f
@@ -103,6 +106,3 @@ private fun timeAt(part: Float): Float {
     }
     return (early + late) / 2
 }
-
-/** Halving the range this often is exact to a thousandth. */
-private const val EASING_STEPS = 10

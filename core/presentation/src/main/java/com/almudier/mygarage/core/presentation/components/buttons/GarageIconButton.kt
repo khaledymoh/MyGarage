@@ -35,51 +35,27 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-enum class GarageIconButtonStyle {
-    /** A filled circle that stands out from the page or card behind it. */
-    Tonal,
-
-    /** No fill: for actions inside a row or a field. */
-    Ghost,
-
-    /** [Tonal] with the icon in the danger colour. */
-    Danger,
-
-    /** The primary colour. */
-    Filled,
-}
-
-enum class GarageIconButtonSize(internal val container: Dp, internal val icon: Dp) {
-    Regular(48.dp, 22.dp),
-
-    /** Fits a list row. The touch target is still 48dp, so leave a little room around it. */
-    Compact(44.dp, 22.dp),
-
-    /** The floating Add button. It casts a shadow. */
-    Large(64.dp, 28.dp),
-}
-
 /** Round icon-only button. */
 @Composable
 fun GarageIconButton(
     onClick: () -> Unit,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    style: GarageIconButtonStyle = GarageIconButtonStyle.Tonal,
-    size: GarageIconButtonSize = GarageIconButtonSize.Regular,
+    style: GarageIconButtonStyle = GarageIconButtonStyle.TONAL,
+    size: GarageIconButtonSize = GarageIconButtonSize.REGULAR,
     enabled: Boolean = true,
     icon: @Composable () -> Unit,
 ) {
     val colors = GarageDesignTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val tint = when (style) {
-        GarageIconButtonStyle.Danger -> colors.danger
-        GarageIconButtonStyle.Filled -> colors.onPrimary
+        GarageIconButtonStyle.DANGER -> colors.danger
+        GarageIconButtonStyle.FILLED -> colors.onPrimary
         else -> colors.text
     }
     val fill = when (style) {
-        GarageIconButtonStyle.Filled -> colors.primary
-        GarageIconButtonStyle.Ghost -> Color.Transparent
+        GarageIconButtonStyle.FILLED -> colors.primary
+        GarageIconButtonStyle.GHOST -> Color.Transparent
         else -> GarageDesignTheme.controlFill
     }
 
@@ -88,7 +64,7 @@ fun GarageIconButton(
             .pressScale(interaction)
             .size(size.container)
             .alpha(if (enabled) 1f else 0.4f)
-            .then(if (size == GarageIconButtonSize.Large) Modifier.floatingShadow(CircleShape) else Modifier)
+            .then(if (size == GarageIconButtonSize.LARGE) Modifier.floatingShadow(CircleShape) else Modifier)
             .clip(CircleShape)
             .background(fill)
             .clickable(
@@ -105,6 +81,30 @@ fun GarageIconButton(
     }
 }
 
+enum class GarageIconButtonStyle {
+    /** A filled circle that stands out from the page or card behind it. */
+    TONAL,
+
+    /** No fill: for actions inside a row or a field. */
+    GHOST,
+
+    /** [TONAL] with the icon in the danger colour. */
+    DANGER,
+
+    /** The primary colour. */
+    FILLED,
+}
+
+enum class GarageIconButtonSize(internal val container: Dp, internal val icon: Dp) {
+    REGULAR(48.dp, 22.dp),
+
+    /** Fits a list row. The touch target is still 48dp, so leave a little room around it. */
+    COMPACT(44.dp, 22.dp),
+
+    /** The floating Add button. It casts a shadow. */
+    LARGE(64.dp, 28.dp),
+}
+
 /** The soft shadow of elements that float over scrolling content. */
 internal fun Modifier.floatingShadow(shape: Shape): Modifier =
     shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
@@ -116,8 +116,8 @@ fun GarageIconButton(
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    style: GarageIconButtonStyle = GarageIconButtonStyle.Tonal,
-    size: GarageIconButtonSize = GarageIconButtonSize.Regular,
+    style: GarageIconButtonStyle = GarageIconButtonStyle.TONAL,
+    size: GarageIconButtonSize = GarageIconButtonSize.REGULAR,
     enabled: Boolean = true,
 ) {
     GarageIconButton(
@@ -139,9 +139,9 @@ private fun GarageIconButtonPreview() {
     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         GarageIconButton(GarageIcons.ArrowBack, "Back", onClick = {})
         GarageIconButton(GarageIcons.Edit, "Edit", onClick = {}, enabled = false)
-        GarageIconButton(GarageIcons.Delete, "Delete", onClick = {}, style = GarageIconButtonStyle.Danger)
-        GarageIconButton(GarageIcons.Close, "Close", onClick = {}, style = GarageIconButtonStyle.Ghost)
-        GarageIconButton(GarageIcons.Remove, "Fewer", onClick = {}, size = GarageIconButtonSize.Compact)
-        GarageIconButton(GarageIcons.Add, "Add", onClick = {}, style = GarageIconButtonStyle.Filled, size = GarageIconButtonSize.Large)
+        GarageIconButton(GarageIcons.Delete, "Delete", onClick = {}, style = GarageIconButtonStyle.DANGER)
+        GarageIconButton(GarageIcons.Close, "Close", onClick = {}, style = GarageIconButtonStyle.GHOST)
+        GarageIconButton(GarageIcons.Remove, "Fewer", onClick = {}, size = GarageIconButtonSize.COMPACT)
+        GarageIconButton(GarageIcons.Add, "Add", onClick = {}, style = GarageIconButtonStyle.FILLED, size = GarageIconButtonSize.LARGE)
     }
 }

@@ -85,7 +85,7 @@ private fun FilterFields(
                 selected = type in draft.types,
                 onClick = { edit { copy(types = if (type in types) types - type else types + type) } },
                 style = GarageChipStyle.Tinted(type.accent),
-                size = GarageChipSize.Large,
+                size = GarageChipSize.LARGE,
                 icon = type.icon,
             )
         }
@@ -103,16 +103,16 @@ private fun FilterFields(
     FilterTitle(R.string.log_when, Modifier.padding(top = 10.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(
-            DateRange.Any to R.string.log_when_any,
-            DateRange.Last30Days to R.string.log_when_30,
-            DateRange.Last3Months to R.string.log_when_90,
-            DateRange.ThisYear to R.string.log_when_year,
+            DateRange.ANY to R.string.log_when_any,
+            DateRange.LAST_30_DAYS to R.string.log_when_30,
+            DateRange.LAST_3_MONTHS to R.string.log_when_90,
+            DateRange.THIS_YEAR to R.string.log_when_year,
         ).forEach { (range, label) ->
             GarageChip(
                 stringResource(label),
                 selected = draft.dateRange == range,
                 onClick = { edit { copy(dateRange = range) } },
-                size = GarageChipSize.Large,
+                size = GarageChipSize.LARGE,
             )
         }
     }
@@ -163,12 +163,13 @@ private fun serviceNames(records: List<MaintenanceRecord>): List<String> =
 private fun FilterFieldsPreview() {
     val records = listOf(MaintenanceRecord("1", "v", "2026-10-15", 0, "", 50.0, items = listOf(MaintenanceItem("Brake oil"))))
     val today = LocalDate.of(2026, 10, 16)
+
     Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         GarageCard { FilterFields(records, LogFilters(), today, onEvent = {}) }
         GarageCard {
             FilterFields(
                 records,
-                LogFilters(types = setOf(RecordType.Upgrade), service = "Brake oil", dateRange = DateRange.ThisYear, minKm = "40000", maxKm = "120000"),
+                LogFilters(types = setOf(RecordType.UPGRADE), service = "Brake oil", dateRange = DateRange.THIS_YEAR, minKm = "40000", maxKm = "120000"),
                 today,
                 onEvent = {},
             )

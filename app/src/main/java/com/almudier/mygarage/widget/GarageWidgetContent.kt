@@ -42,7 +42,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.almudier.mygarage.MainActivity
 import com.almudier.mygarage.R
-import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
+import com.almudier.mygarage.core.domain.maintenance.DEFAULT_SERVICE_INTERVALS
 import com.almudier.mygarage.core.domain.maintenance.MonthSpend
 import com.almudier.mygarage.core.domain.maintenance.ReminderStatus
 import com.almudier.mygarage.core.domain.maintenance.monthlySpend
@@ -63,11 +63,12 @@ import java.time.format.TextStyle as MonthNameStyle
 @Composable
 internal fun GarageWidgetContent(state: GarageWidgetState) {
     val size = LocalSize.current
+
     when (state) {
         is GarageWidgetState.Ready -> when (widgetLayout(size, fontScale())) {
-            WidgetLayout.Small -> SmallContent(state, size)
-            WidgetLayout.Medium -> MediumContent(state, size)
-            WidgetLayout.Large -> LargeContent(state, size)
+            WidgetLayout.SMALL -> SmallContent(state, size)
+            WidgetLayout.MEDIUM -> MediumContent(state, size)
+            WidgetLayout.LARGE -> LargeContent(state, size)
         }
         GarageWidgetState.NoCar -> MessageContent(R.string.widget_no_car, R.string.widget_no_car_hint, size)
         GarageWidgetState.LoadFailed -> MessageContent(R.string.widget_load_failed, R.string.widget_load_failed_hint, size)
@@ -79,10 +80,11 @@ private fun SmallContent(state: GarageWidgetState.Ready, size: DpSize) {
     val fontScale = fontScale()
     val room = smallRoom(size, fontScale)
     val onHero = themed { it.onHero }
-    val textWidth = size.width - (WidgetSizes.Padding + WidgetSizes.SmallTextInset) * 2
-    WidgetBox(themed { it.hero }, WidgetSizes.Padding) {
+    val textWidth = size.width - (WidgetSizes.PADDING + WidgetSizes.SMALL_TEXT_INSET) * 2
+
+    WidgetBox(themed { it.hero }, WidgetSizes.PADDING) {
         Column(GlanceModifier.fillMaxSize()) {
-            Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = WidgetSizes.SmallTextInset).padding(top = WidgetSizes.SmallTextInset)) {
+            Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = WidgetSizes.SMALL_TEXT_INSET).padding(top = WidgetSizes.SMALL_TEXT_INSET)) {
                 if (room.showName) {
                     CarName(state.carName, textWidth)
                     Spacer(GlanceModifier.height((room.totalHeight - lineHeight(WidgetSizes.TOTAL_SMALL, fontScale)).coerceIn(0.dp, 10.dp)))
@@ -90,7 +92,7 @@ private fun SmallContent(state: GarageWidgetState.Ready, size: DpSize) {
                 if (room.showLabel) TotalLabel(textWidth)
                 Total(state, WidgetSizes.TOTAL_SMALL, textWidth, room.totalHeight)
             }
-            UrgentStrip(state, size.width - WidgetSizes.Padding * 2, room)
+            UrgentStrip(state, size.width - WidgetSizes.PADDING * 2, room)
         }
     }
 }
@@ -103,6 +105,7 @@ private fun UrgentStrip(state: GarageWidgetState.Ready, width: Dp, room: SmallRo
     val padding = if (width < 120.dp) 8.dp else 12.dp
     val textWidth = width - padding * 2
     val urgent = state.urgent
+
     Column(
         GlanceModifier.fillMaxWidth().height(room.stripHeight).innerShape(themed { it.surface }).padding(horizontal = padding),
         verticalAlignment = Alignment.CenterVertically,
@@ -134,15 +137,16 @@ private fun UrgentStrip(state: GarageWidgetState.Ready, width: Dp, room: SmallRo
 @Composable
 private fun MediumContent(state: GarageWidgetState.Ready, size: DpSize) {
     val room = mediumRoom(size, fontScale())
-    val width = size.width - WidgetSizes.Padding * 2
+    val width = size.width - WidgetSizes.PADDING * 2
     val heroWidth = width * 0.515f
-    val listWidth = width - heroWidth - WidgetSizes.MediumListStart - WidgetSizes.ListInset
-    WidgetBox(themed { it.surface }, WidgetSizes.Padding) {
+    val listWidth = width - heroWidth - WidgetSizes.MEDIUM_LIST_START - WidgetSizes.LIST_INSET
+
+    WidgetBox(themed { it.surface }, WidgetSizes.PADDING) {
         Row(GlanceModifier.fillMaxSize()) {
-            val textWidth = heroWidth - WidgetSizes.HeroPaddingX * 2
+            val textWidth = heroWidth - WidgetSizes.HERO_PADDING_X * 2
             Column(
                 GlanceModifier.width(heroWidth).fillMaxHeight().innerShape(themed { it.hero })
-                    .padding(horizontal = WidgetSizes.HeroPaddingX, vertical = WidgetSizes.HeroPaddingY),
+                    .padding(horizontal = WidgetSizes.HERO_PADDING_X, vertical = WidgetSizes.HERO_PADDING_Y),
             ) {
                 CarName(state.carName, textWidth)
                 Spacer(GlanceModifier.defaultWeight())
@@ -151,7 +155,7 @@ private fun MediumContent(state: GarageWidgetState.Ready, size: DpSize) {
                 if (room.showMonth) ThisMonth(state, textWidth)
             }
             Box(
-                GlanceModifier.defaultWeight().fillMaxHeight().padding(start = WidgetSizes.MediumListStart, end = WidgetSizes.ListInset),
+                GlanceModifier.defaultWeight().fillMaxHeight().padding(start = WidgetSizes.MEDIUM_LIST_START, end = WidgetSizes.LIST_INSET),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (state.isNothingLogged) NothingLogged(listWidth) else StackedServices(state.reminders.take(room.services), listWidth)
@@ -165,6 +169,7 @@ private fun MediumContent(state: GarageWidgetState.Ready, size: DpSize) {
 private fun StackedServices(reminders: List<ReminderStatus>, width: Dp) {
     val resources = LocalContext.current.resources
     val textSize = fittingSize(reminders.flatMap { listOf(it.interval.name, reminderDueText(it, resources)) }, WidgetSizes.BODY, width, fontScale())
+
     Column(GlanceModifier.fillMaxSize()) {
         reminders.forEachIndexed { index, reminder ->
             if (index > 0) Divider()
@@ -179,21 +184,22 @@ private fun StackedServices(reminders: List<ReminderStatus>, width: Dp) {
 @Composable
 private fun LargeContent(state: GarageWidgetState.Ready, size: DpSize) {
     val fontScale = fontScale()
-    val width = size.width - WidgetSizes.Padding * 2
+    val width = size.width - WidgetSizes.PADDING * 2
     val prices = RecordType.entries.associateWith { formatMoney(state.byType[it] ?: 0.0, state.currency) }
     val tileText = tileTextSize(prices.values.toList(), width, fontScale)
     val room = largeRoom(size, fontScale, tilesFit = tileText != null)
-    val listWidth = width - WidgetSizes.ListInset * 2
-    WidgetBox(themed { it.surface }, WidgetSizes.Padding) {
+    val listWidth = width - WidgetSizes.LIST_INSET * 2
+
+    WidgetBox(themed { it.surface }, WidgetSizes.PADDING) {
         Column(GlanceModifier.fillMaxSize()) {
             LargeHero(state, width, room.heroHeight)
             if (room.showTiles && tileText != null) {
-                Spacer(GlanceModifier.height(WidgetSizes.TileGap))
+                Spacer(GlanceModifier.height(WidgetSizes.TILE_GAP))
                 TypeTiles(prices, tileText)
             }
-            Spacer(GlanceModifier.height(WidgetSizes.ListGap))
+            Spacer(GlanceModifier.height(WidgetSizes.LIST_GAP))
             Box(
-                GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = WidgetSizes.ListInset),
+                GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = WidgetSizes.LIST_INSET),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (state.isNothingLogged) NothingLogged(listWidth) else ServiceRows(state.reminders.take(room.services), listWidth)
@@ -207,12 +213,13 @@ private fun LargeHero(state: GarageWidgetState.Ready, width: Dp, height: Dp) {
     val monthWidth = monthWidth(width)
     val chartWidth = monthWidth * state.months.size
     // Each month carries half a gap on both sides; the last one gives its half back, so the chart ends at the padding.
-    val endPadding = WidgetSizes.HeroPaddingX - WidgetSizes.BarGap / 2
-    val textWidth = width - WidgetSizes.HeroPaddingX - endPadding
+    val endPadding = WidgetSizes.HERO_PADDING_X - WidgetSizes.BAR_GAP / 2
+    val textWidth = width - WidgetSizes.HERO_PADDING_X - endPadding
     val totalWidth = textWidth - chartWidth - 8.dp
+
     Column(
         GlanceModifier.fillMaxWidth().height(height).innerShape(themed { it.hero })
-            .padding(start = WidgetSizes.HeroPaddingX, end = endPadding, top = WidgetSizes.HeroPaddingY, bottom = WidgetSizes.HeroPaddingY),
+            .padding(start = WidgetSizes.HERO_PADDING_X, end = endPadding, top = WidgetSizes.HERO_PADDING_Y, bottom = WidgetSizes.HERO_PADDING_Y),
     ) {
         CarName(state.carName, textWidth)
         Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.Bottom) {
@@ -231,11 +238,12 @@ private fun MonthChart(months: List<MonthSpend>, monthWidth: Dp) {
     val highest = months.maxOf { it.total }
     val names = months.map { it.month.month.getDisplayName(MonthNameStyle.SHORT, Locale.ENGLISH) }
     val nameSize = fittingSize(names, WidgetSizes.MONTH, monthWidth - 4.dp, fontScale())
+
     Row(verticalAlignment = Alignment.Bottom) {
         months.forEachIndexed { index, month ->
             Column(GlanceModifier.width(monthWidth), horizontalAlignment = Alignment.CenterHorizontally) {
-                MonthBar(month, highest, monthWidth - WidgetSizes.BarGap)
-                Spacer(GlanceModifier.height(WidgetSizes.MonthGap))
+                MonthBar(month, highest, monthWidth - WidgetSizes.BAR_GAP)
+                Spacer(GlanceModifier.height(WidgetSizes.MONTH_GAP))
                 Line(names[index], nameSize, themed { it.onHero }, modifier = GlanceModifier.fillMaxWidth(), align = TextAlign.Center)
             }
         }
@@ -245,15 +253,16 @@ private fun MonthChart(months: List<MonthSpend>, monthWidth: Dp) {
 /** One month, split by type from bottom to top; a thin pale stub when nothing was spent. */
 @Composable
 private fun MonthBar(month: MonthSpend, highest: Double, width: Dp) {
-    val parts = barHeights(month, highest, WidgetSizes.BarHeight).entries.sortedByDescending { it.key.ordinal }
+    val parts = barHeights(month, highest, WidgetSizes.BAR_HEIGHT).entries.sortedByDescending { it.key.ordinal }
+
     Column(GlanceModifier.width(width)) {
         if (parts.isEmpty()) {
             // A tint can't be see-through, so the pale colour is mixed here.
             val stub = themed { it.onHero.copy(alpha = 0.65f).compositeOver(it.hero) }
-            Spacer(GlanceModifier.width(width).height(WidgetSizes.StubHeight).shape(R.drawable.widget_bar, stub))
+            Spacer(GlanceModifier.width(width).height(WidgetSizes.STUB_HEIGHT).shape(R.drawable.widget_bar, stub))
         }
         parts.forEachIndexed { index, (type, height) ->
-            if (index > 0) Spacer(GlanceModifier.height(WidgetSizes.BarSegmentGap))
+            if (index > 0) Spacer(GlanceModifier.height(WidgetSizes.BAR_SEGMENT_GAP))
             val part = GlanceModifier.width(width).height(height)
             val color = themed { it.accentOf(type).onHero }
             Spacer(
@@ -272,9 +281,10 @@ private fun MonthBar(month: MonthSpend, highest: Double, width: Dp) {
 @Composable
 private fun TypeTiles(prices: Map<RecordType, String>, textSize: Float) {
     val context = LocalContext.current
+
     Row(GlanceModifier.fillMaxWidth().height(tileHeight(fontScale()))) {
         prices.entries.forEachIndexed { index, (type, price) ->
-            if (index > 0) Spacer(GlanceModifier.width(WidgetSizes.TileGap))
+            if (index > 0) Spacer(GlanceModifier.width(WidgetSizes.TILE_GAP))
             Row(
                 GlanceModifier.defaultWeight().fillMaxHeight().innerShape(themed { it.accentOf(type).container }),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -283,10 +293,10 @@ private fun TypeTiles(prices: Map<RecordType, String>, textSize: Float) {
                 Image(
                     ImageProvider(type.widgetIcon),
                     contentDescription = context.getString(type.pluralLabel),
-                    modifier = GlanceModifier.size(WidgetSizes.TileIcon),
+                    modifier = GlanceModifier.size(WidgetSizes.TILE_ICON),
                     colorFilter = ColorFilter.tint(themed { it.accentOf(type).content }),
                 )
-                Spacer(GlanceModifier.width(WidgetSizes.TileIconGap))
+                Spacer(GlanceModifier.width(WidgetSizes.TILE_ICON_GAP))
                 Line(price, textSize, themed { it.accentOf(type).onContainer }, FontWeight.Bold)
             }
         }
@@ -300,15 +310,16 @@ private fun ServiceRows(reminders: List<ReminderStatus>, width: Dp) {
     val textSize = fittingSize(
         reminders.map { it.interval.name + reminderDueText(it, resources) },
         WidgetSizes.BODY,
-        width - WidgetSizes.ColumnGap,
+        width - WidgetSizes.COLUMN_GAP,
         fontScale(),
     )
+
     Column(GlanceModifier.fillMaxSize()) {
         reminders.forEachIndexed { index, reminder ->
             if (index > 0) Divider()
             Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
                 Line(reminder.interval.name, textSize, themed { it.text }, FontWeight.Bold, GlanceModifier.defaultWeight())
-                Spacer(GlanceModifier.width(WidgetSizes.ColumnGap))
+                Spacer(GlanceModifier.width(WidgetSizes.COLUMN_GAP))
                 Line(reminderDueText(reminder, resources), textSize, reminder.color)
             }
         }
@@ -318,6 +329,7 @@ private fun ServiceRows(reminders: List<ReminderStatus>, width: Dp) {
 @Composable
 private fun NothingLogged(width: Dp) {
     val text = LocalContext.current.getString(R.string.widget_nothing_logged)
+
     Line(text, fittingSize(text, WidgetSizes.BODY, width, fontScale()), themed { it.dim }, FontWeight.Medium)
 }
 
@@ -329,12 +341,13 @@ private fun MessageContent(title: Int, hint: Int, size: DpSize) {
     val hintText = context.getString(hint)
     val wide = size.width >= 230.dp
     val room = messageRoom(size, fontScale(), titleText, hintText, iconBeside = wide)
-    WidgetBox(themed { it.surface }, WidgetSizes.MessagePadding) {
+
+    WidgetBox(themed { it.surface }, WidgetSizes.MESSAGE_PADDING) {
         if (wide) {
             Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 if (room.showIcon) {
                     MessageIcon()
-                    Spacer(GlanceModifier.width(WidgetSizes.MessageIconGap))
+                    Spacer(GlanceModifier.width(WidgetSizes.MESSAGE_ICON_GAP))
                 }
                 MessageText(titleText, hintText, room.textScale, GlanceModifier.defaultWeight())
             }
@@ -351,7 +364,7 @@ private fun MessageContent(title: Int, hint: Int, size: DpSize) {
 @Composable
 private fun MessageIcon() {
     Box(
-        GlanceModifier.size(WidgetSizes.MessageIcon).shape(R.drawable.widget_circle, themed { it.hero }),
+        GlanceModifier.size(WidgetSizes.MESSAGE_ICON).shape(R.drawable.widget_circle, themed { it.hero }),
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -367,7 +380,7 @@ private fun MessageIcon() {
 private fun MessageText(title: String, hint: String, scale: Float, modifier: GlanceModifier) {
     Column(modifier) {
         Text(title, style = TextStyle(themed { it.text }, (WidgetSizes.NAME * scale).sp, FontWeight.Bold))
-        Spacer(GlanceModifier.height(WidgetSizes.MessageLineGap))
+        Spacer(GlanceModifier.height(WidgetSizes.MESSAGE_LINE_GAP))
         Text(hint, style = TextStyle(themed { it.dim }, (WidgetSizes.BODY * scale).sp))
     }
 }
@@ -394,18 +407,21 @@ private fun CarName(name: String, width: Dp) {
 @Composable
 private fun TotalLabel(width: Dp) {
     val text = LocalContext.current.getString(R.string.widget_total_spent)
+
     Line(text, fittingSize(text, WidgetSizes.BODY, width, fontScale()), themed { it.onHero })
 }
 
 @Composable
 private fun Total(state: GarageWidgetState.Ready, size: Float, width: Dp, height: Dp) {
     val text = formatMoney(state.total, state.currency)
+
     Line(text, fittingSize(text, size, width, fontScale(), height), themed { it.onHero }, FontWeight.Bold)
 }
 
 @Composable
 private fun ThisMonth(state: GarageWidgetState.Ready, width: Dp) {
     val text = LocalContext.current.getString(R.string.widget_this_month, formatMoney(state.thisMonth, state.currency))
+
     Line(text, fittingSize(text, WidgetSizes.BODY, width, fontScale()), themed { it.onHero }, FontWeight.Medium)
 }
 
@@ -437,7 +453,8 @@ private fun GlanceModifier.innerShape(color: ColorProvider): GlanceModifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return shaped
     val resources = LocalContext.current.resources
     val outer = (resources.getDimension(R.dimen.widget_radius) / resources.displayMetrics.density).dp
-    return shaped.cornerRadius((outer - WidgetSizes.Padding).coerceAtLeast(8.dp))
+
+    return shaped.cornerRadius((outer - WidgetSizes.PADDING).coerceAtLeast(8.dp))
 }
 
 @Composable
@@ -448,9 +465,9 @@ private val ReminderStatus.color: ColorProvider get() = themed { it.reminderColo
 @get:DrawableRes
 private val RecordType.widgetIcon: Int
     get() = when (this) {
-        RecordType.Maintenance -> R.drawable.widget_icon_maintenance
-        RecordType.Upgrade -> R.drawable.widget_icon_upgrade
-        RecordType.Detailing -> R.drawable.widget_icon_detailing
+        RecordType.MAINTENANCE -> R.drawable.widget_icon_maintenance
+        RecordType.UPGRADE -> R.drawable.widget_icon_upgrade
+        RecordType.DETAILING -> R.drawable.widget_icon_detailing
     }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
@@ -505,7 +522,7 @@ private fun previewState(
         currency = "JOD",
         byType = totalsByType(records),
         months = monthlySpend(records, 4, today),
-        reminders = reminderStatuses(DefaultServiceIntervals, records, today),
+        reminders = reminderStatuses(DEFAULT_SERVICE_INTERVALS, records, today),
     )
 }
 
@@ -513,12 +530,12 @@ private fun previewRecords(oilChange: String): List<MaintenanceRecord> {
     fun record(date: String, type: RecordType, cost: Double, service: String) =
         MaintenanceRecord(date + service, "car", date, 0, "", cost, items = listOf(MaintenanceItem(service)), type = type)
     return listOf(
-        record(oilChange, RecordType.Maintenance, 0.0, "Engine oil"),
-        record("2025-11-30", RecordType.Maintenance, 0.0, "Inspection"),
-        record("2026-10-10", RecordType.Maintenance, 50.0, "Brake fluid"),
-        record("2026-09-05", RecordType.Upgrade, 1165.0, "Exhaust"),
-        record("2026-10-05", RecordType.Upgrade, 950.0, "Wheels"),
-        record("2026-09-06", RecordType.Detailing, 12.0, "Polish"),
-        record("2026-10-06", RecordType.Detailing, 10.0, "Wash"),
+        record(oilChange, RecordType.MAINTENANCE, 0.0, "Engine oil"),
+        record("2025-11-30", RecordType.MAINTENANCE, 0.0, "Inspection"),
+        record("2026-10-10", RecordType.MAINTENANCE, 50.0, "Brake fluid"),
+        record("2026-09-05", RecordType.UPGRADE, 1165.0, "Exhaust"),
+        record("2026-10-05", RecordType.UPGRADE, 950.0, "Wheels"),
+        record("2026-09-06", RecordType.DETAILING, 12.0, "Polish"),
+        record("2026-10-06", RecordType.DETAILING, 10.0, "Wash"),
     )
 }

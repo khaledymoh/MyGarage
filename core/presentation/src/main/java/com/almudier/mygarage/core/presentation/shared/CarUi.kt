@@ -42,7 +42,7 @@ val Vehicle.makeAndYear: String
     get() = listOf(manufacturer, if (year > 0) year.toString() else "").filter { it.isNotBlank() }.joinToString(" ")
 
 /** Cars stand low in their photos, so a wide crop keeps a little more of the lower half. */
-private val PhotoAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = 0.2f)
+private val PHOTO_ALIGNMENT = BiasAlignment(horizontalBias = 0f, verticalBias = 0.2f)
 
 /**
  * The car picture: the user's photo, or a car icon on a neutral fill when there is none or it can't be read. Give every place that shows
@@ -56,6 +56,7 @@ fun CarVisual(
 ) {
     val photo = vehicle.photoUri?.takeIf { it.isNotBlank() }
     var isUnreadable by remember(photo) { mutableStateOf(false) }
+
     Box(
         modifier = modifier.clip(shape).background(GarageDesignTheme.colors.line),
         contentAlignment = Alignment.Center,
@@ -66,7 +67,7 @@ fun CarVisual(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                alignment = PhotoAlignment,
+                alignment = PHOTO_ALIGNMENT,
                 onError = { isUnreadable = true },
             )
         } else {
@@ -85,6 +86,7 @@ fun CarVisual(
 @Composable
 private fun CarVisualPreview() {
     val car = Vehicle("v", "BMW", "330e", 2020, "M Sport", 48600, "", color = "Grey")
+
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CarVisual(car, Modifier.fillMaxWidth().height(200.dp))
         CarVisual(car, Modifier.size(48.dp))

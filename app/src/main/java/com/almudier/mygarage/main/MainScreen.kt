@@ -1,7 +1,5 @@
 package com.almudier.mygarage.main
 
-import android.app.Activity
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -31,6 +28,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.almudier.mygarage.R
 import com.almudier.mygarage.core.presentation.R as CoreR
 import com.almudier.mygarage.core.presentation.components.buttons.GarageIconButton
@@ -72,7 +70,6 @@ private val TabSlide = 24.dp
  */
 @Composable
 fun MainScreen(vehicleId: String, navigator: Navigator) {
-    val context = LocalContext.current
     val tabs = remember(vehicleId) {
         listOf(
             Tab(DashRoute(vehicleId), R.string.tab_dash, GarageIcons.Dash, GarageIcons.DashSelected),
@@ -136,40 +133,42 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
         val activeStack = tabBackStacks[selectedTab]
         val activeEntry by rememberUpdatedState(activeStack.last().toString())
         val chosenOffset by rememberUpdatedState(slidePx * direction)
-        val tabEntrance = remember {
+        val shellBack = checkNotNull(LocalNavigationEventDispatcherOwner.current)
+        val tabEntrance = remember(shellBack) {
             NavEntryDecorator<NavKey> { entry ->
                 // The back gesture shows Dash before it is the chosen tab; the finger moves it then.
                 val isActive = entry.contentKey == activeEntry
                 Box(Modifier.enterTab(if (isActive) chosenOffset else 0)) {
-                    HandlesBackWhile(isActive) { entry.Content() }
+                    CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides shellBack) {
+                        HandlesBackWhile(isActive) { entry.Content() }
+                    }
                 }
             }
         }
         GarageSharedShell {
             CompositionLocalProvider(LocalMainBottomBarInset provides innerPadding.calculateBottomPadding()) {
-                NavDisplay(
-                    modifier = Modifier.fillMaxSize(),
-                    backStack = displayedBackStack,
-                    transitionSpec = { tabSwitch() },
-                    popTransitionSpec = { tabSwitch() },
-                    predictivePopTransitionSpec = { tabPredictiveBack(-slidePx) },
-                    onBack = {
-                        if (activeStack.size > 1) activeStack.removeAt(activeStack.lastIndex) else selectTab(0)
-                    },
-                    entryDecorators = listOf(
-                        rememberSaveableStateHolderNavEntryDecorator(),
-                        rememberViewModelStoreNavEntryDecorator(),
-                        tabEntrance,
-                    ),
-                    entryProvider = entryProvider {
-                        vehicleNavGraph()
-                        settingsNavGraph()
-                    },
-                )
-                // Placed after NavDisplay so it wins: on Dash, back leaves the app, while NavDisplay
-                // would preview the inactive tab that happens to sit below it in the list.
-                BackHandler(enabled = selectedTab == 0 && activeStack.size == 1) {
-                    (context as? Activity)?.finish()
+                // On Dash, back leaves the app. NavDisplay would take it for the tab that happens to sit below
+                // Dash in the list, and Android can only show its own animation when nothing in the app wants it.
+                HandlesBackWhile(selectedTab != 0 || activeStack.size > 1) {
+                    NavDisplay(
+                        modifier = Modifier.fillMaxSize(),
+                        backStack = displayedBackStack,
+                        transitionSpec = { tabSwitch() },
+                        popTransitionSpec = { tabSwitch() },
+                        predictivePopTransitionSpec = { tabPredictiveBack(-slidePx) },
+                        onBack = {
+                            if (activeStack.size > 1) activeStack.removeAt(activeStack.lastIndex) else selectTab(0)
+                        },
+                        entryDecorators = listOf(
+                            rememberSaveableStateHolderNavEntryDecorator(),
+                            rememberViewModelStoreNavEntryDecorator(),
+                            tabEntrance,
+                        ),
+                        entryProvider = entryProvider {
+                            vehicleNavGraph()
+                            settingsNavGraph()
+                        },
+                    )
                 }
             }
         }

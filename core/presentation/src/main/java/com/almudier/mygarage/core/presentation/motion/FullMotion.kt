@@ -21,7 +21,11 @@ internal const val CLOSING_STALL = 150
  * A screen is composed in the first frame of its own transition. The animation clock goes on during
  * that frame, so a heavy screen would skip most of its entrance, or all of it. This doesn't count
  * that time. Use it for screen transitions only: they count as running for a moment after they have
- * visibly ended. Not for the predictive back gesture, where the finger sets the time.
+ * visibly ended.
+ *
+ * Never use it under a finger. The clock remembers the time it was last asked for, so the predictive back
+ * gesture, which jumps back and forth, would get a different value for the same point. The added time also
+ * counts in the length of the gesture. Use [GarageMotion.followFinger] or a plain tween there.
  */
 internal fun <T> FiniteAnimationSpec<T>.playedInFull(maxStall: Int = OPENING_STALL): FiniteAnimationSpec<T> =
     FullMotionSpec(this, maxStall)

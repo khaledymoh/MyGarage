@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -32,6 +33,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
 /** Identifies one element on two screens: the same [part] (such as "icon") of the same item [id]. */
 data class GarageSharedKey(val part: String, val id: String)
@@ -45,6 +48,25 @@ private val LocalShellScope = compositionLocalOf<AnimatedVisibilityScope?> { nul
 /** What an element opens is larger than the element, so growing means opening and shrinking means going back. */
 private val SharedBoundsTransform = BoundsTransform { initial, target ->
     GarageMotion.moveSpring(Rect(1f, 1f, 1f, 1f)).playedInFull(if (target.width >= initial.width) OPENING_STALL else CLOSING_STALL)
+}
+
+/** [SharedBoundsTransform] during the back gesture. */
+private val FollowFinger = BoundsTransform { _, _ -> GarageMotion.followFinger() }
+
+internal fun boundsTransform(byFinger: Boolean): BoundsTransform = if (byFinger) FollowFinger else SharedBoundsTransform
+
+/**
+ * Whether the back gesture drives this transition. Decided once per transition and kept after release:
+ * the finger is gone by then, but the rest of the way has to use the same animations.
+ *
+ * Every animation in this file needs a version for the gesture. See [GarageMotion] for what it may use.
+ */
+@Composable
+private fun AnimatedVisibilityScope.isDrivenByFinger(): Boolean {
+    val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher ?: return false
+    return remember(dispatcher, transition.currentState, transition.targetState) {
+        dispatcher.transitionState.value is NavigationEventTransitionState.InProgress
+    }
 }
 
 /** Wraps the app-level navigation so [garageSharedElement] and [garageSharedBounds] work inside it. */
@@ -75,11 +97,12 @@ fun GarageSharedShell(content: @Composable () -> Unit) {
 fun Modifier.garageSharedElement(key: GarageSharedKey): Modifier {
     val shared = LocalSharedTransitionScope.current ?: return this
     val scope = currentScreenScope() ?: return this
+    val byFinger = scope.isDrivenByFinger()
     return with(shared) {
         this@garageSharedElement.sharedElement(
             sharedContentState = rememberSharedContentState(key),
             animatedVisibilityScope = scope,
-            boundsTransform = SharedBoundsTransform,
+            boundsTransform = boundsTransform(byFinger),
         )
     }
 }
@@ -94,13 +117,14 @@ fun Modifier.garageSharedElement(key: GarageSharedKey): Modifier {
 fun Modifier.garageSharedBounds(key: GarageSharedKey, shape: Shape? = null): Modifier {
     val shared = LocalSharedTransitionScope.current ?: return this
     val scope = currentScreenScope() ?: return this
+    val byFinger = scope.isDrivenByFinger()
     return with(shared) {
         this@garageSharedBounds.sharedBounds(
             sharedContentState = rememberSharedContentState(key),
             animatedVisibilityScope = scope,
-            enter = fadeIn(GarageMotion.standard<Float>().playedInFull(CLOSING_STALL)),
-            exit = fadeOut(GarageMotion.quick<Float>().playedInFull(CLOSING_STALL)),
-            boundsTransform = SharedBoundsTransform,
+            enter = fadeIn(GarageMotion.standard<Float>().played(byFinger)),
+            exit = fadeOut(GarageMotion.quick<Float>().played(byFinger)),
+            boundsTransform = boundsTransform(byFinger),
             clipInOverlayDuringTransition = if (shape == null) NoClip else OverlayClip(shape),
         )
     }
@@ -119,17 +143,18 @@ fun Modifier.garageSharedBounds(key: GarageSharedKey, shape: Shape? = null): Mod
 fun Modifier.garageSharedContainer(key: GarageSharedKey, isOpened: Boolean, buttonRadius: Dp): Modifier {
     val shared = LocalSharedTransitionScope.current ?: return this
     val scope = currentScreenScope() ?: return this
+    val byFinger = scope.isDrivenByFinger()
     return with(shared) {
         this@garageSharedContainer.sharedBounds(
             sharedContentState = rememberSharedContentState(key),
             animatedVisibilityScope = scope,
             // Going back, the screen stays visible until it is nearly the size of the button.
-            enter = fadeIn(if (isOpened) GarageMotion.quick() else lateFade().playedInFull(CLOSING_STALL)),
-            exit = fadeOut(if (isOpened) lateFade().playedInFull(CLOSING_STALL) else GarageMotion.quick()),
-            boundsTransform = SharedBoundsTransform,
+            enter = fadeIn(if (isOpened) GarageMotion.quick() else lateFade(byFinger)),
+            exit = fadeOut(if (isOpened) lateFade(byFinger) else GarageMotion.quick()),
+            boundsTransform = boundsTransform(byFinger),
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
             clipInOverlayDuringTransition = NoClip,
-        ).then(if (isOpened) Modifier.clipToContainer(scope, buttonRadius) else Modifier)
+        ).then(if (isOpened) Modifier.clipToContainer(scope, buttonRadius, byFinger) else Modifier)
     }
 }
 
@@ -143,7 +168,15 @@ private object NoClip : SharedTransitionScope.OverlayClip {
     ): Path? = null
 }
 
-private fun lateFade(): FiniteAnimationSpec<Float> = tween(GarageMotion.QUICK, delayMillis = GarageMotion.QUICK, easing = LinearEasing)
+private fun FiniteAnimationSpec<Float>.played(byFinger: Boolean) = if (byFinger) this else playedInFull(CLOSING_STALL)
+
+/** Under the finger the container shrinks evenly and is still large halfway, so it fades in the last fifth. */
+internal fun lateFade(byFinger: Boolean): FiniteAnimationSpec<Float> =
+    if (byFinger) {
+        tween(FOLLOW_FINGER / 5, delayMillis = FOLLOW_FINGER * 4 / 5, easing = LinearEasing)
+    } else {
+        tween<Float>(GarageMotion.QUICK, delayMillis = GarageMotion.QUICK, easing = LinearEasing).playedInFull(CLOSING_STALL)
+    }
 
 /**
  * Clips the opened screen to its container: a circle at the size of the button, the whole screen at
@@ -151,10 +184,14 @@ private fun lateFade(): FiniteAnimationSpec<Float> = tween(GarageMotion.QUICK, d
  * late, which cuts off the edges of anything that grows.
  */
 @Composable
-private fun Modifier.clipToContainer(scope: AnimatedVisibilityScope, buttonRadius: Dp): Modifier {
+private fun Modifier.clipToContainer(scope: AnimatedVisibilityScope, buttonRadius: Dp, byFinger: Boolean): Modifier {
     val progress by scope.transition.animateFloat(
         transitionSpec = {
-            GarageMotion.moveSpring(0.001f).playedInFull(if (targetState == EnterExitState.Visible) OPENING_STALL else CLOSING_STALL)
+            when {
+                byFinger -> GarageMotion.followFinger()
+                targetState == EnterExitState.Visible -> GarageMotion.moveSpring(0.001f).playedInFull(OPENING_STALL)
+                else -> GarageMotion.moveSpring(0.001f).playedInFull(CLOSING_STALL)
+            }
         },
         label = "containerClip",
     ) { if (it == EnterExitState.Visible) 1f else 0f }

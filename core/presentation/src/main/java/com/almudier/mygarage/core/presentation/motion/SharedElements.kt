@@ -12,29 +12,34 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import androidx.navigationevent.NavigationEventTransitionState
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
 /** Identifies one element on two screens: the same [part] (such as "icon") of the same item [id]. */
 data class GarageSharedKey(val part: String, val id: String)
@@ -63,10 +68,8 @@ internal fun boundsTransform(byFinger: Boolean): BoundsTransform = if (byFinger)
  */
 @Composable
 internal fun AnimatedVisibilityScope.isDrivenByFinger(): Boolean {
-    val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher ?: return false
-    return remember(dispatcher, transition.currentState, transition.targetState) {
-        dispatcher.transitionState.value is NavigationEventTransitionState.InProgress
-    }
+    val swipeBack = LocalSwipeBack.current ?: return false
+    return remember(swipeBack, transition.currentState, transition.targetState) { swipeBack.isInProgress }
 }
 
 /**
@@ -116,6 +119,8 @@ fun Modifier.garageSharedElement(key: GarageSharedKey): Modifier {
  * going back shrinks it again. Put it on both, and use [containerTransition] for the opened
  * screen's route so the screen below stays still.
  *
+ * The button needs [tapsWhereItRests] as well.
+ *
  * @param isOpened true on the screen, false on the button.
  * @param buttonRadius the corner of the button. It straightens out as the container reaches full width.
  */
@@ -138,6 +143,37 @@ fun Modifier.garageSharedContainer(key: GarageSharedKey, isOpened: Boolean, butt
         ).then(if (isOpened) Modifier.clipToContainer(scope, buttonRadius, byFinger) else Modifier)
     }
 }
+
+/**
+ * Lets a round button with [garageSharedContainer] be tapped in the place where it rests, and only there, also
+ * while the screen still shrinks into it. The button is stretched over that screen then, invisible: it would
+ * take the touches meant for what lies below and miss those in its own place. Put this before [garageSharedContainer].
+ *
+ * @param onTap what the button does. It isn't called when the button itself was hit.
+ */
+@Composable
+fun Modifier.tapsWhereItRests(onTap: () -> Unit): Modifier {
+    val currentOnTap by rememberUpdatedState(onTap)
+    return this
+        // The button is drawn above everything while it is stretched, so this only cuts off its touches.
+        .graphicsLayer {
+            clip = true
+            shape = InPlace
+        }
+        .pointerInput(Unit) {
+            detectTapGestures { position ->
+                if ((position - size.center.toOffset()).getDistance() <= size.width / 2f) currentOnTap()
+            }
+        }
+}
+
+private object InPlace : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rectangle(size.toRect().inflate(with(density) { ShadowRoom.toPx() }))
+}
+
+/** The clip mustn't cut off the shadow of the button. */
+private val ShadowRoom = 32.dp
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 private object NoClip : SharedTransitionScope.OverlayClip {

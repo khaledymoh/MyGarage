@@ -45,6 +45,7 @@ import com.almudier.mygarage.core.presentation.motion.enterTab
 import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
 import com.almudier.mygarage.core.presentation.motion.tabPredictiveBack
 import com.almudier.mygarage.core.presentation.motion.tabSwitch
+import com.almudier.mygarage.core.presentation.motion.tapsWhereItRests
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.shared.AddRecordKey
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -110,13 +111,17 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
         bottomBar = {
             GarageBottomNavigation(
                 action = {
+                    val addRecord = { navigator.navigate(MaintenanceFormRoute(vehicleId)) }
                     GarageIconButton(
                         icon = GarageIcons.Add,
                         contentDescription = stringResource(R.string.tab_add_record),
-                        onClick = { navigator.navigate(MaintenanceFormRoute(vehicleId)) },
+                        onClick = addRecord,
                         style = GarageIconButtonStyle.Filled,
                         size = GarageIconButtonSize.Large,
-                        modifier = Modifier.coversSharedRows(CircleShape).garageSharedContainer(AddRecordKey, isOpened = false, buttonRadius = 32.dp),
+                        modifier = Modifier
+                            .coversSharedRows(CircleShape)
+                            .tapsWhereItRests(addRecord)
+                            .garageSharedContainer(AddRecordKey, isOpened = false, buttonRadius = 32.dp),
                     )
                 },
             ) {

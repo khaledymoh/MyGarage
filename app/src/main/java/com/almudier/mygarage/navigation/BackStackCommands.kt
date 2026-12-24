@@ -18,3 +18,15 @@ internal fun MutableList<NavKey>.follow(command: NavigationCommand) {
         is NavigationCommand.ReplaceAll -> { clear(); add(command.key) }
     }
 }
+
+/**
+ * Whether the user is on the screen with the content key [page], which is the text of its route. Nobody is on
+ * any screen while a finger swipes the last one.
+ *
+ * @param isSwiped the back gesture has started and moves the last screen.
+ * @param isSwipedAway the gesture is over and closes the last screen, which is still on this back stack.
+ */
+internal fun List<NavKey>.isOpen(page: Any, isSwiped: Boolean, isSwipedAway: Boolean): Boolean {
+    val open = if (isSwipedAway) getOrNull(lastIndex - 1) else lastOrNull().takeUnless { isSwiped }
+    return open?.toString() == page
+}

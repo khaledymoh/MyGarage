@@ -102,7 +102,7 @@ private fun GarageTopBarPreview() {
             title = { GarageTopBarTitle("Upgrade") },
             actions = {
                 GarageIconButton(GarageIcons.Edit, "Edit", onClick = {})
-                GarageIconButton(GarageIcons.Delete, "Delete", onClick = {}, style = GarageIconButtonStyle.Danger)
+                GarageIconButton(GarageIcons.Delete, "Delete", onClick = {}, style = GarageIconButtonStyle.DANGER)
             },
         )
     }

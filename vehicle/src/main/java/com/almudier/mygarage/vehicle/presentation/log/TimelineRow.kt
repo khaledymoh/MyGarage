@@ -41,36 +41,9 @@ import com.almudier.mygarage.core.presentation.shared.recordTitle
 import com.almudier.mygarage.core.presentation.shared.sharedKey
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-private val IconSize = 40.dp
-private val RowMinHeight = 60.dp
-private val LineWidth = 2.dp
-
-/**
- * Where the Log's rows are right now, also while they slide. A row draws its line to where its
- * neighbours really are, so the line stays joined however a filter moves them.
- */
-@Stable
-class TimelinePositions {
-    private val centers = mutableStateMapOf<String, Float>()
-
-    /** The vertical middle of row [id] in the list, or null when it is not composed. */
-    operator fun get(id: String): Float? = centers[id]
-
-    internal operator fun set(id: String, center: Float) {
-        centers[id] = center
-    }
-
-    internal fun remove(id: String) {
-        centers.remove(id)
-    }
-}
-
-/** Reports the row's place to [positions]. Goes after `animateItem` and before any entrance effect. */
-@Composable
-fun Modifier.timelinePosition(positions: TimelinePositions, id: String): Modifier {
-    DisposableEffect(positions, id) { onDispose { positions.remove(id) } }
-    return onGloballyPositioned { positions[id] = it.positionInParent().y + it.size.height / 2f }
-}
+private val ICON_SIZE = 40.dp
+private val ROW_MIN_HEIGHT = 60.dp
+private val LINE_WIDTH = 2.dp
 
 /**
  * A record on the Log's joined line. The line runs from its icon to the icons of [previousId] and
@@ -96,18 +69,19 @@ fun TimelineRow(
     lineProgress: (toNext: Boolean) -> Float = { 1f },
 ) {
     val lineColor = GarageDesignTheme.colors.connector
+
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = RowMinHeight)
+            .heightIn(min = ROW_MIN_HEIGHT)
             .drawBehind {
                 val own = positions[record.id] ?: return@drawBehind
                 val middle = size.height / 2
-                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - IconSize.toPx() / 2 else IconSize.toPx() / 2
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - ICON_SIZE.toPx() / 2 else ICON_SIZE.toPx() / 2
                 fun line(from: Float, to: Float, progress: Float) {
-                    val top = from + IconSize.toPx() / 2
-                    val bottom = minOf(to - IconSize.toPx() / 2, from + (to - from) * progress)
-                    if (bottom > top) drawLine(lineColor, Offset(x, top), Offset(x, bottom), LineWidth.toPx())
+                    val top = from + ICON_SIZE.toPx() / 2
+                    val bottom = minOf(to - ICON_SIZE.toPx() / 2, from + (to - from) * progress)
+                    if (bottom > top) drawLine(lineColor, Offset(x, top), Offset(x, bottom), LINE_WIDTH.toPx())
                 }
                 // A neighbour that isn't composed is outside the list, so any length past the edge will do.
                 if (previousId != null) {
@@ -120,12 +94,12 @@ fun TimelineRow(
                 }
             }
             // After the line, which stays while the row is away.
-            .garageSharedRow(sharedKey(record.id, RecordPart.Container), record.placeInList)
+            .garageSharedRow(sharedKey(record.id, RecordPart.CONTAINER), record.placeInList)
             .clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        RecordTypeIcon(record.type, size = IconSize)
+        RecordTypeIcon(record.type, size = ICON_SIZE)
         Column(Modifier.weight(1f).padding(vertical = GarageDesignTheme.spacing.xs)) {
             Text(
                 highlightMatch(recordTitle(record), highlight),
@@ -139,16 +113,45 @@ fun TimelineRow(
     }
 }
 
+/**
+ * Where the Log's rows are right now, also while they slide. A row draws its line to where its
+ * neighbours really are, so the line stays joined however a filter moves them.
+ */
+@Stable
+class TimelinePositions {
+    private val centers = mutableStateMapOf<String, Float>()
+
+    /** The vertical middle of row [id] in the list, or null when it is not composed. */
+    operator fun get(id: String): Float? = centers[id]
+
+    internal operator fun set(id: String, center: Float) {
+        centers[id] = center
+    }
+
+    internal fun remove(id: String) {
+        centers.remove(id)
+    }
+}
+
+/** Reports the row's place to [positions]. Goes after `animateItem` and before any entrance effect. */
+@Composable
+fun Modifier.timelinePosition(positions: TimelinePositions, id: String): Modifier {
+    DisposableEffect(positions, id) { onDispose { positions.remove(id) } }
+
+    return onGloballyPositioned { positions[id] = it.positionInParent().y + it.size.height / 2f }
+}
+
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun TimelineRowPreview() {
     val records = listOf(
-        MaintenanceRecord("1", "v", "2026-10-15", 0, "", 50.0, items = listOf(MaintenanceItem("Resonator install")), type = RecordType.Upgrade),
+        MaintenanceRecord("1", "v", "2026-10-15", 0, "", 50.0, items = listOf(MaintenanceItem("Resonator install")), type = RecordType.UPGRADE),
         MaintenanceRecord("2", "v", "2026-10-12", 0, "", 123456.75, items = listOf(MaintenanceItem("Full front and rear brake discs with ceramic pads"))),
-        MaintenanceRecord("3", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
+        MaintenanceRecord("3", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.DETAILING),
     )
     val positions = remember { TimelinePositions() }
+
     Column(Modifier.padding(16.dp)) {
         records.forEachIndexed { index, record ->
             TimelineRow(

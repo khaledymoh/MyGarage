@@ -47,7 +47,7 @@ import com.almudier.mygarage.core.presentation.motion.tabPredictiveBack
 import com.almudier.mygarage.core.presentation.motion.tabSwitch
 import com.almudier.mygarage.core.presentation.motion.tapsWhereItRests
 import com.almudier.mygarage.core.presentation.navigation.Navigator
-import com.almudier.mygarage.core.presentation.shared.AddRecordKey
+import com.almudier.mygarage.core.presentation.shared.ADD_RECORD_KEY
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
 import com.almudier.mygarage.navigation.contentKey
@@ -58,15 +58,8 @@ import com.almudier.mygarage.vehicle.api.InsightsRoute
 import com.almudier.mygarage.vehicle.api.LogRoute
 import com.almudier.mygarage.vehicle.navigation.vehicleNavGraph
 
-private data class Tab(
-    val route: NavKey,
-    @param:StringRes val label: Int,
-    val icon: ImageVector,
-    val selectedIcon: ImageVector,
-)
-
 /** How far a tab's content travels when it is chosen. */
-private val TabSlide = 24.dp
+private val TAB_SLIDE = 24.dp
 
 /**
  * The picked car's home. Each tab keeps its own back stack; detail screens are pushed on the
@@ -103,7 +96,7 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
             }
         }
     }
-    val slidePx = with(LocalDensity.current) { TabSlide.roundToPx() } *
+    val slidePx = with(LocalDensity.current) { TAB_SLIDE.roundToPx() } *
         if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
 
     Scaffold(
@@ -117,12 +110,12 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
                         icon = GarageIcons.Add,
                         contentDescription = stringResource(R.string.tab_add_record),
                         onClick = addRecord,
-                        style = GarageIconButtonStyle.Filled,
-                        size = GarageIconButtonSize.Large,
+                        style = GarageIconButtonStyle.FILLED,
+                        size = GarageIconButtonSize.LARGE,
                         modifier = Modifier
                             .coversSharedRows(CircleShape)
                             .tapsWhereItRests(addRecord)
-                            .garageSharedContainer(AddRecordKey, isOpened = false, buttonRadius = 32.dp),
+                            .garageSharedContainer(ADD_RECORD_KEY, isOpened = false, buttonRadius = 32.dp),
                     )
                 },
             ) {
@@ -182,3 +175,10 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
         }
     }
 }
+
+private data class Tab(
+    val route: NavKey,
+    @param:StringRes val label: Int,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+)

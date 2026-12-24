@@ -16,9 +16,6 @@ import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** A newer release to offer. [required] blocks the app until the user updates. */
-data class AppUpdate(val versionName: String, val url: String, val required: Boolean)
-
 /**
  * Compares the installed version with the one the release workflow publishes to Firebase Remote
  * Config (`latest_version_code`, `min_version_code`, `latest_version_name`, `update_url`).
@@ -74,3 +71,6 @@ class AppUpdateChecker @Inject constructor(
         const val KEY_URL = "update_url"
     }
 }
+
+/** A newer release to offer. [required] blocks the app until the user updates. */
+data class AppUpdate(val versionName: String, val url: String, val required: Boolean)

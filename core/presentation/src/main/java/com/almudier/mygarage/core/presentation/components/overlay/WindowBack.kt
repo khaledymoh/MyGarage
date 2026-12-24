@@ -26,6 +26,7 @@ fun BackUntilWindowHasFocus(onBack: () -> Unit) = BackHandler(onBack = onBack)
 fun OwnWindowBack(content: @Composable () -> Unit) {
     val view = LocalView.current
     val owner = remember(view) { view.findViewTreeNavigationEventDispatcherOwner() }
+
     if (owner == null) {
         content()
     } else {

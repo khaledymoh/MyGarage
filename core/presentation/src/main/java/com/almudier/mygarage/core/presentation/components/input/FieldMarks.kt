@@ -66,6 +66,7 @@ fun <F : Any> rememberFieldMarks(
     marks.missing = missing
     marks.showMissing = showMissing
     marks.refusedSaves = refusedSaves
+
     RevealFirstMissing(marks, canType)
     return marks
 }
@@ -87,6 +88,7 @@ private fun <F : Any> RevealFirstMissing(marks: FieldMarks<F>, canType: (F) -> B
     val focusManager = LocalFocusManager.current
     // The message opens under the field while the page scrolls, so leave room for it.
     val room = with(LocalDensity.current) { 56.dp.toPx() }
+
     LaunchedEffect(marks.refusedSaves) {
         val first = marks.missing.firstOrNull()
         if (marks.refusedSaves == 0 || first == null) return@LaunchedEffect

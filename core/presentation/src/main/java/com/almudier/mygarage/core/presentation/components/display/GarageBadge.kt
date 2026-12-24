@@ -24,25 +24,25 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-enum class GarageBadgeStyle { Tinted, Dot }
-
 /** Small status label. Color and icon are parameters: "Due soon", "Overdue", "Synced"… */
 @Composable
 fun GarageBadge(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
-    style: GarageBadgeStyle = GarageBadgeStyle.Tinted,
+    style: GarageBadgeStyle = GarageBadgeStyle.TINTED,
     icon: ImageVector? = null,
 ) {
     val typography = GarageDesignTheme.typography
-    if (style == GarageBadgeStyle.Dot) {
+
+    if (style == GarageBadgeStyle.DOT) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             GarageDot(color)
             Text(text, style = typography.caption)
         }
         return
     }
+
     Row(
         modifier
             .clip(CircleShape)
@@ -56,6 +56,8 @@ fun GarageBadge(
     }
 }
 
+enum class GarageBadgeStyle { TINTED, DOT }
+
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
@@ -63,6 +65,6 @@ private fun GarageBadgePreview() {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         GarageBadge("Oil due in 3 weeks", GarageDesignTheme.colors.warning, icon = GarageIcons.Clock)
         GarageBadge("Overdue 4 days", GarageDesignTheme.colors.danger, icon = GarageIcons.Error)
-        GarageBadge("Synced", GarageDesignTheme.colors.good, style = GarageBadgeStyle.Dot)
+        GarageBadge("Synced", GarageDesignTheme.colors.good, style = GarageBadgeStyle.DOT)
     }
 }

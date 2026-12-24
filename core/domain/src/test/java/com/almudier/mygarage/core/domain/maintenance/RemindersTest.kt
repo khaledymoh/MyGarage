@@ -9,17 +9,16 @@ import org.junit.Test
 import java.time.LocalDate
 
 class RemindersTest {
-
     private val oil = ServiceInterval("engine_oil", "Engine oil", 6, listOf("oil change", "engine oil"))
     private val today = LocalDate.of(2026, 10, 16)
 
-    private fun record(date: String, service: String, type: RecordType = RecordType.Maintenance) =
+    private fun record(date: String, service: String, type: RecordType = RecordType.MAINTENANCE) =
         MaintenanceRecord(id = date, vehicleId = "v", date = date, mileage = 0, workshop = "", items = listOf(MaintenanceItem(service)), type = type)
 
     @Test
     fun `no matching record means NoRecord`() {
         val status = reminderStatus(oil, listOf(record("2026-05-01", "Car wash")), today)
-        assertEquals(ReminderState.NoRecord, status.state)
+        assertEquals(ReminderState.NO_RECORD, status.state)
         assertNull(status.dueDate)
     }
 
@@ -28,7 +27,7 @@ class RemindersTest {
         val status = reminderStatus(oil, listOf(record("2026-01-10", "Oil change"), record("2026-07-01", "Engine oil + filter")), today)
         assertEquals(LocalDate.of(2026, 7, 1), status.lastDone)
         assertEquals(LocalDate.of(2027, 1, 1), status.dueDate)
-        assertEquals(ReminderState.OnTrack, status.state)
+        assertEquals(ReminderState.ON_TRACK, status.state)
     }
 
     @Test
@@ -36,20 +35,20 @@ class RemindersTest {
         val status = reminderStatus(oil, listOf(record("2026-05-06", "oil change")), today)
         assertEquals(LocalDate.of(2026, 11, 6), status.dueDate)
         assertEquals(21L, status.daysLeft)
-        assertEquals(ReminderState.DueSoon, status.state)
+        assertEquals(ReminderState.DUE_SOON, status.state)
     }
 
     @Test
     fun `past due is Overdue with full progress`() {
         val status = reminderStatus(oil, listOf(record("2026-03-01", "Oil change")), today)
-        assertEquals(ReminderState.Overdue, status.state)
+        assertEquals(ReminderState.OVERDUE, status.state)
         assertEquals(1f, status.elapsed)
     }
 
     @Test
     fun `upgrades and detailing never count as a service`() {
-        val status = reminderStatus(oil, listOf(record("2026-10-01", "Oil change", RecordType.Upgrade)), today)
-        assertEquals(ReminderState.NoRecord, status.state)
+        val status = reminderStatus(oil, listOf(record("2026-10-01", "Oil change", RecordType.UPGRADE)), today)
+        assertEquals(ReminderState.NO_RECORD, status.state)
     }
 
     @Test

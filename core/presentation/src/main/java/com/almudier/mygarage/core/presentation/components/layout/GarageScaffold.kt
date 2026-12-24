@@ -40,10 +40,10 @@ fun GarageScaffold(
         fun measureBar(slot: ScaffoldSlot, bar: (@Composable () -> Unit)?) = bar?.let {
             subcompose(slot) { Box(Modifier.fillMaxWidth().background(background)) { it() } }.first().measure(barConstraints)
         }
-        val top = measureBar(ScaffoldSlot.Top, topBar)
-        val bottom = measureBar(ScaffoldSlot.Bottom, bottomBar)
+        val top = measureBar(ScaffoldSlot.TOP, topBar)
+        val bottom = measureBar(ScaffoldSlot.BOTTOM, bottomBar)
         val padding = PaddingValues(top = (top?.height ?: 0).toDp(), bottom = (bottom?.height ?: 0).toDp())
-        val body = subcompose(ScaffoldSlot.Content) { Box(Modifier.fillMaxSize()) { content(padding) } }
+        val body = subcompose(ScaffoldSlot.CONTENT) { Box(Modifier.fillMaxSize()) { content(padding) } }
             .first()
             .measure(constraints)
 
@@ -55,7 +55,7 @@ fun GarageScaffold(
     }
 }
 
-private enum class ScaffoldSlot { Top, Bottom, Content }
+private enum class ScaffoldSlot { TOP, BOTTOM, CONTENT }
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

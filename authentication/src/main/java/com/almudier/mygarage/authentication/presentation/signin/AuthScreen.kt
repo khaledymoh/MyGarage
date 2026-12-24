@@ -41,6 +41,16 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
+/** The splash is still fading out over the first part of the screen's time. */
+private const val SPLASH_MILLIS = 250
+private const val ENTRANCE_MILLIS = 900
+private const val NAME_START = 450
+private const val TEXT_START = 530
+private const val BUTTON_START = 610
+
+/** Where the drawing and the text sit in the space above the button: a little above its middle. */
+private const val CONTENT_BIAS = -0.3f
+
 @Composable
 fun AuthScreen(
     onAuthenticated: () -> Unit,
@@ -73,18 +83,13 @@ fun AuthScreenContent(
     val play = rememberPlayOnce()
     // One clock for the whole entrance: every part reads its own share of it while drawing.
     val clock = remember { Animatable(if (play) 0f else ENTRANCE_MILLIS.toFloat()) }
+
     LaunchedEffect(Unit) {
         clock.animateTo(ENTRANCE_MILLIS.toFloat(), tween(ENTRANCE_MILLIS, delayMillis = SPLASH_MILLIS, easing = LinearEasing))
     }
+
     SignInLayout(isLoading, onContinueWithGoogle, clock = { clock.value })
 }
-
-/** The splash is still fading out over the first part of the screen's time. */
-private const val SPLASH_MILLIS = 250
-private const val ENTRANCE_MILLIS = 900
-private const val NAME_START = 450
-private const val TEXT_START = 530
-private const val BUTTON_START = 610
 
 /** [clock] is the time since the entrance began, up to [ENTRANCE_MILLIS]. */
 @Composable
@@ -92,6 +97,7 @@ private fun SignInLayout(isLoading: Boolean, onContinueWithGoogle: () -> Unit, c
     val colors = GarageDesignTheme.colors
     val spacing = GarageDesignTheme.spacing
     val typography = GarageDesignTheme.typography
+
     Column(
         Modifier.fillMaxSize().background(colors.background).statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -137,11 +143,8 @@ private fun SignInLayout(isLoading: Boolean, onContinueWithGoogle: () -> Unit, c
     }
 }
 
-/** Where the drawing and the text sit in the space above the button: a little above its middle. */
-private const val CONTENT_BIAS = -0.3f
-
 private fun progress(time: Float, start: Int, duration: Int): Float =
-    GarageMotion.EaseOut.transform(((time - start) / duration).coerceIn(0f, 1f))
+    GarageMotion.EASE_OUT.transform(((time - start) / duration).coerceIn(0f, 1f))
 
 private fun Modifier.riseIn(clock: () -> Float, start: Int): Modifier = graphicsLayer {
     val shown = progress(clock(), start, GarageMotion.STANDARD)

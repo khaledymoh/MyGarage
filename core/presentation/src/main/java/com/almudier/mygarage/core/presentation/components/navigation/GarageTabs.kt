@@ -47,38 +47,12 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import kotlin.math.abs
 
-/** Scope for [GarageTabs]; add tabs with [GarageTab]. */
-@Stable
-interface GarageTabsScope : RowScope
-
-/** Where the selected tab sits in the track, in pixels from its left edge. */
-private data class TabSpan(val left: Float, val width: Float)
-
-private val TabSpanConverter = TwoWayConverter<TabSpan, AnimationVector2D>(
+private val TAB_SPAN_CONVERTER = TwoWayConverter<TabSpan, AnimationVector2D>(
     convertToVector = { AnimationVector2D(it.left, it.width) },
     convertFromVector = { TabSpan(it.v1, it.v2) },
 )
 
-@Stable
-private class SelectionFill {
-    /** Null until the first layout; the selected tab fills itself until then. */
-    var position by mutableStateOf<Animatable<TabSpan, AnimationVector2D>?>(null)
-        private set
-
-    suspend fun moveTo(span: TabSpan) {
-        val current = position
-        when {
-            current == null -> position = Animatable(span, TabSpanConverter)
-            // The track was resized, for example on rotation: nothing was chosen, so nothing slides.
-            abs(current.targetValue.width - span.width) > 1f -> current.snapTo(span)
-            else -> current.animateTo(span, GarageMotion.moveSpring())
-        }
-    }
-}
-
-private class GarageTabsScopeImpl(row: RowScope, val fill: SelectionFill) : GarageTabsScope, RowScope by row
-
-private val TabHeight = 44.dp
+private val TAB_HEIGHT = 44.dp
 
 /**
  * Segmented tabs. The container draws the track and the fill behind the selected tab, which slides
@@ -91,6 +65,7 @@ fun GarageTabs(
 ) {
     val fill = remember { SelectionFill() }
     val color = GarageDesignTheme.colors.primary
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -107,6 +82,32 @@ fun GarageTabs(
     }
 }
 
+/** Scope for [GarageTabs]; add tabs with [GarageTab]. */
+@Stable
+interface GarageTabsScope : RowScope
+
+/** Where the selected tab sits in the track, in pixels from its left edge. */
+private data class TabSpan(val left: Float, val width: Float)
+
+@Stable
+private class SelectionFill {
+    /** Null until the first layout; the selected tab fills itself until then. */
+    var position by mutableStateOf<Animatable<TabSpan, AnimationVector2D>?>(null)
+        private set
+
+    suspend fun moveTo(span: TabSpan) {
+        val current = position
+        when {
+            current == null -> position = Animatable(span, TAB_SPAN_CONVERTER)
+            // The track was resized, for example on rotation: nothing was chosen, so nothing slides.
+            abs(current.targetValue.width - span.width) > 1f -> current.snapTo(span)
+            else -> current.animateTo(span, GarageMotion.moveSpring())
+        }
+    }
+}
+
+private class GarageTabsScopeImpl(row: RowScope, val fill: SelectionFill) : GarageTabsScope, RowScope by row
+
 @Composable
 fun GarageTabsScope.GarageTab(
     selected: Boolean,
@@ -119,14 +120,16 @@ fun GarageTabsScope.GarageTab(
     val fill = (this as GarageTabsScopeImpl).fill
     val content by animateColorAsState(if (selected) colors.onPrimary else colors.dim, GarageMotion.quick(), label = "tabContent")
     var span by remember { mutableStateOf<TabSpan?>(null) }
+
     LaunchedEffect(selected, span) {
         val current = span
         if (selected && current != null) fill.moveTo(current)
     }
+
     Row(
         modifier = modifier
             .weight(1f)
-            .heightIn(min = TabHeight)
+            .heightIn(min = TAB_HEIGHT)
             .onPlaced { span = TabSpan(it.positionInParent().x, it.size.width.toFloat()) }
             .clip(CircleShape)
             .then(if (selected && fill.position == null) Modifier.background(colors.primary) else Modifier)
@@ -160,6 +163,7 @@ fun GarageTabsScope.GarageTab(
 @Composable
 private fun GarageTabsPreview() {
     var selected by remember { mutableIntStateOf(0) }
+
     Column(Modifier.padding(16.dp)) {
         GarageTabs {
             listOf("This year", "All time").forEachIndexed { i, label -> GarageTab(label, selected == i, { selected = i }) }

@@ -41,12 +41,7 @@ import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.core.presentation.theme.OnSurface
 import kotlinx.coroutines.flow.map
 
-enum class GarageTone { Default, Danger }
-
-private val RowInset = 14.dp
-
-/** Side padding of the rows in a [GarageListGroup]; its dividers follow it. */
-private val LocalRowInset = compositionLocalOf { RowInset }
+private val ROW_INSET = 14.dp
 
 /**
  * A row with four slots: leading · headline · supporting · trailing.
@@ -63,13 +58,14 @@ fun GarageListItem(
     leading: (@Composable () -> Unit)? = null,
     supporting: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
-    tone: GarageTone = GarageTone.Default,
+    tone: GarageTone = GarageTone.DEFAULT,
     dense: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = GarageDesignTheme.colors
     val typography = GarageDesignTheme.typography
-    val headlineColor = if (tone == GarageTone.Danger) colors.danger else colors.text
+    val headlineColor = if (tone == GarageTone.DANGER) colors.danger else colors.text
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -112,10 +108,16 @@ fun GarageListItem(
     }
 }
 
+enum class GarageTone { DEFAULT, DANGER }
+
+/** Side padding of the rows in a [GarageListGroup]; its dividers follow it. */
+private val LocalRowInset = compositionLocalOf { ROW_INSET }
+
 /** The headline column and the optional trailing slot; the column never gets narrower than its longest word. */
 @Composable
 private fun TextAndTrailing(modifier: Modifier, content: @Composable () -> Unit) {
     val spacing = GarageDesignTheme.spacing.sm
+
     Layout(content, modifier) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val text = measurables[0]
@@ -173,17 +175,18 @@ private class DividerPositions { var ys: List<Float> = emptyList() }
 fun GarageListGroup(
     modifier: Modifier = Modifier,
     contained: Boolean = true,
-    dividerInset: Dp = if (contained) RowInset else 0.dp,
+    dividerInset: Dp = if (contained) ROW_INSET else 0.dp,
     content: @Composable () -> Unit,
 ) {
     val colors = GarageDesignTheme.colors
     val stroke = GarageDesignTheme.stroke.thin
     val shape = RoundedCornerShape(GarageDesignTheme.radius.md)
     val dividers = remember { DividerPositions() }
-    val inset = if (contained) RowInset else 0.dp
+    val inset = if (contained) ROW_INSET else 0.dp
     val rows: @Composable () -> Unit = {
         CompositionLocalProvider(LocalRowInset provides inset, content = content)
     }
+
     Layout(
         content = { if (contained) OnSurface(rows) else rows() },
         modifier = modifier
@@ -220,6 +223,7 @@ fun GarageListGroup(
 @Composable
 private fun GarageListItemPreview() {
     val colors = GarageDesignTheme.colors
+
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GarageListGroup {
             GarageListItem(
@@ -238,7 +242,7 @@ private fun GarageListItemPreview() {
             GarageListItem(
                 headline = { Text("Sign out") },
                 leading = { GarageListIcon(GarageIcons.SignOut, background = colors.dangerMuted) },
-                tone = GarageTone.Danger,
+                tone = GarageTone.DANGER,
                 onClick = {},
             )
         }

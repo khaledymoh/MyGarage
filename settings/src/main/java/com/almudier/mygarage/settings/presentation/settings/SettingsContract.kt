@@ -7,7 +7,6 @@ import com.almudier.mygarage.core.presentation.mvi.UiIntent
 import com.almudier.mygarage.core.presentation.mvi.UiState
 
 object SettingsContract {
-
     data class State(
         val confirmingSignOut: Boolean = false,
         val sheet: Sheet? = null,

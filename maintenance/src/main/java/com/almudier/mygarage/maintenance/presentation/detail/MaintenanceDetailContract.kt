@@ -1,15 +1,14 @@
 package com.almudier.mygarage.maintenance.presentation.detail
 
-import com.almudier.mygarage.core.domain.vehicle.EmptyMaintenanceRecord
+import com.almudier.mygarage.core.domain.vehicle.EMPTY_MAINTENANCE_RECORD
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.presentation.mvi.UiEffect
 import com.almudier.mygarage.core.presentation.mvi.UiIntent
 import com.almudier.mygarage.core.presentation.mvi.UiState
 
 object MaintenanceDetailContract {
-
     data class State(
-        val record: MaintenanceRecord = EmptyMaintenanceRecord,
+        val record: MaintenanceRecord = EMPTY_MAINTENANCE_RECORD,
         /** False until the record is read, and when it can't be. */
         val hasRecord: Boolean = false,
         val isLoading: Boolean = true,

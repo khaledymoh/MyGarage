@@ -30,7 +30,6 @@ class MaintenanceFormViewModel @Inject constructor(
     private val snackbarManager: SnackbarManager,
     private val serviceRepository: MaintenanceServiceRepository,
 ) : BaseMviViewModel<MaintenanceFormContract.Intent, MaintenanceFormContract.State, MaintenanceFormContract.Effect>(MaintenanceFormContract.State()) {
-
     private var loadedKey: Pair<String, String?>? = null
     private var loadJob: Job? = null
     private var lastItemId = 0
@@ -101,8 +100,8 @@ class MaintenanceFormViewModel @Inject constructor(
     }
 
     private fun setType(type: RecordType) {
-        if (type != RecordType.Detailing) waitingPick = null
-        setState { (if (type == RecordType.Detailing) this else takeOutFilledIn()).copy(type = type) }
+        if (type != RecordType.DETAILING) waitingPick = null
+        setState { (if (type == RecordType.DETAILING) this else takeOutFilledIn()).copy(type = type) }
     }
 
     private fun pick(service: String) {
@@ -111,7 +110,7 @@ class MaintenanceFormViewModel @Inject constructor(
             copy(items = listOf(first.copy(service = service)) + items.drop(1))
         }
         val state = uiState.value
-        if (state.recordId != null || state.type != RecordType.Detailing) return
+        if (state.recordId != null || state.type != RecordType.DETAILING) return
         val records = history
         if (records == null) waitingPick = service else setState { fillIn(lastDetailing(records, service)) }
     }
@@ -122,7 +121,7 @@ class MaintenanceFormViewModel @Inject constructor(
         loadedKey = key
         if (recordId == null) {
             setState {
-                copy(vehicleId = vehicleId, recordId = null, date = LocalDate.now().toString(), type = type ?: RecordType.Maintenance)
+                copy(vehicleId = vehicleId, recordId = null, date = LocalDate.now().toString(), type = type ?: RecordType.MAINTENANCE)
                     .let { it.copy(original = it.content()) }
             }
             readHistory(vehicleId)

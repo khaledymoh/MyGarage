@@ -26,7 +26,6 @@ class DashViewModel @Inject constructor(
     private val snackbarManager: SnackbarManager,
     appSettings: AppSettingsRepository,
 ) : BaseMviViewModel<DashContract.Intent, DashContract.State, DashContract.Effect>(DashContract.State()) {
-
     private var vehicleId: String? = null
     private var loadJob: Job? = null
 
@@ -40,7 +39,7 @@ class DashViewModel @Inject constructor(
             DashContract.Intent.Retry -> vehicleId?.let(::follow)
             DashContract.Intent.OpenProfile -> vehicleId?.let { navigator.navigate(VehicleProfileRoute(it)) }
             DashContract.Intent.SwitchCar -> loader.switchCar()
-            DashContract.Intent.AddRecord -> vehicleId?.let { navigator.navigate(MaintenanceFormRoute(it, type = RecordType.Maintenance.name)) }
+            DashContract.Intent.AddRecord -> vehicleId?.let { navigator.navigate(MaintenanceFormRoute(it, type = RecordType.MAINTENANCE.storedValue)) }
             is DashContract.Intent.OpenRecord -> vehicleId?.let { navigator.navigate(MaintenanceDetailRoute(it, intent.id)) }
         }
     }

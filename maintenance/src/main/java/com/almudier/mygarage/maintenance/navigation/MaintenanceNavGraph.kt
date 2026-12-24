@@ -20,9 +20,15 @@ import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
 import com.almudier.mygarage.maintenance.presentation.detail.MaintenanceDetailScreen
 import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormScreen
 
+/** A new record's form grows out of the Add button. Editing slides in like any other screen. */
+private val GROW_FROM_ADD_BUTTON: Map<String, Any> =
+    NavDisplay.transitionSpec { containerTransition() } +
+        NavDisplay.popTransitionSpec { containerTransition() } +
+        NavDisplay.predictivePopTransitionSpec { containerPredictiveBack() }
+
 fun EntryProviderScope<NavKey>.maintenanceNavGraph(rows: SharedRows) {
-    entry<MaintenanceDetailRoute>(metadata = { growFromRow(rows, sharedKey(it.recordId, RecordPart.Container)) }) { route -> MaintenanceDetailScreen(route) }
-    entry<MaintenanceFormRoute>(metadata = { route -> if (route.recordId == null) growFromAddButton else emptyMap() }) { route ->
+    entry<MaintenanceDetailRoute>(metadata = { growFromRow(rows, sharedKey(it.recordId, RecordPart.CONTAINER)) }) { route -> MaintenanceDetailScreen(route) }
+    entry<MaintenanceFormRoute>(metadata = { route -> if (route.recordId == null) GROW_FROM_ADD_BUTTON else emptyMap() }) { route ->
         MaintenanceFormScreen(route)
     }
 }
@@ -32,9 +38,3 @@ private fun growFromRow(rows: SharedRows, key: GarageSharedKey): Map<String, Any
     NavDisplay.transitionSpec { if (rows.opens(key)) rowOpens() else screenForward() } +
         NavDisplay.popTransitionSpec { if (rows.returns(key)) rowCloses() else screenBack() } +
         NavDisplay.predictivePopTransitionSpec { if (rows.returns(key)) rowPredictiveBack() else screenPredictiveBack() }
-
-/** A new record's form grows out of the Add button. Editing slides in like any other screen. */
-private val growFromAddButton: Map<String, Any> =
-    NavDisplay.transitionSpec { containerTransition() } +
-        NavDisplay.popTransitionSpec { containerTransition() } +
-        NavDisplay.predictivePopTransitionSpec { containerPredictiveBack() }

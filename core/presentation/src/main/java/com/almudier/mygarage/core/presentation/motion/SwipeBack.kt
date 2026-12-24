@@ -28,6 +28,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
+/** How far the page goes in one frame of a 60 Hz screen. */
+private const val FIRST_STEP = 16f / FOLLOW_FINGER
+
 /**
  * Stands between the phone's back events and a `NavDisplay`, and finishes a swipe itself.
  *
@@ -137,9 +140,6 @@ class SwipeBack internal constructor(
     }
 }
 
-/** How far the page goes in one frame of a 60 Hz screen. */
-private const val FIRST_STEP = 16f / FOLLOW_FINGER
-
 /** In milliseconds: the page goes on at the pace of a page that closes by itself. */
 internal fun restOfTheWay(progress: Float): Int = ((1f - progress.coerceIn(0f, 1f)) * FOLLOW_FINGER).toInt()
 
@@ -162,6 +162,7 @@ internal val LocalSwipeBack = staticCompositionLocalOf<SwipeBack?> { null }
 fun rememberSwipeBack(close: () -> Unit): SwipeBack {
     val currentClose by rememberUpdatedState(close)
     val scope = rememberCoroutineScope()
+
     return remember(scope) { SwipeBack(scope) { currentClose() } }
 }
 
@@ -172,12 +173,15 @@ fun rememberSwipeBack(close: () -> Unit): SwipeBack {
 fun HandlesSwipeBack(swipeBack: SwipeBack, isEnabled: Boolean, content: @Composable () -> Unit) {
     val phone = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
     val handler = remember(swipeBack) { SwipeBackHandler(swipeBack) }
+
     SideEffect { handler.isBackEnabled = isEnabled }
+
     // Before the content: of two handlers the one added last is asked first.
     DisposableEffect(phone, handler) {
         phone.addHandler(handler)
         onDispose { handler.remove() }
     }
+
     CompositionLocalProvider(LocalSwipeBack provides swipeBack, content = content)
 }
 

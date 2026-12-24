@@ -24,7 +24,7 @@ fun GarageTheme(
     darkTheme: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme) garageColorsDark else garageColorsLight
+    val colors = if (darkTheme) GARAGE_COLORS_DARK else GARAGE_COLORS_LIGHT
     val typography = remember(colors) { buildGarageTypography(colors) }
     val materialColors = remember(colors) { colors.toMaterial() }
     val materialTypography = remember(typography) { typography.toMaterial() }

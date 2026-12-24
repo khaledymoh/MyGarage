@@ -6,6 +6,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import kotlin.math.abs
 
+/** A row with less of its height in sight than this counts as scrolled away. */
+private const val LEAST_IN_SIGHT = 0.25f
+
+/** Past every edge of the screen, in pixels. */
+private const val FAR_AWAY = 100_000f
+
 /**
  * Knows whether a page can grow out of the list row that opens it, and shrink back into it. The page's
  * route asks this when its transition starts: the list isn't on the screen then, so it can't be asked.
@@ -101,12 +107,6 @@ class SharedRows {
     /** Something rows scroll under. [isAbove] for a header, which covers their whole width. */
     internal class Bar(val isAbove: Boolean, val bounds: () -> Rect?, val outline: () -> Path? = { null })
 }
-
-/** A row with less of its height in sight than this counts as scrolled away. */
-private const val LEAST_IN_SIGHT = 0.25f
-
-/** Past every edge of the screen, in pixels. */
-private const val FAR_AWAY = 100_000f
 
 /**
  * How much of the top of a container is cut off when it is still [distance] away from its row, which has

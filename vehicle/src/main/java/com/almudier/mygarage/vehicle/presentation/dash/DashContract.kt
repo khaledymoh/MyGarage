@@ -1,7 +1,7 @@
 package com.almudier.mygarage.vehicle.presentation.dash
 
 import com.almudier.mygarage.core.domain.maintenance.ServiceInterval
-import com.almudier.mygarage.core.domain.vehicle.EmptyVehicle
+import com.almudier.mygarage.core.domain.vehicle.EMPTY_VEHICLE
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.mvi.UiEffect
@@ -9,10 +9,9 @@ import com.almudier.mygarage.core.presentation.mvi.UiIntent
 import com.almudier.mygarage.core.presentation.mvi.UiState
 
 object DashContract {
-
     data class State(
         /** While [isLoading] this is the car as last seen, or empty. */
-        val vehicle: Vehicle = EmptyVehicle,
+        val vehicle: Vehicle = EMPTY_VEHICLE,
         val records: List<MaintenanceRecord> = emptyList(),
         val intervals: List<ServiceInterval> = emptyList(),
         val isLoading: Boolean = true,

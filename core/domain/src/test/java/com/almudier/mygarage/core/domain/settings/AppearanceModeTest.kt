@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AppearanceModeTest {
-
     @Test
     fun `every mode survives being stored`() {
         AppearanceMode.entries.forEach { mode ->
@@ -19,12 +18,12 @@ class AppearanceModeTest {
 
     @Test
     fun `nothing stored means same as phone`() {
-        assertEquals(AppearanceMode.System, AppearanceMode.fromStored(null))
+        assertEquals(AppearanceMode.SYSTEM, AppearanceMode.fromStored(null))
     }
 
     @Test
     fun `an unknown stored value means same as phone`() {
-        assertEquals(AppearanceMode.System, AppearanceMode.fromStored("sepia"))
-        assertEquals(AppearanceMode.System, AppearanceMode.fromStored(""))
+        assertEquals(AppearanceMode.SYSTEM, AppearanceMode.fromStored("sepia"))
+        assertEquals(AppearanceMode.SYSTEM, AppearanceMode.fromStored(""))
     }
 }

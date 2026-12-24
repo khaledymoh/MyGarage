@@ -78,7 +78,7 @@ import com.almudier.mygarage.core.presentation.motion.GarageMotion
 import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
-import com.almudier.mygarage.core.presentation.shared.AddRecordKey
+import com.almudier.mygarage.core.presentation.shared.ADD_RECORD_KEY
 import com.almudier.mygarage.core.presentation.shared.AttachmentField
 import com.almudier.mygarage.core.presentation.shared.DiscardChangesDialog
 import com.almudier.mygarage.core.presentation.shared.LoadFailed
@@ -95,15 +95,20 @@ import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormContra
 import com.almudier.mygarage.maintenance.presentation.form.MaintenanceFormContract.ItemForm
 import java.time.LocalDate
 
-private val SectionHeight = 44.dp
+private val SECTION_HEIGHT = 44.dp
 
 @Composable
 fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFormViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var refusedSaves by remember { mutableIntStateOf(0) }
+    val isEditing = route.recordId != null
+    // Until Load arrives the state is an empty new record, which would show for a frame and then change.
+    val isWaiting = (isEditing || route.type != null) && state.vehicleId != route.vehicleId
+
     LaunchedEffect(route.vehicleId, route.recordId) {
-        viewModel.onEvent(Intent.Load(route.vehicleId, route.recordId, RecordType.fromName(route.type)))
+        viewModel.onEvent(Intent.Load(route.vehicleId, route.recordId, RecordType.fromStored(route.type)))
     }
+
     LaunchedEffect(viewModel) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
@@ -111,10 +116,9 @@ fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFor
             }
         }
     }
+
     BackHandler(enabled = state.hasUnsavedChanges) { viewModel.onEvent(Intent.Back) }
-    val isEditing = route.recordId != null
-    // Until Load arrives the state is an empty new record, which would show for a frame and then change.
-    val isWaiting = (isEditing || route.type != null) && state.vehicleId != route.vehicleId
+
     MaintenanceFormContent(
         isEditing = isEditing,
         type = state.type,
@@ -134,7 +138,7 @@ fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFor
         loadFailed = state.loadFailed,
         isAskingToDiscard = state.isAskingToDiscard,
         onEvent = viewModel::onEvent,
-        modifier = if (isEditing) Modifier else Modifier.garageSharedContainer(AddRecordKey, isOpened = true, buttonRadius = 32.dp),
+        modifier = if (isEditing) Modifier else Modifier.garageSharedContainer(ADD_RECORD_KEY, isOpened = true, buttonRadius = 32.dp),
         refusedSaves = refusedSaves,
     )
 }
@@ -240,11 +244,11 @@ fun MaintenanceFormContent(
                 onEvent = onEvent,
                 modifier = Modifier.padding(top = spacing.sm),
             )
-            Box(Modifier.heightIn(min = SectionHeight), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.heightIn(min = SECTION_HEIGHT), contentAlignment = Alignment.CenterStart) {
                 GarageSectionHeader(stringResource(R.string.form_items))
             }
             AnimatedVisibility(
-                visible = type == RecordType.Detailing,
+                visible = type == RecordType.DETAILING,
                 enter = expandVertically(GarageMotion.standard()) + fadeIn(GarageMotion.standard()),
                 exit = shrinkVertically(GarageMotion.standard()) + fadeOut(GarageMotion.quick()),
             ) { QuickPicks(items.firstOrNull()?.service.orEmpty(), onEvent) }
@@ -261,7 +265,7 @@ fun MaintenanceFormContent(
                 )
             }
             GarageTextButton(
-                stringResource(if (type == RecordType.Upgrade) R.string.form_add_upgrade else R.string.form_add_item),
+                stringResource(if (type == RecordType.UPGRADE) R.string.form_add_upgrade else R.string.form_add_item),
                 onClick = { onEvent(Intent.AddItem) },
                 leadingIcon = GarageIcons.Add,
             )
@@ -309,6 +313,7 @@ private fun VisitFields(
     val dateMessage = stringResource(R.string.form_missing_date).takeIf { fields.isMarked(FormField.Date) }
     val mileageMessage = stringResource(R.string.form_invalid_mileage).takeIf { fields.isMarked(FormField.Mileage) }
     val optional = stringResource(R.string.form_optional)
+
     GarageFieldGroup(modifier) {
         GarageFieldRow(
             modifier = Modifier.placeOf(fields, FormField.Date).placeOf(fields, FormField.Mileage),
@@ -389,8 +394,8 @@ private fun QuickPicks(selected: String, onEvent: (Intent) -> Unit) {
                 text = preset,
                 selected = selected.equals(preset, ignoreCase = true),
                 onClick = { onEvent(Intent.Preset(preset)) },
-                style = GarageChipStyle.Tinted(RecordType.Detailing.accent),
-                size = GarageChipSize.Large,
+                style = GarageChipStyle.Tinted(RecordType.DETAILING.accent),
+                size = GarageChipSize.LARGE,
             )
         }
     }
@@ -411,7 +416,7 @@ private fun ItemEditor(
     fun update(field: String, value: String) = onEvent(Intent.UpdateItem(index, field, value))
     val currency = LocalCurrency.current
     val hasLabor = type.tracksLabor
-    val chooseService = stringResource(if (type == RecordType.Upgrade) R.string.form_choose_upgrade else R.string.form_choose_service)
+    val chooseService = stringResource(if (type == RecordType.UPGRADE) R.string.form_choose_upgrade else R.string.form_choose_service)
     val serviceField = FormField.Service(item.id)
     val costField = FormField.Cost(item.id)
     val laborField = FormField.Labor(item.id)
@@ -427,11 +432,11 @@ private fun ItemEditor(
             exit = shrinkVertically(GarageMotion.standard()) + fadeOut(GarageMotion.quick()),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GarageSectionHeader(stringResource(R.string.form_item, index + 1), Modifier.weight(1f), style = GarageSectionHeaderStyle.Label)
+                GarageSectionHeader(stringResource(R.string.form_item, index + 1), Modifier.weight(1f), style = GarageSectionHeaderStyle.LABEL)
                 GarageIconButton(
                     GarageIcons.Delete, stringResource(R.string.form_remove_item, index + 1),
                     onClick = { onEvent(Intent.RemoveItem(index)) },
-                    style = GarageIconButtonStyle.Ghost,
+                    style = GarageIconButtonStyle.GHOST,
                 )
             }
         }
@@ -440,7 +445,7 @@ private fun ItemEditor(
                 GarageSearchPickerField(
                     value = item.service,
                     onValueChange = { update("service", it) },
-                    label = stringResource(if (type == RecordType.Upgrade) R.string.form_upgrade else R.string.form_service),
+                    label = stringResource(if (type == RecordType.UPGRADE) R.string.form_upgrade else R.string.form_service),
                     options = services,
                     placeholder = stringResource(R.string.form_not_chosen),
                     sheetTitle = chooseService,
@@ -498,17 +503,17 @@ private fun ItemEditor(
 private fun joinMessages(first: String?, second: String?): String? =
     listOfNotNull(first, second).takeIf { it.isNotEmpty() }?.joinToString("\n")
 
-private val previewItem = ItemForm(id = 1, service = "Engine oil replacement", cost = "30", laborCost = "5")
+private val PREVIEW_ITEM = ItemForm(id = 1, service = "Engine oil replacement", cost = "30", laborCost = "5")
 
 @Composable
 private fun FormPreviewContent(
-    type: RecordType = RecordType.Maintenance,
+    type: RecordType = RecordType.MAINTENANCE,
     isEditing: Boolean = false,
     workshop: String = "Bavaria",
     notes: String = "",
     receipt: String? = null,
     hasUnloadedReceipt: Boolean = false,
-    items: List<ItemForm> = listOf(previewItem),
+    items: List<ItemForm> = listOf(PREVIEW_ITEM),
     showMissing: Boolean = false,
     isSaving: Boolean = false,
     isLoading: Boolean = false,
@@ -551,7 +556,7 @@ private fun MaintenanceFormMissingPreview() = FormPreviewContent(items = listOf(
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun MaintenanceFormEditPreview() = FormPreviewContent(
-    type = RecordType.Upgrade,
+    type = RecordType.UPGRADE,
     isEditing = true,
     notes = "Golden Tiger installed exhaust tips\nBavaria installed downpipe",
     receipt = "content://receipt",
@@ -562,7 +567,7 @@ private fun MaintenanceFormEditPreview() = FormPreviewContent(
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun MaintenanceFormDetailingPreview() =
-    FormPreviewContent(type = RecordType.Detailing, workshop = "Shine Car Wash", items = listOf(ItemForm(id = 1, service = "Car wash", cost = "5")))
+    FormPreviewContent(type = RecordType.DETAILING, workshop = "Shine Car Wash", items = listOf(ItemForm(id = 1, service = "Car wash", cost = "5")))
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

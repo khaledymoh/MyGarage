@@ -137,6 +137,8 @@ private fun PickerSheet(
     val canAddCustom = allowCustom && trimmed.isNotEmpty() && options.none { it.equals(trimmed, ignoreCase = true) }
     val focus = remember { FocusRequester() }
 
+    LaunchedEffect(Unit) { if (searchOnOpen) runCatching { focus.requestFocus() } }
+
     GarageBottomSheet(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -145,14 +147,14 @@ private fun PickerSheet(
         GarageTextField(
             value = query,
             onValueChange = { query = it },
-            style = GarageTextFieldStyle.Search,
+            style = GarageTextFieldStyle.SEARCH,
             placeholder = searchHint,
             leading = { Icon(GarageIcons.Search, contentDescription = null, Modifier.size(22.dp)) },
             trailing = if (query.isNotEmpty()) {
                 {
                     GarageIconButton(
                         GarageIcons.Close, stringResource(R.string.picker_clear_search),
-                        onClick = { query = "" }, style = GarageIconButtonStyle.Ghost,
+                        onClick = { query = "" }, style = GarageIconButtonStyle.GHOST,
                     )
                 }
             } else null,
@@ -200,12 +202,12 @@ private fun PickerSheet(
             }
         }
     }
-    LaunchedEffect(Unit) { if (searchOnOpen) runCatching { focus.requestFocus() } }
 }
 
 @Composable
 private fun PickerRow(text: AnnotatedString, selected: Boolean, onClick: () -> Unit) {
     val colors = GarageDesignTheme.colors
+
     Row(
         Modifier
             .fillMaxWidth()
@@ -233,6 +235,7 @@ private fun highlighted(text: String, query: String): AnnotatedString {
     val start = if (query.isEmpty()) -1 else text.indexOf(query, ignoreCase = true)
     if (start < 0) return AnnotatedString(text)
     val primary = GarageDesignTheme.colors.primary
+
     return buildAnnotatedString {
         append(text.substring(0, start))
         withStyle(SpanStyle(color = primary, fontWeight = FontWeight.SemiBold)) { append(text.substring(start, start + query.length)) }

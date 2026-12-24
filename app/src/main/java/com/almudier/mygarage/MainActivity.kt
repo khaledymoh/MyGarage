@@ -39,6 +39,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
+/** Behind the bar icons on Android versions that can only draw them white. */
+private const val LEGACY_BAR_SCRIM = 0x801B1B1B.toInt()
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var navigator: Navigator
@@ -66,9 +69,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appearance by viewModel.appearance.collectAsStateWithLifecycle()
             val dark = when (appearance) {
-                AppearanceMode.Light -> false
-                AppearanceMode.Dark -> true
-                AppearanceMode.System, null -> isSystemInDarkTheme()
+                AppearanceMode.LIGHT -> false
+                AppearanceMode.DARK -> true
+                AppearanceMode.SYSTEM, null -> isSystemInDarkTheme()
             }
             LaunchedEffect(appearance) { appearance?.let(::rememberSplashTheme) }
             GarageTheme(darkTheme = dark) {
@@ -119,9 +122,9 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         splashScreen.setSplashScreenTheme(
             when (appearance) {
-                AppearanceMode.Light -> R.style.Theme_MyGarage_Splash_Light
-                AppearanceMode.Dark -> R.style.Theme_MyGarage_Splash_Dark
-                AppearanceMode.System -> Resources.ID_NULL
+                AppearanceMode.LIGHT -> R.style.Theme_MyGarage_Splash_Light
+                AppearanceMode.DARK -> R.style.Theme_MyGarage_Splash_Dark
+                AppearanceMode.SYSTEM -> Resources.ID_NULL
             },
         )
     }
@@ -133,6 +136,3 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { GarageWidget().updateAll(context) }
     }
 }
-
-/** Behind the bar icons on Android versions that can only draw them white. */
-private const val LEGACY_BAR_SCRIM = 0x801B1B1B.toInt()

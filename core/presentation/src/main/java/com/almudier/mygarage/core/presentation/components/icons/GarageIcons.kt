@@ -19,6 +19,22 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
+/** For an icon that is drawn large. */
+private const val THIN = 1.4f
+private const val REGULAR = 1.9f
+private const val BOLD = 2.1f
+private const val TAB = 1.8f
+private const val TAB_SELECTED = 2.2f
+
+private const val DASH = "M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"
+private const val LOG = "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"
+private const val INSIGHTS = "M5 20V11M12 20V4M19 20v-6"
+private const val SETTINGS = "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" +
+    "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09" +
+    "a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09" +
+    "a1.65 1.65 0 0 0 1.17-2.8l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09" +
+    "a1.65 1.65 0 0 0 2.9 1.08l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+
 /**
  * The app's own line icons, drawn on a 24 grid with round caps. Use them instead of Material icons
  * so every screen has one icon style; add a missing one here from its path data.
@@ -71,22 +87,6 @@ object GarageIcons {
     val Settings = lineIcon("Settings", SETTINGS, stroke = TAB)
     val SettingsSelected = lineIcon("SettingsSelected", SETTINGS, stroke = TAB_SELECTED)
 }
-
-/** For an icon that is drawn large. */
-private const val THIN = 1.4f
-private const val REGULAR = 1.9f
-private const val BOLD = 2.1f
-private const val TAB = 1.8f
-private const val TAB_SELECTED = 2.2f
-
-private const val DASH = "M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"
-private const val LOG = "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"
-private const val INSIGHTS = "M5 20V11M12 20V4M19 20v-6"
-private const val SETTINGS = "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" +
-    "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09" +
-    "a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09" +
-    "a1.65 1.65 0 0 0 1.17-2.8l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09" +
-    "a1.65 1.65 0 0 0 2.9 1.08l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
 
 /** Path data of a circle; path data has no circle command. */
 private fun circle(cx: Float, cy: Float, r: Float) =

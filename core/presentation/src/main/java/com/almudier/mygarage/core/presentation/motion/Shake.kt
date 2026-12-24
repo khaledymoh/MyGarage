@@ -19,6 +19,7 @@ private const val SHAKE_MILLIS = 320
 fun Modifier.shakeOnAttempt(attempts: Int, invalid: Boolean): Modifier {
     val offset = remember { Animatable(0f) }
     var seen by remember { mutableIntStateOf(attempts) }
+
     LaunchedEffect(attempts) {
         val isNew = attempts != seen
         seen = attempts
@@ -35,5 +36,6 @@ fun Modifier.shakeOnAttempt(attempts: Int, invalid: Boolean): Modifier {
             )
         }
     }
+
     return graphicsLayer { translationX = offset.value.dp.toPx() }
 }

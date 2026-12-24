@@ -21,7 +21,6 @@ class MaintenanceServiceRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val userPreferences: UserPreferencesDataSource,
 ) : MaintenanceServiceRepository {
-
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeServices(): Flow<List<String>> =
         userPreferences.userPreferences

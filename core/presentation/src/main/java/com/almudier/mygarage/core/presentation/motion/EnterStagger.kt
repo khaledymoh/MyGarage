@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 
 private const val STAGGER_MILLIS = 40
 private const val STAGGERED_ITEMS = 6
-private val Rise = 12.dp
+private val RISE = 12.dp
 
 /**
  * Entrance of a list or a column of cards: item [index] fades in and rises, a little after the one
@@ -24,12 +24,14 @@ private val Rise = 12.dp
 fun Modifier.enterStagger(index: Int, play: Boolean): Modifier {
     if (!play) return this
     val progress = remember { Animatable(0f) }
+
     LaunchedEffect(Unit) {
         val delay = index.coerceAtMost(STAGGERED_ITEMS - 1) * STAGGER_MILLIS
-        progress.animateTo(1f, tween(GarageMotion.STANDARD, delayMillis = delay, easing = GarageMotion.EaseOut))
+        progress.animateTo(1f, tween(GarageMotion.STANDARD, delayMillis = delay, easing = GarageMotion.EASE_OUT))
     }
+
     return graphicsLayer {
         alpha = progress.value
-        translationY = (1f - progress.value) * Rise.toPx()
+        translationY = (1f - progress.value) * RISE.toPx()
     }
 }

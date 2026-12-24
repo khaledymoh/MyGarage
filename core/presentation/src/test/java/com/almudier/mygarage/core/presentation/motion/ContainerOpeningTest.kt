@@ -19,7 +19,6 @@ private val END = AnimationVector1D(1f)
 
 /** Going back while a container still opens plays the opening backwards, after a first frame that was slow. */
 class ContainerOpeningTest {
-
     @Test
     fun `played backwards, the small screen turns into the button without standing still`() {
         for (stall in listOf(0, 100, 300, 480)) {

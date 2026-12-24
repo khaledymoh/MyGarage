@@ -16,32 +16,32 @@ val RecordType.accent: GarageAccent
 
 /** The only place a record type maps to its colour. In a composition use [accent]. */
 fun GarageColors.accentOf(type: RecordType): GarageAccent = when (type) {
-    RecordType.Maintenance -> accent1
-    RecordType.Upgrade -> accent2
-    RecordType.Detailing -> accent3
+    RecordType.MAINTENANCE -> accent1
+    RecordType.UPGRADE -> accent2
+    RecordType.DETAILING -> accent3
 }
 
 val RecordType.icon: ImageVector
     get() = when (this) {
-        RecordType.Maintenance -> GarageIcons.Maintenance
-        RecordType.Upgrade -> GarageIcons.Upgrade
-        RecordType.Detailing -> GarageIcons.Detailing
+        RecordType.MAINTENANCE -> GarageIcons.Maintenance
+        RecordType.UPGRADE -> GarageIcons.Upgrade
+        RecordType.DETAILING -> GarageIcons.Detailing
     }
 
 /** Singular label: "Maintenance", "Upgrade", "Detailing". */
 @get:StringRes
 val RecordType.label: Int
     get() = when (this) {
-        RecordType.Maintenance -> R.string.common_maintenance
-        RecordType.Upgrade -> R.string.common_upgrade
-        RecordType.Detailing -> R.string.common_detailing
+        RecordType.MAINTENANCE -> R.string.common_maintenance
+        RecordType.UPGRADE -> R.string.common_upgrade
+        RecordType.DETAILING -> R.string.common_detailing
     }
 
 /** Plural label for filters and totals: "Maintenance", "Upgrades", "Detailing". */
 @get:StringRes
 val RecordType.pluralLabel: Int
     get() = when (this) {
-        RecordType.Maintenance -> R.string.type_plural_maintenance
-        RecordType.Upgrade -> R.string.type_plural_upgrade
-        RecordType.Detailing -> R.string.type_plural_detailing
+        RecordType.MAINTENANCE -> R.string.type_plural_maintenance
+        RecordType.UPGRADE -> R.string.type_plural_upgrade
+        RecordType.DETAILING -> R.string.type_plural_detailing
     }

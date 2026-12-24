@@ -1,7 +1,7 @@
 package com.almudier.mygarage.core.data.settings
 
 import com.almudier.mygarage.core.data.datastore.UserPreferencesDataSource
-import com.almudier.mygarage.core.domain.maintenance.DefaultServiceIntervals
+import com.almudier.mygarage.core.domain.maintenance.DEFAULT_SERVICE_INTERVALS
 import com.almudier.mygarage.core.domain.maintenance.ServiceInterval
 import com.almudier.mygarage.core.domain.settings.AppSettingsRepository
 import com.almudier.mygarage.core.domain.settings.AppearanceMode
@@ -15,7 +15,6 @@ import javax.inject.Singleton
 class AppSettingsRepositoryImpl @Inject constructor(
     private val preferences: UserPreferencesDataSource,
 ) : AppSettingsRepository {
-
     override val selectedVehicleId: Flow<String?> =
         preferences.userPreferences.map { it.selectedVehicleId }.distinctUntilChanged()
 
@@ -27,7 +26,7 @@ class AppSettingsRepositoryImpl @Inject constructor(
 
     override val serviceIntervals: Flow<List<ServiceInterval>> =
         preferences.userPreferences
-            .map { prefs -> DefaultServiceIntervals.map { it.copy(months = prefs.intervalMonths[it.id] ?: it.months) } }
+            .map { prefs -> DEFAULT_SERVICE_INTERVALS.map { it.copy(months = prefs.intervalMonths[it.id] ?: it.months) } }
             .distinctUntilChanged()
 
     override suspend fun selectVehicle(id: String?) {

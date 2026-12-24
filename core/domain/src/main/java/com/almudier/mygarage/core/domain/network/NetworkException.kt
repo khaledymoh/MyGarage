@@ -1,5 +1,7 @@
 package com.almudier.mygarage.core.domain.network
 
+class NetworkException(val error: NetworkError, cause: Throwable? = null) : Exception(cause)
+
 sealed interface NetworkError {
     data object NoConnection : NetworkError
     data object Timeout : NetworkError
@@ -10,5 +12,3 @@ sealed interface NetworkError {
     data object Server : NetworkError
     data object Unknown : NetworkError
 }
-
-class NetworkException(val error: NetworkError, cause: Throwable? = null) : Exception(cause)

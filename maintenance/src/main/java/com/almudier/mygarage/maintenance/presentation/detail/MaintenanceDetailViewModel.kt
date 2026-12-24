@@ -2,7 +2,7 @@ package com.almudier.mygarage.maintenance.presentation.detail
 
 import androidx.lifecycle.viewModelScope
 import com.almudier.mygarage.core.domain.maintenance.MaintenanceRepository
-import com.almudier.mygarage.core.domain.vehicle.EmptyMaintenanceRecord
+import com.almudier.mygarage.core.domain.vehicle.EMPTY_MAINTENANCE_RECORD
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
 import com.almudier.mygarage.core.presentation.mvi.BaseMviViewModel
 import com.almudier.mygarage.core.presentation.navigation.Navigator
@@ -21,8 +21,8 @@ class MaintenanceDetailViewModel @Inject constructor(
     private val maintenanceRepository: MaintenanceRepository,
     private val snackbarManager: SnackbarManager,
 ) : BaseMviViewModel<MaintenanceDetailContract.Intent, MaintenanceDetailContract.State, MaintenanceDetailContract.Effect>(MaintenanceDetailContract.State()) {
-
     private var loadJob: Job? = null
+    private var receiptJob: Job? = null
     private var loadedKey: Pair<String, String>? = null
 
     override fun onEvent(intent: MaintenanceDetailContract.Intent) {
@@ -43,7 +43,7 @@ class MaintenanceDetailViewModel @Inject constructor(
         if (loadedKey == key) return
         loadedKey = key
         val known = maintenanceRepository.knownRecord(vehicleId, id)
-        setState { copy(record = known ?: EmptyMaintenanceRecord.copy(id = id, vehicleId = vehicleId), hasRecord = known != null) }
+        setState { copy(record = known ?: EMPTY_MAINTENANCE_RECORD.copy(id = id, vehicleId = vehicleId), hasRecord = known != null) }
         follow(vehicleId, id)
     }
 
@@ -71,8 +71,6 @@ class MaintenanceDetailViewModel @Inject constructor(
                 }
         }
     }
-
-    private var receiptJob: Job? = null
 
     private fun loadReceipt(vehicleId: String, id: String) {
         if (receiptJob?.isActive == true) return

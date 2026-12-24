@@ -6,7 +6,6 @@ import com.almudier.mygarage.core.presentation.mvi.UiIntent
 import com.almudier.mygarage.core.presentation.mvi.UiState
 
 object AuthContract {
-
     data class State(
         val isLoading: Boolean = false,
     ) : UiState

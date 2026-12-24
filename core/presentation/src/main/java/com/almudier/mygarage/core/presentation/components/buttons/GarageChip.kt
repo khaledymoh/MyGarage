@@ -44,25 +44,6 @@ import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageAccent
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-/** How a [GarageChip] looks when selected. */
-@Immutable
-sealed interface GarageChipStyle {
-    /** Selected = filled with the primary colour. */
-    data object Filter : GarageChipStyle
-
-    /** Selected = tinted with [accent] and edged. Used when the choices have colours of their own. */
-    data class Tinted(val accent: GarageAccent) : GarageChipStyle
-}
-
-/** The height of a [GarageChip]. Both sizes have a 48dp touch target. */
-enum class GarageChipSize(internal val height: Dp) {
-    /** A row of filters above a list. */
-    Regular(40.dp),
-
-    /** A choice in a form or a sheet. */
-    Large(44.dp),
-}
-
 /** A round choice. */
 @Composable
 fun GarageChip(
@@ -70,7 +51,7 @@ fun GarageChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: GarageChipStyle = GarageChipStyle.Filter,
-    size: GarageChipSize = GarageChipSize.Regular,
+    size: GarageChipSize = GarageChipSize.REGULAR,
     leading: (@Composable () -> Unit)? = null,
     label: @Composable () -> Unit,
 ) {
@@ -93,6 +74,7 @@ fun GarageChip(
         GarageMotion.quick(), label = "chipContent",
     )
     val interaction = remember { MutableInteractionSource() }
+
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -141,7 +123,7 @@ fun GarageChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: GarageChipStyle = GarageChipStyle.Filter,
-    size: GarageChipSize = GarageChipSize.Regular,
+    size: GarageChipSize = GarageChipSize.REGULAR,
     dot: Color? = null,
     icon: ImageVector? = null,
 ) {
@@ -162,6 +144,25 @@ fun GarageChip(
     ) { Text(text, maxLines = 1) }
 }
 
+/** How a [GarageChip] looks when selected. */
+@Immutable
+sealed interface GarageChipStyle {
+    /** Selected = filled with the primary colour. */
+    data object Filter : GarageChipStyle
+
+    /** Selected = tinted with [accent] and edged. Used when the choices have colours of their own. */
+    data class Tinted(val accent: GarageAccent) : GarageChipStyle
+}
+
+/** The height of a [GarageChip]. Both sizes have a 48dp touch target. */
+enum class GarageChipSize(internal val height: Dp) {
+    /** A row of filters above a list. */
+    REGULAR(40.dp),
+
+    /** A choice in a form or a sheet. */
+    LARGE(44.dp),
+}
+
 /** A small coloured dot that marks a category in a legend. */
 @Composable
 fun GarageDot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) {
@@ -173,13 +174,14 @@ fun GarageDot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) {
 @Composable
 private fun GarageChipPreview() {
     val colors = GarageDesignTheme.colors
+
     FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GarageChip("All", selected = true, onClick = {})
         GarageChip("Upgrades", selected = false, onClick = {})
         GarageChip("Filters", selected = false, onClick = {}, icon = GarageIcons.Filters)
         GarageChip("Maintenance", selected = true, onClick = {}, style = GarageChipStyle.Tinted(colors.accent1), icon = GarageIcons.Maintenance)
         GarageChip("Upgrade", selected = false, onClick = {}, style = GarageChipStyle.Tinted(colors.accent2), icon = GarageIcons.Upgrade)
-        GarageChip("Any time", selected = true, onClick = {}, size = GarageChipSize.Large)
+        GarageChip("Any time", selected = true, onClick = {}, size = GarageChipSize.LARGE)
         GarageChip("Detailing", selected = false, onClick = {}, style = GarageChipStyle.Tinted(colors.accent3), dot = colors.accent3.chart)
     }
 }

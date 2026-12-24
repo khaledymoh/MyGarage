@@ -9,7 +9,7 @@ class MissingFieldsTest {
     private val oil = ItemForm(id = 1, service = "Engine oil", cost = "30")
 
     private fun missing(
-        type: RecordType = RecordType.Maintenance,
+        type: RecordType = RecordType.MAINTENANCE,
         date: String = "2026-10-16",
         mileage: String = "",
         items: List<ItemForm> = listOf(oil),
@@ -39,7 +39,7 @@ class MissingFieldsTest {
     @Test
     fun `fields the type doesn't show are never marked`() {
         val hidden = listOf(oil.copy(laborCost = "."))
-        assertEquals(listOf(FormField.Labor(1)), missing(RecordType.Upgrade, mileage = "99999999999", items = hidden))
-        assertEquals(emptyList<FormField>(), missing(RecordType.Detailing, mileage = "99999999999", items = hidden))
+        assertEquals(listOf(FormField.Labor(1)), missing(RecordType.UPGRADE, mileage = "99999999999", items = hidden))
+        assertEquals(emptyList<FormField>(), missing(RecordType.DETAILING, mileage = "99999999999", items = hidden))
     }
 }

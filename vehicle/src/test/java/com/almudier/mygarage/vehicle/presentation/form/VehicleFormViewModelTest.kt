@@ -6,26 +6,23 @@ import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarEvent
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
+import com.almudier.mygarage.core.testing.MainDispatcherRule
 import com.almudier.mygarage.vehicle.presentation.common.FakeMaintenanceRepository
 import com.almudier.mygarage.vehicle.presentation.common.FakeNavigator
 import com.almudier.mygarage.vehicle.presentation.common.FakeVehicleRepository
 import com.almudier.mygarage.vehicle.presentation.form.VehicleFormContract.Intent
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,11 +33,10 @@ class VehicleFormViewModelTest {
     private val navigator = FakeNavigator()
     private val snackbar = SnackbarManager()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val noConnection = NetworkException(NetworkError.NoConnection)
 
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     private fun form(id: String? = null) =
         VehicleFormViewModel(navigator, vehicles, maintenance, snackbar).apply { onEvent(Intent.Load(id)) }
@@ -63,7 +59,7 @@ class VehicleFormViewModelTest {
         form.onEvent(Intent.Save)
 
         assertTrue(form.uiState.value.showInvalid)
-        assertEquals(listOf(VehicleField.Manufacturer, VehicleField.Year, VehicleField.Mileage), form.uiState.value.invalid)
+        assertEquals(listOf(VehicleField.MANUFACTURER, VehicleField.YEAR, VehicleField.MILEAGE), form.uiState.value.invalid)
         assertEquals(1, refused)
         assertTrue(vehicles.saved.isEmpty())
         assertEquals(0, navigator.backCount)
@@ -109,8 +105,6 @@ class VehicleFormViewModelTest {
         assertEquals(1, errors.size)
         assertEquals(0, navigator.backCount)
     }
-
-    private val noConnection = NetworkException(NetworkError.NoConnection)
 
     @Test
     fun `a car that couldn't be loaded can't be saved over`() = runTest {

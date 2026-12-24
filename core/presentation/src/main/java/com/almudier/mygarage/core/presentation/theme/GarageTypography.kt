@@ -8,6 +8,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 
+/** Tabular figures keep columns of numbers aligned and stop counting totals from jittering. */
+private const val TABULAR_FIGURES = "tnum"
+
 @Immutable
 data class GarageTypography(
     /** The app name on intro screens (40sp). */
@@ -33,14 +36,11 @@ data class GarageTypography(
     val number: TextStyle,
 )
 
-/** Tabular figures keep columns of numbers aligned and stop counting totals from jittering. */
-private const val TABULAR_FIGURES = "tnum"
-
 private fun style(size: Int, lineHeight: Int, weight: FontWeight, color: Color) = TextStyle(
     color = color,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
-    fontFamily = GarageFont,
+    fontFamily = GARAGE_FONT,
     fontWeight = weight,
     fontFeatureSettings = TABULAR_FIGURES,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
@@ -60,4 +60,4 @@ internal fun buildGarageTypography(colors: GarageColors) = GarageTypography(
     number = style(20, 26, FontWeight.SemiBold, colors.text),
 )
 
-val LocalGarageTypography = compositionLocalOf { buildGarageTypography(garageColorsLight) }
+val LocalGarageTypography = compositionLocalOf { buildGarageTypography(GARAGE_COLORS_LIGHT) }

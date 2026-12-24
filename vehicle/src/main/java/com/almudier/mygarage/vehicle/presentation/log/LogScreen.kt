@@ -87,10 +87,22 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private const val LINE_MILLIS = 500
+private const val LINE_ROWS = 10
+
+/** The rows that fill the first page are built a few per frame, so they don't hold up the tab switch. */
+private const val ROWS_PER_FRAME = 3
+private const val FIRST_PAGE_ROWS = 15
+
+private val MONTH_NAME = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
+private val MONTH_AND_YEAR = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+
 @Composable
 fun LogScreen(route: LogRoute, viewModel: LogViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
     LaunchedEffect(route.vehicleId) { viewModel.onEvent(LogContract.Intent.Load(route.vehicleId)) }
+
     LogScreenContent(
         records = state.records,
         filters = state.filters,
@@ -136,8 +148,8 @@ fun LogScreenContent(
                     GarageButton(
                         stringResource(R.string.log_clear_filters),
                         onClick = { onEvent(LogContract.Intent.ClearFilters) },
-                        style = GarageButtonStyle.Secondary,
-                        size = GarageButtonSize.Small,
+                        style = GarageButtonStyle.SECONDARY,
+                        size = GarageButtonSize.SMALL,
                     )
                 },
                 modifier = Modifier.padding(top = spacing.xl),
@@ -160,7 +172,9 @@ private fun LogTopRow(query: String, onEvent: (LogContract.Intent) -> Unit, modi
         searching = false
         onEvent(LogContract.Intent.Query(""))
     }
+
     BackHandler(enabled = showField, onBack = close)
+
     AnimatedContent(
         showField,
         modifier,
@@ -208,20 +222,22 @@ private fun SearchField(
     modifier: Modifier,
 ) {
     val focus = remember { FocusRequester() }
+
     LaunchedEffect(Unit) {
         if (takeFocus) {
             focus.requestFocus()
             onFocused()
         }
     }
+
     GarageTextField(
         value = query,
         onValueChange = { onEvent(LogContract.Intent.Query(it)) },
-        style = GarageTextFieldStyle.Search,
+        style = GarageTextFieldStyle.SEARCH,
         placeholder = stringResource(R.string.log_search_placeholder),
         leading = { Icon(GarageIcons.Search, contentDescription = null, Modifier.size(22.dp)) },
         trailing = {
-            GarageIconButton(GarageIcons.Close, stringResource(R.string.log_close_search), onClick = onClose, style = GarageIconButtonStyle.Ghost)
+            GarageIconButton(GarageIcons.Close, stringResource(R.string.log_close_search), onClick = onClose, style = GarageIconButtonStyle.GHOST)
         },
         modifier = modifier.focusRequester(focus),
     )
@@ -230,6 +246,7 @@ private fun SearchField(
 @Composable
 private fun TypeChips(selected: Set<RecordType>, onSelect: (RecordType?) -> Unit) {
     val spacing = GarageDesignTheme.spacing
+
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = spacing.nr).padding(bottom = spacing.xxs),
         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -240,13 +257,6 @@ private fun TypeChips(selected: Set<RecordType>, onSelect: (RecordType?) -> Unit
         }
     }
 }
-
-private const val LINE_MILLIS = 500
-private const val LINE_ROWS = 10
-
-/** The rows that fill the first page are built a few per frame, so they don't hold up the tab switch. */
-private const val ROWS_PER_FRAME = 3
-private const val FIRST_PAGE_ROWS = 15
 
 /** The one-time entrance of the Log: rows rise in and the line that joins them is drawn downward. */
 @Stable
@@ -262,7 +272,9 @@ private class LogEntrance(play: Boolean) {
 @Composable
 private fun rememberLogEntrance(play: Boolean): LogEntrance {
     val entrance = remember { LogEntrance(play) }
-    LaunchedEffect(entrance) { entrance.line.animateTo(1f, tween(LINE_MILLIS, easing = GarageMotion.EaseOut)) }
+
+    LaunchedEffect(entrance) { entrance.line.animateTo(1f, tween(LINE_MILLIS, easing = GarageMotion.EASE_OUT)) }
+
     return entrance
 }
 
@@ -275,6 +287,7 @@ private fun Timeline(results: List<MaintenanceRecord>, filters: LogFilters, toda
     val rowLimit = if (firstRows < FIRST_PAGE_ROWS) firstRows else Int.MAX_VALUE
     val positions = remember { TimelinePositions() }
     val spacing = GarageDesignTheme.spacing
+
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = spacing.nr, end = spacing.nr, bottom = LocalMainBottomBarInset.current + spacing.xl),
@@ -330,6 +343,7 @@ private fun LazyItemScope.move(): Modifier = Modifier.animateItem(
 private fun TotalRow(title: String, total: Double, modifier: Modifier = Modifier, isHeading: Boolean = true) {
     val typography = GarageDesignTheme.typography
     val style = if (isHeading) typography.h3.copy(fontSize = 18.sp) else typography.body.copy(color = GarageDesignTheme.colors.dim)
+
     Row(
         modifier.fillMaxWidth().heightIn(min = 44.dp),
         horizontalArrangement = Arrangement.spacedBy(GarageDesignTheme.spacing.sm),
@@ -340,30 +354,27 @@ private fun TotalRow(title: String, total: Double, modifier: Modifier = Modifier
     }
 }
 
-private val monthName = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
-private val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
-
 /** "October", with the year when it isn't this one. */
 @Composable
 private fun monthTitle(month: YearMonth?, today: LocalDate): String = when {
     month == null -> stringResource(R.string.log_no_date)
-    month.year == today.year -> month.format(monthName)
-    else -> month.format(monthAndYear)
+    month.year == today.year -> month.format(MONTH_NAME)
+    else -> month.format(MONTH_AND_YEAR)
 }
 
-private val previewRecords = listOf(
-    MaintenanceRecord("1", "v", "2026-10-15", 0, "Tune Lab", 50.0, items = listOf(MaintenanceItem("Resonator install")), type = RecordType.Upgrade),
-    MaintenanceRecord("2", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
+private val PREVIEW_RECORDS = listOf(
+    MaintenanceRecord("1", "v", "2026-10-15", 0, "Tune Lab", 50.0, items = listOf(MaintenanceItem("Resonator install")), type = RecordType.UPGRADE),
+    MaintenanceRecord("2", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.DETAILING),
     MaintenanceRecord("3", "v", "2026-10-12", 48600, "Bavaria Motors", 50.0, items = listOf(MaintenanceItem("Brake oil"))),
-    MaintenanceRecord("4", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
-    MaintenanceRecord("5", "v", "2026-10-12", 0, "Tune Lab", 900.0, items = listOf(MaintenanceItem("Valvetronic catback exhaust")), type = RecordType.Upgrade),
-    MaintenanceRecord("6", "v", "2026-09-27", 0, "", 4.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.Detailing),
-    MaintenanceRecord("7", "v", "2025-12-22", 0, "Tune Lab", 1115.0, items = List(9) { MaintenanceItem("Diffuser") }, type = RecordType.Upgrade),
+    MaintenanceRecord("4", "v", "2026-10-12", 0, "", 5.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.DETAILING),
+    MaintenanceRecord("5", "v", "2026-10-12", 0, "Tune Lab", 900.0, items = listOf(MaintenanceItem("Valvetronic catback exhaust")), type = RecordType.UPGRADE),
+    MaintenanceRecord("6", "v", "2026-09-27", 0, "", 4.0, items = listOf(MaintenanceItem("Car wash")), type = RecordType.DETAILING),
+    MaintenanceRecord("7", "v", "2025-12-22", 0, "Tune Lab", 1115.0, items = List(9) { MaintenanceItem("Diffuser") }, type = RecordType.UPGRADE),
 )
 
 @Composable
 private fun LogPreviewContent(
-    records: List<MaintenanceRecord> = previewRecords,
+    records: List<MaintenanceRecord> = PREVIEW_RECORDS,
     filters: LogFilters = LogFilters(),
     isLoading: Boolean = false,
     loadFailed: Boolean = false,
@@ -379,7 +390,7 @@ private fun LogScreenPreview() = LogPreviewContent()
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun LogScreenFilteredPreview() = LogPreviewContent(filters = LogFilters(types = setOf(RecordType.Upgrade)))
+private fun LogScreenFilteredPreview() = LogPreviewContent(filters = LogFilters(types = setOf(RecordType.UPGRADE)))
 
 @ThemePreviews
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
@@ -410,5 +421,5 @@ private fun LogScreenLoadFailedPreview() = LogPreviewContent(records = emptyList
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun LogScreenLongTextPreview() = LogPreviewContent(
-    previewRecords.map { it.copy(totalCost = (it.totalCost ?: 0.0) * 137.25, items = listOf(MaintenanceItem("Full front and rear brake discs with ceramic pads"))) },
+    PREVIEW_RECORDS.map { it.copy(totalCost = (it.totalCost ?: 0.0) * 137.25, items = listOf(MaintenanceItem("Full front and rear brake discs with ceramic pads"))) },
 )

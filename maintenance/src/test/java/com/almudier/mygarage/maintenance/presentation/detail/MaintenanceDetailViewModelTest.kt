@@ -6,10 +6,10 @@ import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarEvent
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
+import com.almudier.mygarage.core.testing.MainDispatcherRule
 import com.almudier.mygarage.maintenance.presentation.common.FakeMaintenanceRepository
 import com.almudier.mygarage.maintenance.presentation.common.FakeNavigator
 import com.almudier.mygarage.maintenance.presentation.detail.MaintenanceDetailContract.Intent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -18,14 +18,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,11 +32,8 @@ class MaintenanceDetailViewModelTest {
     private val navigator = FakeNavigator()
     private val snackbar = SnackbarManager()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     private fun page(source: Flow<MaintenanceRecord?> = flowOf(record)): MaintenanceDetailViewModel {
         repository.record = source

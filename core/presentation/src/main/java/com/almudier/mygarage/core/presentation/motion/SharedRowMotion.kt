@@ -42,6 +42,23 @@ import androidx.compose.ui.unit.toSize
 private const val CARD_LAYER = -3f
 private const val ROW_LAYER = -2f
 
+/** How long it all takes: opening, and going back with the landing of the colour. */
+internal const val ROW_TRANSITION = 300
+internal const val BLOCK_CLOSING = 260
+
+/** What is left of [BLOCK_CLOSING] moves the block less than a pixel up or down. */
+internal const val BLOCK_LANDED = 200
+private const val PAGE_OUT = 110
+private const val PAGE_IN = 220
+private const val LIST_IN_DELAY = 50
+private const val CONTENT_OUT = 80
+private const val END_IN = 150
+private const val END_OUT = 60
+
+private val BLOCK_EASING = CubicBezierEasing(0.3f, 0.2f, 0.1f, 1f)
+private val BLOCK_OPENS = BlockPath.acrossFirst(ROW_TRANSITION, BLOCK_EASING)
+private val BLOCK_CLOSES = BlockPath.uprightFirst(BLOCK_CLOSING, BLOCK_EASING)
+
 /**
  * A row in a list that turns into the coloured [garageSharedCard] of the page it opens, and back again. On
  * the way it is a plain block of the card's colour: the content of the place it leaves is gone at once,
@@ -60,15 +77,18 @@ fun Modifier.garageSharedRow(key: GarageSharedKey, place: Any): Modifier {
     val rows = LocalSharedRows.current ?: return this
     val scope = currentScreenScope() ?: return this
     val at = remember { PlaceOnScreen() }
+
     DisposableEffect(rows, key, place) {
         val row = SharedRows.RowInPlace(place, at::bounds)
         rows.rowShows(key, row)
         onDispose { rows.rowLeaves(key, row) }
     }
+
     val swipeBack = LocalSwipeBack.current
     val byFinger = scope.isDrivenByFinger()
     val takesPart = scope.takesPart(rows, key)
     val isSeen = scope.contentIsSeen(byFinger, takesPart, isOpening = scope.isLeaving())
+
     return with(shared) {
         val state = rememberSharedContentState(key, EnabledWhen(takesPart))
         this@garageSharedRow
@@ -101,12 +121,15 @@ fun Modifier.garageSharedCard(key: GarageSharedKey, place: Any?, color: Color, s
     val shared = LocalSharedTransitionScope.current ?: return then(card)
     val rows = LocalSharedRows.current ?: return then(card)
     val scope = currentScreenScope() ?: return then(card)
+
     SideEffect { rows.cardShows(key, place) }
     DisposableEffect(rows, key) { onDispose { rows.cardLeaves(key) } }
+
     val swipeBack = LocalSwipeBack.current
     val byFinger = scope.isDrivenByFinger()
     val takesPart = scope.takesPart(rows, key)
     val isSeen = scope.contentIsSeen(byFinger, takesPart, isOpening = !scope.isLeaving())
+
     return with(shared) {
         val state = rememberSharedContentState(key, EnabledWhen(takesPart))
         this@garageSharedCard
@@ -145,6 +168,7 @@ private fun AnimatedVisibilityScope.contentIsSeen(byFinger: Boolean, takesPart: 
 fun Modifier.coversSharedRows(shape: Shape): Modifier {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
+
     return registerBar { at ->
         SharedRows.Bar(isAbove = false, at::bounds) {
             at.bounds()?.let { bounds ->
@@ -165,11 +189,13 @@ fun Modifier.headsSharedRows(): Modifier = registerBar { at -> SharedRows.Bar(is
 private fun Modifier.registerBar(create: (PlaceOnScreen) -> SharedRows.Bar): Modifier {
     val rows = LocalSharedRows.current ?: return this
     val at = remember { PlaceOnScreen() }
+
     DisposableEffect(rows) {
         val bar = create(at)
         rows.barShows(bar)
         onDispose { rows.barLeaves(bar) }
     }
+
     return onPlaced { at.coordinates = it }
 }
 
@@ -201,26 +227,9 @@ private class UnderTheBars(private val rows: SharedRows, private val key: Garage
     ): Path? = rows.visiblePartOf(key, bounds)
 }
 
-/** How long it all takes: opening, and going back with the landing of the colour. */
-internal const val ROW_TRANSITION = 300
-internal const val BLOCK_CLOSING = 260
-
-/** What is left of [BLOCK_CLOSING] moves the block less than a pixel up or down. */
-internal const val BLOCK_LANDED = 200
-private const val PAGE_OUT = 110
-private const val PAGE_IN = 220
-private const val LIST_IN_DELAY = 50
-private const val CONTENT_OUT = 80
-private const val END_IN = 150
-private const val END_OUT = 60
-
-private val BlockEasing = CubicBezierEasing(0.3f, 0.2f, 0.1f, 1f)
-private val BlockOpens = BlockPath.acrossFirst(ROW_TRANSITION, BlockEasing)
-private val BlockCloses = BlockPath.uprightFirst(BLOCK_CLOSING, BlockEasing)
-
 /** The way of the block: quick at first and soft at the end, also under the finger. */
 internal fun rowBounds(byFinger: Boolean, isOpening: Boolean): FiniteAnimationSpec<Rect> =
-    (if (isOpening) BlockOpens else BlockCloses).played(byFinger, isOpening)
+    (if (isOpening) BLOCK_OPENS else BLOCK_CLOSES).played(byFinger, isOpening)
 
 /** The row, or the card with its colour, where the block starts. */
 private fun endArrives(byFinger: Boolean, isOpening: Boolean): FiniteAnimationSpec<Float> =
@@ -250,7 +259,7 @@ internal fun pageArrives(): FiniteAnimationSpec<Float> =
 
 /** The short way up that goes with [pageArrives]. */
 internal fun pageRises(): FiniteAnimationSpec<IntOffset> =
-    tween<IntOffset>(ROW_TRANSITION - PAGE_OUT, delayMillis = PAGE_OUT, easing = BlockEasing).played(byFinger = false, isOpening = true)
+    tween<IntOffset>(ROW_TRANSITION - PAGE_OUT, delayMillis = PAGE_OUT, easing = BLOCK_EASING).played(byFinger = false, isOpening = true)
 
 /** The list under the leaving page. */
 internal fun listReturns(byFinger: Boolean): FiniteAnimationSpec<Float> =

@@ -27,6 +27,9 @@ import androidx.compose.ui.util.fastForEach
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 
+/** Two taps closer than this are meant for the same control. */
+private val SAME_SPOT = 48.dp
+
 /**
  * Gives touches only to the screen the user is on, from the moment that changes. The others are drawn until
  * the transition ends, so a quick second tap would otherwise press a button that is already gone. They let touches
@@ -49,6 +52,7 @@ fun onlyOpenScreenTakesTouches(isOpen: (contentKey: Any) -> Boolean): NavEntryDe
 @Composable
 private fun Modifier.letTouchesThrough(): Modifier {
     val picture = rememberGraphicsLayer()
+
     return this
         .drawWithContent {
             drawContent()
@@ -76,8 +80,9 @@ fun Modifier.ignoreSecondTap(screen: () -> Any?): Modifier {
     val currentScreen by rememberUpdatedState(screen)
     val configuration = LocalViewConfiguration.current
     val taps = remember { Taps() }
+
     return pointerInput(configuration) {
-        val slop = SameSpot.toPx()
+        val slop = SAME_SPOT.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val now = currentScreen()
@@ -93,9 +98,6 @@ fun Modifier.ignoreSecondTap(screen: () -> Any?): Modifier {
         }
     }
 }
-
-/** Two taps closer than this are meant for the same control. */
-private val SameSpot = 48.dp
 
 internal data class Tap(val timeMillis: Long, val position: Offset, val screen: Any?)
 

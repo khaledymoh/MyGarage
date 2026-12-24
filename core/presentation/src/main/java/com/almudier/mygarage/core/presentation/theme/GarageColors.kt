@@ -4,24 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/**
- * One category colour in all its uses. The design system does not know what a category means;
- * features map their own types to an accent.
- */
-@Immutable
-data class GarageAccent(
-    /** Soft fill behind an icon or a tile. */
-    val container: Color,
-    /** Icons, edges and small text on [container] or on a surface. */
-    val content: Color,
-    /** The main text of a tile filled with [container]. */
-    val onContainer: Color,
-    /** Bars and other marks on a surface. */
-    val chart: Color,
-    /** Bars and other marks on [GarageColors.hero]. */
-    val onHero: Color,
-)
-
 @Immutable
 data class GarageColors(
     val isDark: Boolean,
@@ -62,8 +44,26 @@ data class GarageColors(
     val accent3: GarageAccent,
 )
 
+/**
+ * One category colour in all its uses. The design system does not know what a category means;
+ * features map their own types to an accent.
+ */
+@Immutable
+data class GarageAccent(
+    /** Soft fill behind an icon or a tile. */
+    val container: Color,
+    /** Icons, edges and small text on [container] or on a surface. */
+    val content: Color,
+    /** The main text of a tile filled with [container]. */
+    val onContainer: Color,
+    /** Bars and other marks on a surface. */
+    val chart: Color,
+    /** Bars and other marks on [GarageColors.hero]. */
+    val onHero: Color,
+)
+
 /** The light palette. In a composition read [GarageDesignTheme.colors]; use this only where there is no theme, such as the widget. */
-val garageColorsLight = GarageColors(
+val GARAGE_COLORS_LIGHT = GarageColors(
     isDark = false,
     background = Color(0xFFF0F2F4),
     surface = Color(0xFFFFFFFF),
@@ -99,8 +99,8 @@ val garageColorsLight = GarageColors(
     ),
 )
 
-/** The dark palette; see [garageColorsLight]. */
-val garageColorsDark = GarageColors(
+/** The dark palette; see [GARAGE_COLORS_LIGHT]. */
+val GARAGE_COLORS_DARK = GarageColors(
     isDark = true,
     background = Color(0xFF131519),
     surface = Color(0xFF1E2126),
@@ -136,7 +136,7 @@ val garageColorsDark = GarageColors(
     ),
 )
 
-val LocalGarageColors = compositionLocalOf { garageColorsLight }
+val LocalGarageColors = compositionLocalOf { GARAGE_COLORS_LIGHT }
 
 /**
  * Fill of controls (icon buttons, chips, secondary buttons, search fields) for the surface they

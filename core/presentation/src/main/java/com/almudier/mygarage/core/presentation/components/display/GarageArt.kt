@@ -53,16 +53,7 @@ private const val LIP_HEIGHT = 1.3f
 /** How far the open door hangs above the ground. */
 private const val DOOR_TRAVEL = DOOR_TOP + DOOR_HEIGHT - LIP_TOP - LIP_HEIGHT
 
-private class ArtColors(
-    val inside: Color,
-    val car: Color,
-    val slats: List<Color>,
-    val lip: Color,
-    val frame: Color,
-    val roof: Color,
-)
-
-private val lightArt = ArtColors(
+private val LIGHT_ART = ArtColors(
     inside = Color(0xFF18212D),
     car = Color(0xFF26323F),
     slats = listOf(Color(0xFFC3CEDA), Color(0xFFB2BFCD), Color(0xFFA1B0C0)),
@@ -71,7 +62,7 @@ private val lightArt = ArtColors(
     roof = Color(0xFF1569CF),
 )
 
-private val darkArt = ArtColors(
+private val DARK_ART = ArtColors(
     inside = Color(0xFF05080D),
     car = Color(0xFF141E2D),
     slats = listOf(Color(0xFF3A4860), Color(0xFF2C384C), Color(0xFF222C3D)),
@@ -83,21 +74,13 @@ private val darkArt = ArtColors(
 private const val HEADLIGHT_RADIUS = 13f
 
 /** The light around a headlight, at full strength in the middle. Drawn in the headlight's own coordinates. */
-private val headlight = Brush.radialGradient(
+private val HEADLIGHT = Brush.radialGradient(
     0f to Color(0xD99CCBFF),
     0.5f to Color(0x4D5AA9FF),
     1f to Color(0x005AA9FF),
     center = Offset.Zero,
     radius = HEADLIGHT_RADIUS,
 )
-
-private class ArtPaths {
-    val car = path("M35 76V66C35 62.5 37 60.8 40 60.4L44 59.2H64L68 60.4C71 60.8 73 62.5 73 66V76Z")
-    val lenses = path("M36.5 62.6 49 65.4 48.4 68.2 37.6 66.8ZM71.5 62.6 59 65.4 59.6 68.2 70.4 66.8Z")
-    val roof = path("M23 46 54 25.5 85 46")
-
-    private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
-}
 
 /**
  * The app's garage with a car inside, in the colours of the theme in use. Decorative: it says
@@ -108,8 +91,9 @@ private class ArtPaths {
  */
 @Composable
 fun GarageArt(modifier: Modifier = Modifier, door: () -> Float = { 1f }, lights: () -> Float = { 1f }) {
-    val colors = if (GarageDesignTheme.colors.isDark) darkArt else lightArt
+    val colors = if (GarageDesignTheme.colors.isDark) DARK_ART else LIGHT_ART
     val paths = remember { ArtPaths() }
+
     Spacer(
         modifier.aspectRatio(VIEW_WIDTH / VIEW_HEIGHT).drawBehind {
             val scale = size.width / VIEW_WIDTH
@@ -119,6 +103,23 @@ fun GarageArt(modifier: Modifier = Modifier, door: () -> Float = { 1f }, lights:
             }) { drawGarage(colors, paths, door(), lights()) }
         },
     )
+}
+
+private class ArtColors(
+    val inside: Color,
+    val car: Color,
+    val slats: List<Color>,
+    val lip: Color,
+    val frame: Color,
+    val roof: Color,
+)
+
+private class ArtPaths {
+    val car = path("M35 76V66C35 62.5 37 60.8 40 60.4L44 59.2H64L68 60.4C71 60.8 73 62.5 73 66V76Z")
+    val lenses = path("M36.5 62.6 49 65.4 48.4 68.2 37.6 66.8ZM71.5 62.6 59 65.4 59.6 68.2 70.4 66.8Z")
+    val roof = path("M23 46 54 25.5 85 46")
+
+    private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
 }
 
 private fun DrawScope.drawGarage(colors: ArtColors, paths: ArtPaths, door: Float, lights: Float) {
@@ -141,7 +142,7 @@ private fun DrawScope.drawHeadlight(x: Float, brightness: Float) {
     withTransform({
         translate(x, 65.6f)
         scale(1f, 0.5f, pivot = Offset.Zero)
-    }) { drawCircle(headlight, HEADLIGHT_RADIUS, Offset.Zero, alpha = brightness) }
+    }) { drawCircle(HEADLIGHT, HEADLIGHT_RADIUS, Offset.Zero, alpha = brightness) }
 }
 
 private fun DrawScope.drawDoor(colors: ArtColors) {

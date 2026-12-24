@@ -5,6 +5,7 @@ import com.almudier.mygarage.core.domain.network.NetworkException
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
+import com.almudier.mygarage.core.testing.MainDispatcherRule
 import com.almudier.mygarage.garage.api.GarageRoute
 import com.almudier.mygarage.vehicle.presentation.common.CarRecordsLoader
 import com.almudier.mygarage.vehicle.presentation.common.FailingRecords
@@ -13,23 +14,16 @@ import com.almudier.mygarage.vehicle.presentation.common.FakeMaintenanceReposito
 import com.almudier.mygarage.vehicle.presentation.common.FakeNavigator
 import com.almudier.mygarage.vehicle.presentation.common.FakeVehicleRepository
 import com.almudier.mygarage.vehicle.presentation.profile.VehicleProfileContract.Intent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class VehicleProfileViewModelTest {
     private val car = Vehicle("car", "BMW", "330e", 2020, "M Sport", 48000, "", color = "White")
     private val record = MaintenanceRecord("r", "car", "2026-10-12", 48600, "", 50.0, items = emptyList())
@@ -40,11 +34,8 @@ class VehicleProfileViewModelTest {
     private val navigator = FakeNavigator()
     private val noConnection = NetworkException(NetworkError.NoConnection)
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     private fun profile() = VehicleProfileViewModel(
         navigator, CarRecordsLoader(vehicles, maintenance, settings, navigator), vehicles, settings, SnackbarManager(),

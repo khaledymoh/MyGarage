@@ -51,6 +51,7 @@ fun FirstCarIntro(onAddCar: () -> Unit, modifier: Modifier = Modifier, actions: 
     val spacing = GarageDesignTheme.spacing
     val typography = GarageDesignTheme.typography
     val play = rememberPlayOnce()
+
     GarageScaffold(modifier, bottomBar = { AddCarBar(stringResource(R.string.garage_add_first), onAddCar) }) { barPadding ->
         Column(
             Modifier
@@ -84,6 +85,7 @@ fun FirstCarIntro(onAddCar: () -> Unit, modifier: Modifier = Modifier, actions: 
 @Composable
 private fun TrackedType(type: RecordType, modifier: Modifier) {
     val typography = GarageDesignTheme.typography
+
     GarageCard(modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             RecordTypeIcon(type, size = 44.dp)

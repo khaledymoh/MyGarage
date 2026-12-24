@@ -44,6 +44,7 @@ fun CarHeader(
     modifier: Modifier = Modifier,
 ) {
     val typography = GarageDesignTheme.typography
+
     Row(
         modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

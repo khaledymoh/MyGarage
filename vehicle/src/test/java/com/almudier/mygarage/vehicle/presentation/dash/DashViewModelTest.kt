@@ -6,6 +6,7 @@ import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarEvent
 import com.almudier.mygarage.core.presentation.components.snackbar.SnackbarManager
+import com.almudier.mygarage.core.testing.MainDispatcherRule
 import com.almudier.mygarage.vehicle.presentation.common.CarRecordsLoader
 import com.almudier.mygarage.vehicle.presentation.common.FailingRecords
 import com.almudier.mygarage.vehicle.presentation.common.FakeAppSettings
@@ -13,19 +14,15 @@ import com.almudier.mygarage.vehicle.presentation.common.FakeMaintenanceReposito
 import com.almudier.mygarage.vehicle.presentation.common.FakeNavigator
 import com.almudier.mygarage.vehicle.presentation.common.FakeVehicleRepository
 import com.almudier.mygarage.vehicle.presentation.dash.DashContract.Intent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,11 +33,8 @@ class DashViewModelTest {
     private val records = FailingRecords(Result.failure(noConnection))
     private val snackbar = SnackbarManager()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     private fun viewModel(): DashViewModel {
         val navigator = FakeNavigator()

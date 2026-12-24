@@ -67,6 +67,7 @@ internal fun AnimatedItems(
     shown.update(items)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var limit by remember { mutableIntStateOf(FIRST_ITEMS) }
+
     LaunchedEffect(lifecycle) {
         lifecycle.withResumed { }
         while (limit < shown.all.size) withFrameNanos { limit++ }

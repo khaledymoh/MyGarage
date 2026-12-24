@@ -11,7 +11,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AuthDataSourceModule {
-
     @Binds
     @Singleton
     abstract fun bindAuthRemoteDataSource(

@@ -13,7 +13,7 @@ data class Vehicle(
     val photoUri: String? = null,
 )
 
-val EmptyVehicle = Vehicle(
+val EMPTY_VEHICLE = Vehicle(
     id = "",
     manufacturer = "",
     model = "",
@@ -41,7 +41,7 @@ data class MaintenanceRecord(
     val totalCost: Double? = null,
     val notes: String = "",
     val items: List<MaintenanceItem>,
-    val type: RecordType = RecordType.Maintenance,
+    val type: RecordType = RecordType.MAINTENANCE,
     /** A receipt photo exists; load it with MaintenanceRepository.loadReceipt. */
     val hasReceipt: Boolean = false,
     /**
@@ -52,18 +52,24 @@ data class MaintenanceRecord(
 )
 
 /** Only maintenance visits track mileage, and only detailing has no separate labor cost. */
-enum class RecordType {
-    Maintenance, Upgrade, Detailing;
+enum class RecordType(
+    /** What is written to storage. Never change it: older versions and saved records use the same text. */
+    val storedValue: String,
+) {
+    MAINTENANCE("Maintenance"),
+    UPGRADE("Upgrade"),
+    DETAILING("Detailing");
 
-    val tracksMileage: Boolean get() = this == Maintenance
-    val tracksLabor: Boolean get() = this != Detailing
+    val tracksMileage: Boolean get() = this == MAINTENANCE
+    val tracksLabor: Boolean get() = this != DETAILING
 
     companion object {
-        fun fromName(name: String?): RecordType? = entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        /** Null when [value] is missing or unknown. Upper and lower case don't matter. */
+        fun fromStored(value: String?): RecordType? = entries.firstOrNull { it.storedValue.equals(value, ignoreCase = true) }
     }
 }
 
-val EmptyMaintenanceRecord = MaintenanceRecord(
+val EMPTY_MAINTENANCE_RECORD = MaintenanceRecord(
     id = "",
     vehicleId = "",
     date = "",

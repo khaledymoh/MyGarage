@@ -35,12 +35,14 @@ fun Modifier.pressScale(interactionSource: InteractionSource): Modifier {
 fun Modifier.settleWhenSelected(selected: Boolean): Modifier {
     val scale = remember { Animatable(1f) }
     var wasSelected by remember { mutableStateOf(selected) }
+
     LaunchedEffect(selected) {
         val becameSelected = selected && !wasSelected
         wasSelected = selected
         if (becameSelected) scale.snapTo(UNSETTLED_SCALE)
         scale.animateTo(1f, GarageMotion.touchSpring())
     }
+
     return graphicsLayer {
         scaleX = scale.value
         scaleY = scale.value

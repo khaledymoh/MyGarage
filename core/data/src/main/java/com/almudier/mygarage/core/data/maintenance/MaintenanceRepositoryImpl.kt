@@ -43,7 +43,6 @@ class MaintenanceRepositoryImpl @Inject constructor(
     private val userPreferences: UserPreferencesDataSource,
     private val networkCaller: FirebaseNetworkCaller,
 ) : MaintenanceRepository {
-
     private val known = MutableStateFlow(KnownRecords())
 
     /** The user is checked on every read, so the next one never sees the records of the one before. */
@@ -157,9 +156,9 @@ class MaintenanceRepositoryImpl @Inject constructor(
         "totalCost" to totalCost,
         "notes" to notes,
         "items" to items.map { it.toMap() },
-        FIELD_TYPE to type.name,
+        FIELD_TYPE to type.storedValue,
         // Kept so older app versions still tell upgrades apart.
-        FIELD_IS_UPGRADE to (type == RecordType.Upgrade),
+        FIELD_IS_UPGRADE to (type == RecordType.UPGRADE),
         FIELD_HAS_RECEIPT to hasReceipt,
     )
 
@@ -181,8 +180,8 @@ class MaintenanceRepositoryImpl @Inject constructor(
             totalCost = getDouble("totalCost"),
             notes = getString("notes").orEmpty(),
             items = rawItems.mapNotNull { (it as? Map<*, *>)?.toItem() },
-            type = RecordType.fromName(getString(FIELD_TYPE))
-                ?: if (getBoolean(FIELD_IS_UPGRADE) == true) RecordType.Upgrade else RecordType.Maintenance,
+            type = RecordType.fromStored(getString(FIELD_TYPE))
+                ?: if (getBoolean(FIELD_IS_UPGRADE) == true) RecordType.UPGRADE else RecordType.MAINTENANCE,
             hasReceipt = getBoolean(FIELD_HAS_RECEIPT) ?: false,
         )
     }

@@ -13,7 +13,6 @@ import javax.inject.Inject
 class UserPreferencesSerializer @Inject constructor(
     private val json: Json,
 ) : Serializer<UserPreferences> {
-
     override val defaultValue: UserPreferences = UserPreferences()
 
     override suspend fun readFrom(input: InputStream): UserPreferences = try {

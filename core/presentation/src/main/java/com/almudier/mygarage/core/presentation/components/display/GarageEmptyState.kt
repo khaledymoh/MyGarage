@@ -40,6 +40,7 @@ fun GarageEmptyState(
 ) {
     val colors = GarageDesignTheme.colors
     val typography = GarageDesignTheme.typography
+
     Column(
         modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -71,6 +72,6 @@ fun GarageEmptyState(
 @Composable
 private fun GarageEmptyStatePreview() {
     GarageEmptyState(GarageIcons.Search, "No records found", text = "Nothing matches \"ceramic\" in this car's detailing records.") {
-        GarageButton("Clear search", onClick = {}, style = GarageButtonStyle.Secondary, size = GarageButtonSize.Small)
+        GarageButton("Clear search", onClick = {}, style = GarageButtonStyle.SECONDARY, size = GarageButtonSize.SMALL)
     }
 }

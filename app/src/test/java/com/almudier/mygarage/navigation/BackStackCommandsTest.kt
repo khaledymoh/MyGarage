@@ -10,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BackStackCommandsTest {
-
     private val home = CarHomeRoute("car")
     private val record = MaintenanceDetailRoute("car", "record")
     private val form = MaintenanceFormRoute("car", "record")

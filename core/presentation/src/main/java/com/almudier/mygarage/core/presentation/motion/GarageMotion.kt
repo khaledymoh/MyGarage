@@ -71,6 +71,9 @@ internal const val TAB_DURATION = 200
 /** How long a shared element or container travels during the back gesture. Must not exceed [SWIPE_BACK_DURATION]. */
 internal const val FOLLOW_FINGER = 300
 
+/** How long [containerTransition] counts as running. */
+internal const val CONTAINER_OPENING = GarageMotion.EMPHASISED + OPENING_STALL
+
 private const val BELOW_SCALE = 0.94f
 private const val LEAVING_SCALE = 1.08f
 internal const val SWIPE_BACK_DURATION = 340

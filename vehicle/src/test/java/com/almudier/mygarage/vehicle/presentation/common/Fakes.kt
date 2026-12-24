@@ -61,6 +61,7 @@ class FailingRecords(var answer: Result<List<MaintenanceRecord>>) {
 }
 
 class FakeMaintenanceRepository(var records: Flow<List<MaintenanceRecord>>) : MaintenanceRepository {
+    override fun knownRecord(vehicleId: String, recordId: String): MaintenanceRecord? = null
     override fun observeRecords(vehicleId: String): Flow<List<MaintenanceRecord>> = records
     override fun observeRecord(vehicleId: String, recordId: String): Flow<MaintenanceRecord?> = emptyFlow()
     override suspend fun loadReceipt(vehicleId: String, recordId: String): Result<String?> = Result.success(null)

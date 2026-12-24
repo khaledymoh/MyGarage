@@ -145,6 +145,7 @@ private class FakeVehicles(private val vehicle: Flow<Vehicle?>) : VehicleReposit
 }
 
 private class FakeMaintenance(private val records: Flow<List<MaintenanceRecord>>) : MaintenanceRepository {
+    override fun knownRecord(vehicleId: String, recordId: String): MaintenanceRecord? = null
     override fun observeRecords(vehicleId: String): Flow<List<MaintenanceRecord>> = records
     override fun observeRecord(vehicleId: String, recordId: String): Flow<MaintenanceRecord?> = emptyFlow()
     override suspend fun saveRecord(record: MaintenanceRecord): Result<MaintenanceRecord> = Result.success(record)

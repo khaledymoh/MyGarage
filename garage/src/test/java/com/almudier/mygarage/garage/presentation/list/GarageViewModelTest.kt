@@ -190,6 +190,7 @@ private class FakeVehicles : VehicleRepository {
 private class FakeRecords : MaintenanceRepository {
     val byCar = mutableMapOf<String, Flow<List<MaintenanceRecord>>>()
 
+    override fun knownRecord(vehicleId: String, recordId: String): MaintenanceRecord? = null
     override fun observeRecords(vehicleId: String): Flow<List<MaintenanceRecord>> = byCar[vehicleId] ?: emptyFlow()
     override fun observeRecord(vehicleId: String, recordId: String): Flow<MaintenanceRecord?> = emptyFlow()
     override suspend fun loadReceipt(vehicleId: String, recordId: String): Result<String?> = Result.success(null)

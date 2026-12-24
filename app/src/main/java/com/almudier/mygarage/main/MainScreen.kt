@@ -3,6 +3,7 @@ package com.almudier.mygarage.main
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,14 +40,17 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageBotto
 import com.almudier.mygarage.core.presentation.components.navigation.GarageNavItem
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.motion.GarageSharedShell
+import com.almudier.mygarage.core.presentation.motion.coversSharedRows
 import com.almudier.mygarage.core.presentation.motion.enterTab
 import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
 import com.almudier.mygarage.core.presentation.motion.tabPredictiveBack
 import com.almudier.mygarage.core.presentation.motion.tabSwitch
+import com.almudier.mygarage.core.presentation.motion.tapsWhereItRests
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.shared.AddRecordKey
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
+import com.almudier.mygarage.navigation.contentKey
 import com.almudier.mygarage.settings.api.SettingsRoute
 import com.almudier.mygarage.settings.navigation.settingsNavGraph
 import com.almudier.mygarage.vehicle.api.DashRoute
@@ -108,13 +112,17 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
         bottomBar = {
             GarageBottomNavigation(
                 action = {
+                    val addRecord = { navigator.navigate(MaintenanceFormRoute(vehicleId)) }
                     GarageIconButton(
                         icon = GarageIcons.Add,
                         contentDescription = stringResource(R.string.tab_add_record),
-                        onClick = { navigator.navigate(MaintenanceFormRoute(vehicleId)) },
+                        onClick = addRecord,
                         style = GarageIconButtonStyle.Filled,
                         size = GarageIconButtonSize.Large,
-                        modifier = Modifier.garageSharedContainer(AddRecordKey, isOpened = false, buttonRadius = 32.dp),
+                        modifier = Modifier
+                            .coversSharedRows(CircleShape)
+                            .tapsWhereItRests(addRecord)
+                            .garageSharedContainer(AddRecordKey, isOpened = false, buttonRadius = 32.dp),
                     )
                 },
             ) {
@@ -131,7 +139,7 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
         },
     ) { innerPadding ->
         val activeStack = tabBackStacks[selectedTab]
-        val activeEntry by rememberUpdatedState(activeStack.last().toString())
+        val activeEntry by rememberUpdatedState(activeStack.last().contentKey())
         val chosenOffset by rememberUpdatedState(slidePx * direction)
         val shellBack = checkNotNull(LocalNavigationEventDispatcherOwner.current)
         val tabEntrance = remember(shellBack) {

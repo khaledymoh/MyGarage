@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.emptyFlow
 /** Holds one [record] and its [receipt], and answers with [records] for the whole car. Saves and deletions are only noted, and answer with [saveResult] and [deleteResult]. */
 class FakeMaintenanceRepository(var record: Flow<MaintenanceRecord?> = emptyFlow()) : MaintenanceRepository {
     var records: Flow<List<MaintenanceRecord>> = emptyFlow()
+    var known: MaintenanceRecord? = null
     var receipt: suspend () -> Result<String?> = { Result.success("data:receipt") }
     var saveResult: Result<Unit> = Result.success(Unit)
     var deleteResult: Result<Unit> = Result.success(Unit)
@@ -22,6 +23,7 @@ class FakeMaintenanceRepository(var record: Flow<MaintenanceRecord?> = emptyFlow
     val saved = mutableListOf<MaintenanceRecord>()
     val deleted = mutableListOf<String>()
 
+    override fun knownRecord(vehicleId: String, recordId: String): MaintenanceRecord? = known
     override fun observeRecords(vehicleId: String): Flow<List<MaintenanceRecord>> = records
     override fun observeRecord(vehicleId: String, recordId: String): Flow<MaintenanceRecord?> = record
     override suspend fun loadReceipt(vehicleId: String, recordId: String): Result<String?> = receipt()

@@ -36,6 +36,21 @@ class BackStackCommandsTest {
     }
 
     @Test
+    fun `only the last screen is open`() {
+        assertEquals(true, listOf(home, record).isOpen(record.contentKey(), isSwiped = false, isSwipedAway = false))
+        assertEquals(false, listOf(home, record).isOpen(home.contentKey(), isSwiped = false, isSwipedAway = false))
+        assertEquals(false, listOf(home).isOpen(record.contentKey(), isSwiped = false, isSwipedAway = false))
+    }
+
+    @Test
+    fun `nothing is open under a finger, and the screen below as soon as it lets go`() {
+        assertEquals(false, listOf(home, record).isOpen(record.contentKey(), isSwiped = true, isSwipedAway = false))
+        assertEquals(false, listOf(home, record).isOpen(home.contentKey(), isSwiped = true, isSwipedAway = false))
+        assertEquals(false, listOf(home, record).isOpen(record.contentKey(), isSwiped = true, isSwipedAway = true))
+        assertEquals(true, listOf(home, record).isOpen(home.contentKey(), isSwiped = true, isSwipedAway = true))
+    }
+
+    @Test
     fun `replacing everything leaves nothing to go back to`() {
         assertEquals(listOf(GarageRoute), after(NavigationCommand.ReplaceAll(GarageRoute), home, record))
     }

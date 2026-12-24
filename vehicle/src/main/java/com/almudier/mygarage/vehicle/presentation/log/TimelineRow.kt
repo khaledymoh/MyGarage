@@ -28,8 +28,7 @@ import com.almudier.mygarage.core.domain.maintenance.cost
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
-import com.almudier.mygarage.core.presentation.motion.garageSharedBounds
-import com.almudier.mygarage.core.presentation.motion.garageSharedElement
+import com.almudier.mygarage.core.presentation.motion.garageSharedRow
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
@@ -37,6 +36,7 @@ import com.almudier.mygarage.core.presentation.shared.RecordPart
 import com.almudier.mygarage.core.presentation.shared.RecordTypeIcon
 import com.almudier.mygarage.core.presentation.shared.formatShortDate
 import com.almudier.mygarage.core.presentation.shared.highlightMatch
+import com.almudier.mygarage.core.presentation.shared.placeInList
 import com.almudier.mygarage.core.presentation.shared.recordTitle
 import com.almudier.mygarage.core.presentation.shared.sharedKey
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -119,11 +119,13 @@ fun TimelineRow(
                     line(from = middle, to = next, progress = lineProgress(true))
                 }
             }
+            // After the line, which stays while the row is away.
+            .garageSharedRow(sharedKey(record.id, RecordPart.Container), record.placeInList)
             .clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        RecordTypeIcon(record.type, size = IconSize, iconModifier = Modifier.garageSharedElement(sharedKey(record.id, RecordPart.Icon)))
+        RecordTypeIcon(record.type, size = IconSize)
         Column(Modifier.weight(1f).padding(vertical = GarageDesignTheme.spacing.xs)) {
             Text(
                 highlightMatch(recordTitle(record), highlight),
@@ -133,7 +135,7 @@ fun TimelineRow(
             )
             Text(formatShortDate(record.date), style = GarageDesignTheme.typography.caption)
         }
-        Amount(record.cost, Modifier.garageSharedBounds(sharedKey(record.id, RecordPart.Amount)))
+        Amount(record.cost)
     }
 }
 

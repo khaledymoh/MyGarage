@@ -42,7 +42,8 @@ class MaintenanceDetailViewModel @Inject constructor(
         val key = vehicleId to id
         if (loadedKey == key) return
         loadedKey = key
-        setState { copy(record = EmptyMaintenanceRecord.copy(id = id, vehicleId = vehicleId), hasRecord = false) }
+        val known = maintenanceRepository.knownRecord(vehicleId, id)
+        setState { copy(record = known ?: EmptyMaintenanceRecord.copy(id = id, vehicleId = vehicleId), hasRecord = known != null) }
         follow(vehicleId, id)
     }
 

@@ -62,8 +62,7 @@ import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBa
 import com.almudier.mygarage.core.presentation.components.overlay.BackUntilWindowHasFocus
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialog
 import com.almudier.mygarage.core.presentation.components.overlay.GarageDialogButton
-import com.almudier.mygarage.core.presentation.motion.garageSharedBounds
-import com.almudier.mygarage.core.presentation.motion.garageSharedElement
+import com.almudier.mygarage.core.presentation.motion.garageSharedCard
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.shared.Amount
@@ -77,6 +76,7 @@ import com.almudier.mygarage.core.presentation.shared.formatMoney
 import com.almudier.mygarage.core.presentation.shared.icon
 import com.almudier.mygarage.core.presentation.shared.label
 import com.almudier.mygarage.core.presentation.shared.pick
+import com.almudier.mygarage.core.presentation.shared.placeInList
 import com.almudier.mygarage.core.presentation.shared.sharedKey
 import com.almudier.mygarage.core.presentation.text.formatDate
 import com.almudier.mygarage.core.presentation.text.formatNumber
@@ -136,7 +136,7 @@ fun MaintenanceDetailContent(
         },
     ) { barPadding ->
         if (record != null) {
-            RecordPage(record, receipt, barPadding, onOpenReceipt = { onEvent(Intent.ShowReceipt(true)) })
+            RecordPage(record, receipt, isDeleting, barPadding, onOpenReceipt = { onEvent(Intent.ShowReceipt(true)) })
         } else if (isLoading) {
             LateSpinner()
         } else if (loadFailed) {
@@ -168,7 +168,13 @@ fun MaintenanceDetailContent(
 }
 
 @Composable
-private fun RecordPage(record: MaintenanceRecord, receipt: String?, barPadding: PaddingValues, onOpenReceipt: () -> Unit) {
+private fun RecordPage(
+    record: MaintenanceRecord,
+    receipt: String?,
+    isDeleting: Boolean,
+    barPadding: PaddingValues,
+    onOpenReceipt: () -> Unit,
+) {
     val spacing = GarageDesignTheme.spacing
     Column(
         Modifier
@@ -179,7 +185,7 @@ private fun RecordPage(record: MaintenanceRecord, receipt: String?, barPadding: 
             .navigationBarsPadding()
             .padding(bottom = spacing.lr),
     ) {
-        TotalCard(record)
+        TotalCard(record, isDeleting)
         Facts(record, Modifier.padding(top = 10.dp))
         if (record.hasReceipt) {
             SectionTitle(stringResource(R.string.detail_receipt))
@@ -203,15 +209,19 @@ private fun RecordPage(record: MaintenanceRecord, receipt: String?, barPadding: 
     }
 }
 
-/** The total and the date on the colour of the record's type. */
+/** The total and the date on the colour of the record's type. The record's row turns into it. */
 @Composable
-private fun TotalCard(record: MaintenanceRecord) {
+private fun TotalCard(record: MaintenanceRecord, isDeleting: Boolean) {
     val accent = record.type.accent
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(GarageDesignTheme.radius.lg))
-            .background(accent.container)
+            .garageSharedCard(
+                sharedKey(record.id, RecordPart.Container),
+                place = record.placeInList.takeUnless { isDeleting },
+                color = accent.container,
+                shape = RoundedCornerShape(GarageDesignTheme.radius.lg),
+            )
             .padding(GarageDesignTheme.spacing.nr)
             .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -221,10 +231,10 @@ private fun TotalCard(record: MaintenanceRecord) {
             record.type.icon,
             contentDescription = null,
             tint = accent.content,
-            modifier = Modifier.garageSharedElement(sharedKey(record.id, RecordPart.Icon)).size(32.dp),
+            modifier = Modifier.size(32.dp),
         )
         Column(Modifier.weight(1f)) {
-            Amount(record.cost, Modifier.garageSharedBounds(sharedKey(record.id, RecordPart.Amount)), size = AmountSize.Heading)
+            Amount(record.cost, size = AmountSize.Heading)
             Text(formatDate(record.date), style = GarageDesignTheme.typography.label.copy(color = accent.content))
         }
     }

@@ -12,6 +12,7 @@ import com.almudier.mygarage.maintenance.presentation.detail.MaintenanceDetailCo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -79,6 +80,14 @@ class MaintenanceDetailViewModelTest {
         assertEquals(record, page.uiState.value.record)
         assertFalse(page.uiState.value.isDeleting)
         assertEquals(1, errors.size)
+    }
+
+    @Test
+    fun `a record seen before shows before the first answer`() = runTest {
+        repository.known = record
+        val state = page(emptyFlow()).uiState.value
+        assertTrue(state.hasRecord)
+        assertEquals(record, state.record)
     }
 
     @Test

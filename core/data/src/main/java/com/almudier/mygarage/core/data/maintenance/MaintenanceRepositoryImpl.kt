@@ -12,6 +12,7 @@ import com.almudier.mygarage.core.domain.network.NetworkException
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceItem
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
 import com.almudier.mygarage.core.domain.vehicle.RecordType
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -22,11 +23,14 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -40,17 +44,30 @@ class MaintenanceRepositoryImpl @Inject constructor(
     private val networkCaller: FirebaseNetworkCaller,
 ) : MaintenanceRepository {
 
+    private val known = MutableStateFlow(KnownRecords())
+
+    /** The user is checked on every read, so the next one never sees the records of the one before. */
+    override fun knownRecord(vehicleId: String, recordId: String): MaintenanceRecord? =
+        known.value.takeIf { it.uid != null && it.uid == FirebaseAuth.getInstance().currentUser?.uid }?.get(vehicleId, recordId)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeRecords(vehicleId: String): Flow<List<MaintenanceRecord>> =
         uidFlow().flatMapLatest { uid ->
-            if (uid == null) flowOf(emptyList()) else recordsFlow(recordsOf(uid, vehicleId), vehicleId)
+            if (uid == null) {
+                known.value = KnownRecords()
+                return@flatMapLatest flowOf(emptyList())
+            }
+            recordsFlow(recordsOf(uid, vehicleId), vehicleId)
+                .onEach { records -> known.update { it.of(uid).withAll(vehicleId, records) } }
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeRecord(vehicleId: String, recordId: String): Flow<MaintenanceRecord?> =
         uidFlow().flatMapLatest { uid ->
             // Signed out is not "record deleted": stay silent so screens don't react to a missing record.
-            if (uid == null) emptyFlow() else recordFlow(recordsOf(uid, vehicleId), vehicleId, recordId)
+            if (uid == null) return@flatMapLatest emptyFlow()
+            recordFlow(recordsOf(uid, vehicleId), vehicleId, recordId)
+                .onEach { record -> known.update { it.of(uid).with(vehicleId, recordId, record) } }
         }
 
     override suspend fun saveRecord(record: MaintenanceRecord): Result<MaintenanceRecord> {

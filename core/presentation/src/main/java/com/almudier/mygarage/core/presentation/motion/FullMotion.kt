@@ -1,6 +1,7 @@
 package com.almudier.mygarage.core.presentation.motion
 
 import androidx.compose.animation.core.AnimationVector
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
@@ -21,8 +22,9 @@ internal const val CLOSING_STALL = 150
  * A screen is composed in the first frame of its own transition. The animation clock goes on during
  * that frame, so a heavy screen would skip most of its entrance, or all of it. This doesn't count
  * that time. Use it for screen transitions only: they count as running for a moment after they have
- * visibly ended. Going back in that time plays the transition backwards, so animations that belong
- * together must all be played in full, or none of them: otherwise they come back at different times.
+ * visibly ended. Going back in that time plays the transition backwards. [StallFreeClock] leaves out the
+ * part that shows nothing, so animations that belong together must all be played in full, or none of
+ * them: otherwise they come back at different times.
  *
  * Never use it under a finger. The clock remembers the time it was last asked for, so the predictive back
  * gesture, which jumps back and forth, would get a different value for the same point. The added time also
@@ -49,23 +51,58 @@ private class VectorizedFullMotion<V : AnimationVector>(
         motion.getValueFromNanos(clock.advanceTo(playTimeNanos), initialValue, targetValue, initialVelocity)
 
     override fun getVelocityFromNanos(playTimeNanos: Long, initialValue: V, targetValue: V, initialVelocity: V): V =
-        motion.getVelocityFromNanos(clock.timeAt(playTimeNanos), initialValue, targetValue, initialVelocity)
+        motion.getVelocityFromNanos(clock.time(), initialValue, targetValue, initialVelocity)
 
     override fun getEndVelocity(initialValue: V, targetValue: V, initialVelocity: V): V =
         motion.getEndVelocity(initialValue, targetValue, initialVelocity)
 }
 
-/** Turns play time into time without stalls: each step counts for at most [longestStep], up to [maxStall] in all. */
+/**
+ * Turns play time into the animation's own time: each step forward counts for at most [longestStep], up to [maxStall]
+ * less in all.
+ *
+ * `NavDisplay` plays an opening backwards when the user goes back before it is over, all of it, also the
+ * time in which nothing moved, and it starts slowly. Backwards the own time therefore starts where the
+ * movement had practically ended and runs at the speed of the phone's clock.
+ */
 internal class StallFreeClock(private val longestStep: Long, private val maxStall: Long) {
     private var last = 0L
-    private var stalled = 0L
+    private var own = 0L
+    private var turn: Turn? = null
 
     fun advanceTo(playTime: Long): Long {
-        val step = playTime - last
-        if (step > longestStep) stalled = (stalled + step - longestStep).coerceAtMost(maxStall)
+        if (playTime < last) {
+            val turn = turn ?: Turn(playTime = last, own = own.coerceAtMost(SEEN_UNTIL_NANOS)).also { turn = it }
+            own = (turn.own - turn.timeSince(playTime)).coerceAtLeast(0L)
+        } else if (playTime > last) {
+            turn = null
+            own = (own + (playTime - last).coerceAtMost(longestStep)).coerceAtLeast(playTime - maxStall)
+        }
         last = playTime
-        return timeAt(playTime)
+        return own
     }
 
-    fun timeAt(playTime: Long): Long = (playTime - stalled).coerceAtLeast(0L)
+    fun time(): Long = own
+
+    private class Turn(val playTime: Long, val own: Long) {
+        /** `NavDisplay` takes as long for the way back as the way there took, on the curve of a plain `tween`. */
+        fun timeSince(now: Long): Long = (playTime * timeAt(1f - now.toFloat() / playTime)).toLong()
+    }
 }
+
+/** What an opening shows after this is too little to see. */
+private const val SEEN_UNTIL_NANOS = 250_000_000L
+
+/** When [FastOutSlowInEasing] has come [part] of the way, as a part of its length. */
+private fun timeAt(part: Float): Float {
+    var early = 0f
+    var late = 1f
+    repeat(EASING_STEPS) {
+        val middle = (early + late) / 2
+        if (FastOutSlowInEasing.transform(middle) < part) early = middle else late = middle
+    }
+    return (early + late) / 2
+}
+
+/** Halving the range this often is exact to a thousandth. */
+private const val EASING_STEPS = 10

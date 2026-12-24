@@ -278,7 +278,8 @@ private fun TypeTile(type: RecordType, amount: Double, modifier: Modifier) {
 /** One line that shrinks instead of being cut: a tile is a third of the screen wide, and an amount can be long. */
 @Composable
 private fun FittingText(text: String, style: TextStyle) {
-    Text(text, style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp))
+    // The smallest size is out of reach on purpose: sp grows with the phone's text size, so any readable floor cuts the end off.
+    Text(text, style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 1.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp))
 }
 
 /** The most urgent services by time, no odometer needed, and how long ago the car was washed. */
@@ -371,6 +372,11 @@ private fun DashScreenOneRecordPreview() = DashPreviewContent(records = previewR
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun DashScreenLargeTextPreview() = DashPreviewContent()
+
+@Preview(name = "Font 2.0", widthDp = 380, fontScale = 2f)
+@PreviewWrapper(wrapper = GarageThemeWrapper::class)
+@Composable
+private fun TypeTilesLongAmountPreview() = TypeTiles(RecordType.entries.map { previewRecords[0].copy(type = it, totalCost = 290283.75) })
 
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

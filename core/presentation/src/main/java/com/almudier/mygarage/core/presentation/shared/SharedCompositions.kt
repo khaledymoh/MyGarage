@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,7 +97,8 @@ private fun RecordTypeTile(type: RecordType, selected: Boolean, onClick: () -> U
             textAlign = TextAlign.Center,
             maxLines = 1,
             // Shrinks at large font sizes: "Maintenance" would otherwise break inside the word.
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
+            // The smallest size is out of reach on purpose: sp grows with the text size, so any readable floor cuts it off.
+            autoSize = TextAutoSize.StepBased(minFontSize = 1.sp, maxFontSize = style.fontSize),
         )
     }
 }
@@ -159,6 +161,7 @@ fun ReceiptPreview(photo: String, modifier: Modifier = Modifier, contentScale: C
 }
 
 @ThemePreviews
+@Preview(name = "Font 2.0", widthDp = 411, fontScale = 2f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
 private fun SharedCompositionsPreview() {

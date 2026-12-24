@@ -7,14 +7,18 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -25,6 +29,11 @@ import androidx.compose.ui.unit.IntOffset
  * Durations, easings and transitions of the app: lively but quick. Everything here runs on Compose
  * animations, which follow the phone's animator scale, so nothing moves when animations are off.
  * Never drive motion with `delay()` or a clock: that would ignore the setting.
+ *
+ * Under a finger (the predictive back gesture) use only [followFinger] or a plain `tween`. The gesture
+ * jumps to a point of the transition instead of playing it, and after release plays what is left of its
+ * length. A spring's long tail or the extra time of `playedInFull` would leave most of the swipe without
+ * movement and keep the page waiting after release.
  */
 object GarageMotion {
     /** Colour changes and anything leaving the screen. */
@@ -45,16 +54,30 @@ object GarageMotion {
 
     fun <T> emphasised(): FiniteAnimationSpec<T> = tween(EMPHASISED, easing = EaseOut)
 
-    /** For size under a finger: a light bounce. */
+    /** For things that travel during the back gesture: they move exactly as far as the finger. */
+    fun <T> followFinger(): FiniteAnimationSpec<T> = tween(FOLLOW_FINGER, easing = LinearEasing)
+
+    /** For the size of something being pressed: a light bounce. Not for the back gesture. */
     fun <T> touchSpring(): SpringSpec<T> = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
 
-    /** For things that travel: settles without a visible bounce. */
+    /** For things that travel by themselves: settles without a visible bounce. Not for the back gesture. */
     fun <T> moveSpring(visibilityThreshold: T? = null): SpringSpec<T> =
         spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = visibilityThreshold)
 }
 
 private const val SCREEN_SLIDE_FRACTION = 8
 internal const val TAB_DURATION = 200
+
+/** How long a shared element or container travels during the back gesture. Must not exceed [SWIPE_BACK_DURATION]. */
+internal const val FOLLOW_FINGER = 300
+
+private const val BELOW_SCALE = 0.94f
+private const val LEAVING_SCALE = 1.08f
+internal const val SWIPE_BACK_DURATION = 340
+private const val BELOW_FADE_DELAY = 50
+private const val LEAVING_FADE_DURATION = 220
+private val BelowEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val LeavingEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
 /** Opening a screen: it slides in a short way from the end edge while the old one fades. */
 fun AnimatedContentTransitionScope<*>.screenForward(): ContentTransform = screenSlide(SlideDirection.Start, OPENING_STALL)
@@ -71,25 +94,34 @@ private fun AnimatedContentTransitionScope<*>.screenSlide(towards: SlideDirectio
 }
 
 /**
- * [screenBack] for the predictive back gesture. The finger drives its progress, so it is linear and
- * the leaving screen stays visible for the whole drag.
+ * Going back with the predictive back gesture: the leaving screen comes closer and fades, and the one
+ * below grows to its full size. `NavDisplay` already draws the screen below underneath.
  */
-fun AnimatedContentTransitionScope<*>.screenPredictiveBack(): ContentTransform {
-    val enter = slideIntoContainer(SlideDirection.End, linear()) { it / SCREEN_SLIDE_FRACTION } + fadeIn(linear())
-    val exit = slideOutOfContainer(SlideDirection.End, linear()) { it / SCREEN_SLIDE_FRACTION } + fadeOut(linear())
+fun screenPredictiveBack(): ContentTransform {
+    val enter = scaleIn(tween(SWIPE_BACK_DURATION, easing = BelowEasing), initialScale = BELOW_SCALE) +
+        fadeIn(tween(SWIPE_BACK_DURATION - 2 * BELOW_FADE_DELAY, delayMillis = BELOW_FADE_DELAY, easing = LinearOutSlowInEasing))
+    val exit = scaleOut(tween(SWIPE_BACK_DURATION, easing = LeavingEasing), targetScale = LEAVING_SCALE) +
+        fadeOut(tween(LEAVING_FADE_DURATION, easing = FastOutLinearInEasing))
     return enter togetherWith exit
 }
 
 private fun <T> linear(): FiniteAnimationSpec<T> = tween(GarageMotion.STANDARD, easing = LinearEasing)
 
 /**
- * Opening and closing a screen that grows out of a button with [garageSharedContainer], also with the
- * predictive back gesture: only the container moves, the screen below it stays still.
+ * Opening and closing a screen that grows out of a button with [garageSharedContainer]: only the
+ * container moves, the screen below it stays still. Use [containerPredictiveBack] for the back gesture.
  */
-fun AnimatedContentTransitionScope<*>.containerTransition(): ContentTransform {
+fun AnimatedContentTransitionScope<*>.containerTransition(): ContentTransform =
+    onlyContainerMoves(GarageMotion.emphasised<IntOffset>().playedInFull())
+
+/** [containerTransition] for the predictive back gesture: the screen shrinks into its button with the finger. */
+fun AnimatedContentTransitionScope<*>.containerPredictiveBack(): ContentTransform =
+    onlyContainerMoves(GarageMotion.followFinger())
+
+private fun AnimatedContentTransitionScope<*>.onlyContainerMoves(length: FiniteAnimationSpec<IntOffset>): ContentTransform {
     // One pixel, too small to see. A transition without an animation of its own ends at once, before the
     // container joins it. Not a fade: that draws the screen in a layer, and the container's clip then lags behind.
-    val enter = slideInVertically(GarageMotion.emphasised<IntOffset>().playedInFull()) { 1 }
+    val enter = slideInVertically(length) { 1 }
     return enter togetherWith ExitTransition.KeepUntilTransitionsFinished
 }
 

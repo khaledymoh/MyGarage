@@ -3,6 +3,7 @@ package com.almudier.mygarage.maintenance.navigation
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
+import com.almudier.mygarage.core.presentation.motion.containerPredictiveBack
 import com.almudier.mygarage.core.presentation.motion.containerTransition
 import com.almudier.mygarage.maintenance.api.MaintenanceDetailRoute
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
@@ -20,4 +21,4 @@ fun EntryProviderScope<NavKey>.maintenanceNavGraph() {
 private val growFromAddButton: Map<String, Any> =
     NavDisplay.transitionSpec { containerTransition() } +
         NavDisplay.popTransitionSpec { containerTransition() } +
-        NavDisplay.predictivePopTransitionSpec { containerTransition() }
+        NavDisplay.predictivePopTransitionSpec { containerPredictiveBack() }

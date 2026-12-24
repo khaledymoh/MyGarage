@@ -105,6 +105,15 @@ class BackGestureSpecsTest {
         assertNotEquals(before, vectorized.valueAt(100, Float.VectorConverter, 0f, 1f))
     }
 
+    @Test
+    fun `an animation that was given while the page opened is the one for the finger once the finger moves`() {
+        var isByFinger = false
+        val spec = ChosenAtStart({ isByFinger }, ::lateFade)
+        assertEquals(lateFade(byFinger = false).lengthMillis(Float.VectorConverter, 1f, 0f), spec.lengthMillis(Float.VectorConverter, 1f, 0f))
+        isByFinger = true
+        assertEquals(FOLLOW_FINGER, spec.lengthMillis(Float.VectorConverter, 1f, 0f))
+    }
+
     private fun boundsUnderFinger(): FiniteAnimationSpec<Rect> = boundsTransform(byFinger = true).createAnimationSpec(form, button)
 
     private fun <T, V : AnimationVector> assertSameInAnyOrder(

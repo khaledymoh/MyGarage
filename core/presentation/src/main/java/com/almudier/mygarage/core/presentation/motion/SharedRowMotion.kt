@@ -65,6 +65,7 @@ fun Modifier.garageSharedRow(key: GarageSharedKey, place: Any): Modifier {
         rows.rowShows(key, row)
         onDispose { rows.rowLeaves(key, row) }
     }
+    val swipeBack = LocalSwipeBack.current
     val byFinger = scope.isDrivenByFinger()
     val takesPart = scope.takesPart(rows, key)
     val isSeen = scope.contentIsSeen(byFinger, takesPart, isOpening = scope.isLeaving())
@@ -75,9 +76,9 @@ fun Modifier.garageSharedRow(key: GarageSharedKey, place: Any): Modifier {
             .sharedBounds(
                 sharedContentState = state,
                 animatedVisibilityScope = scope,
-                enter = fadeIn(endArrives(byFinger, isOpening = false)),
+                enter = fadeIn(remember(swipeBack) { ChosenAtStart(swipeBack) { endArrives(it, isOpening = false) } }),
                 exit = fadeOut(rowLeaves()),
-                boundsTransform = { _, _ -> rowBounds(byFinger, isOpening = scope.isLeaving()) },
+                boundsTransform = { _, _ -> ChosenAtStart(swipeBack) { rowBounds(it, isOpening = scope.isLeaving()) } },
                 resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
                 zIndexInOverlay = ROW_LAYER,
                 clipInOverlayDuringTransition = remember(rows, key) { UnderTheBars(rows, key) },
@@ -102,6 +103,7 @@ fun Modifier.garageSharedCard(key: GarageSharedKey, place: Any?, color: Color, s
     val scope = currentScreenScope() ?: return then(card)
     SideEffect { rows.cardShows(key, place) }
     DisposableEffect(rows, key) { onDispose { rows.cardLeaves(key) } }
+    val swipeBack = LocalSwipeBack.current
     val byFinger = scope.isDrivenByFinger()
     val takesPart = scope.takesPart(rows, key)
     val isSeen = scope.contentIsSeen(byFinger, takesPart, isOpening = !scope.isLeaving())
@@ -112,8 +114,8 @@ fun Modifier.garageSharedCard(key: GarageSharedKey, place: Any?, color: Color, s
                 sharedContentState = state,
                 animatedVisibilityScope = scope,
                 enter = fadeIn(endArrives(byFinger, isOpening = true)),
-                exit = fadeOut(cardColorLeaves(byFinger)),
-                boundsTransform = { _, _ -> rowBounds(byFinger, isOpening = !scope.isLeaving()) },
+                exit = fadeOut(remember(swipeBack) { ChosenAtStart(swipeBack, ::cardColorLeaves) }),
+                boundsTransform = { _, _ -> ChosenAtStart(swipeBack) { rowBounds(it, isOpening = !scope.isLeaving()) } },
                 resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
                 zIndexInOverlay = CARD_LAYER,
                 clipInOverlayDuringTransition = remember(rows, key) { UnderTheBars(rows, key) },

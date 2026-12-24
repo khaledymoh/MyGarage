@@ -1,5 +1,6 @@
 package com.almudier.mygarage.navigation
 
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import com.almudier.mygarage.core.presentation.navigation.NavigationCommand
 
@@ -20,13 +21,16 @@ internal fun MutableList<NavKey>.follow(command: NavigationCommand) {
 }
 
 /**
- * Whether the user is on the screen with the content key [page], which is the text of its route. Nobody is on
- * any screen while a finger swipes the last one.
+ * Whether the user is on the screen with the content key [page]. Nobody is on any screen while a finger swipes the
+ * last one.
  *
  * @param isSwiped the back gesture has started and moves the last screen.
  * @param isSwipedAway the gesture is over and closes the last screen, which is still on this back stack.
  */
 internal fun List<NavKey>.isOpen(page: Any, isSwiped: Boolean, isSwipedAway: Boolean): Boolean {
     val open = if (isSwipedAway) getOrNull(lastIndex - 1) else lastOrNull().takeUnless { isSwiped }
-    return open?.toString() == page
+    return open != null && open.contentKey() == page
 }
+
+/** The content key `NavDisplay` knows the screen of this route by. The library makes it, and changes how between versions. */
+internal fun NavKey.contentKey(): Any = NavEntry(this) {}.contentKey

@@ -6,8 +6,11 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -19,6 +22,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -59,6 +63,33 @@ private val SharedBoundsTransform = BoundsTransform { initial, target ->
 private val FollowFinger = BoundsTransform { _, _ -> GarageMotion.followFinger() }
 
 internal fun boundsTransform(byFinger: Boolean): BoundsTransform = if (byFinger) FollowFinger else SharedBoundsTransform
+
+/**
+ * The animation [choose] gives at the moment something starts to move with it, told whether that is under a finger.
+ *
+ * Give the bounds and the fades of a shared element only this. Compose keeps the first animation it was given for them when a
+ * transition turns around, so a page swiped back while it still opens would go back with the animation of the opening.
+ */
+internal class ChosenAtStart<T>(
+    private val isByFinger: () -> Boolean,
+    private val choose: (byFinger: Boolean) -> FiniteAnimationSpec<T>,
+) : FiniteAnimationSpec<T> {
+    constructor(swipeBack: SwipeBack?, choose: (byFinger: Boolean) -> FiniteAnimationSpec<T>) :
+        this({ swipeBack?.isInProgress == true }, choose)
+
+    override fun <V : AnimationVector> vectorize(converter: TwoWayConverter<T, V>): VectorizedFiniteAnimationSpec<V> =
+        choose(Snapshot.withoutReadObservation(isByFinger)).vectorize(converter)
+}
+
+@Composable
+private fun turningBoundsTransform(): BoundsTransform {
+    val swipeBack = LocalSwipeBack.current
+    return remember(swipeBack) {
+        BoundsTransform { initial, target ->
+            ChosenAtStart(swipeBack) { byFinger -> boundsTransform(byFinger).createAnimationSpec(initial, target) }
+        }
+    }
+}
 
 /**
  * Whether the back gesture drives this transition. Decided once per transition and kept after release:
@@ -104,12 +135,11 @@ fun GarageSharedShell(content: @Composable () -> Unit) {
 fun Modifier.garageSharedElement(key: GarageSharedKey): Modifier {
     val shared = LocalSharedTransitionScope.current ?: return this
     val scope = currentScreenScope() ?: return this
-    val byFinger = scope.isDrivenByFinger()
     return with(shared) {
         this@garageSharedElement.sharedElement(
             sharedContentState = rememberSharedContentState(key),
             animatedVisibilityScope = scope,
-            boundsTransform = boundsTransform(byFinger),
+            boundsTransform = turningBoundsTransform(),
         )
     }
 }
@@ -129,15 +159,17 @@ fun Modifier.garageSharedElement(key: GarageSharedKey): Modifier {
 fun Modifier.garageSharedContainer(key: GarageSharedKey, isOpened: Boolean, buttonRadius: Dp): Modifier {
     val shared = LocalSharedTransitionScope.current ?: return this
     val scope = currentScreenScope() ?: return this
+    val swipeBack = LocalSwipeBack.current
     val byFinger = scope.isDrivenByFinger()
+    val lateFade = remember(swipeBack) { ChosenAtStart(swipeBack, ::lateFade) }
     return with(shared) {
         this@garageSharedContainer.sharedBounds(
             sharedContentState = rememberSharedContentState(key),
             animatedVisibilityScope = scope,
             // Going back, the screen stays visible until it is nearly the size of the button.
-            enter = fadeIn(if (isOpened) openingFade() else lateFade(byFinger)),
-            exit = fadeOut(if (isOpened) lateFade(byFinger) else openingFade()),
-            boundsTransform = boundsTransform(byFinger),
+            enter = fadeIn(if (isOpened) openingFade() else lateFade),
+            exit = fadeOut(if (isOpened) lateFade else openingFade()),
+            boundsTransform = turningBoundsTransform(),
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
             clipInOverlayDuringTransition = NoClip,
         ).then(if (isOpened) Modifier.clipToContainer(scope, buttonRadius, byFinger) else Modifier)

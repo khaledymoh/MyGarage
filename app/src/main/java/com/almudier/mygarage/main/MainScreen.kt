@@ -50,6 +50,7 @@ import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.shared.AddRecordKey
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
+import com.almudier.mygarage.navigation.contentKey
 import com.almudier.mygarage.settings.api.SettingsRoute
 import com.almudier.mygarage.settings.navigation.settingsNavGraph
 import com.almudier.mygarage.vehicle.api.DashRoute
@@ -138,7 +139,7 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
         },
     ) { innerPadding ->
         val activeStack = tabBackStacks[selectedTab]
-        val activeEntry by rememberUpdatedState(activeStack.last().toString())
+        val activeEntry by rememberUpdatedState(activeStack.last().contentKey())
         val chosenOffset by rememberUpdatedState(slidePx * direction)
         val shellBack = checkNotNull(LocalNavigationEventDispatcherOwner.current)
         val tabEntrance = remember(shellBack) {

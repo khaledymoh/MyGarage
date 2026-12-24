@@ -91,7 +91,7 @@ private fun AppPages(entries: List<NavEntry<NavKey>>, swipeBack: SwipeBack) {
     val sceneState = rememberSceneState(
         entries = entries,
         sceneStrategies = listOf(SinglePaneSceneStrategy()),
-        sceneDecoratorStrategies = remember { listOf(ClosingPages()) },
+        sceneDecoratorStrategies = remember(swipeBack) { listOf(TurningPages(swipeBack)) },
         onBack = swipeBack.close,
     )
     val scene = sceneState.currentScene

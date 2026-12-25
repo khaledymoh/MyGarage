@@ -75,6 +75,7 @@ import com.almudier.mygarage.core.presentation.components.layout.GarageScaffold
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBar
 import com.almudier.mygarage.core.presentation.components.navigation.GarageTopBarTitle
 import com.almudier.mygarage.core.presentation.motion.GarageMotion
+import com.almudier.mygarage.core.presentation.motion.garageContainerIcon
 import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
@@ -138,7 +139,7 @@ fun MaintenanceFormScreen(route: MaintenanceFormRoute, viewModel: MaintenanceFor
         loadFailed = state.loadFailed,
         isAskingToDiscard = state.isAskingToDiscard,
         onEvent = viewModel::onEvent,
-        modifier = if (isEditing) Modifier else Modifier.garageSharedContainer(ADD_RECORD_KEY, isOpened = true, buttonRadius = 32.dp),
+        modifier = if (isEditing) Modifier else Modifier.garageSharedContainer(ADD_RECORD_KEY),
         refusedSaves = refusedSaves,
     )
 }
@@ -198,7 +199,14 @@ fun MaintenanceFormContent(
         modifier = modifier,
         topBar = {
             GarageTopBar(
-                navigationIcon = { GarageIconButton(GarageIcons.Close, stringResource(CoreR.string.common_close), onClick = { onEvent(Intent.Back) }) },
+                navigationIcon = {
+                    GarageIconButton(
+                        icon = GarageIcons.Close,
+                        contentDescription = stringResource(CoreR.string.common_close),
+                        onClick = { onEvent(Intent.Back) },
+                        iconModifier = if (isEditing) Modifier else Modifier.garageContainerIcon(ADD_RECORD_KEY, isOpened = true),
+                    )
+                },
                 title = { GarageTopBarTitle(stringResource(if (isEditing) R.string.form_edit_title else R.string.form_add_title)) },
             )
         },

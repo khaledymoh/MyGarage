@@ -36,8 +36,7 @@ class BackGestureSpecsTest {
     }
 
     @Test
-    fun `fades and the container's own animation don't depend on the way of the finger`() {
-        assertSameInAnyOrder(lateFade(byFinger = true), Float.VectorConverter, 1f, 0f)
+    fun `the container's own animation doesn't depend on the way of the finger`() {
         assertSameInAnyOrder(GarageMotion.followFinger(), Float.VectorConverter, 1f, 0f)
         assertSameInAnyOrder(GarageMotion.followFinger(), IntOffset.VectorConverter, IntOffset(0, 100), IntOffset.Zero)
     }
@@ -54,7 +53,6 @@ class BackGestureSpecsTest {
     @Test
     fun `no animation under the finger is longer than the screen's`() {
         assertEquals(FOLLOW_FINGER, boundsUnderFinger().lengthMillis(Rect.VectorConverter, form, button))
-        assertEquals(FOLLOW_FINGER, lateFade(byFinger = true).lengthMillis(Float.VectorConverter, 1f, 0f))
         assertTrue(FOLLOW_FINGER in 1..300)
         assertTrue(FOLLOW_FINGER <= SWIPE_BACK_DURATION)
     }
@@ -108,8 +106,8 @@ class BackGestureSpecsTest {
     @Test
     fun `an animation that was given while the page opened is the one for the finger once the finger moves`() {
         var isByFinger = false
-        val spec = ChosenAtStart({ isByFinger }, ::lateFade)
-        assertEquals(lateFade(byFinger = false).lengthMillis(Float.VectorConverter, 1f, 0f), spec.lengthMillis(Float.VectorConverter, 1f, 0f))
+        val spec = ChosenAtStart<Float>({ isByFinger }) { byFinger -> if (byFinger) GarageMotion.followFinger() else GarageMotion.quick() }
+        assertEquals(GarageMotion.QUICK, spec.lengthMillis(Float.VectorConverter, 1f, 0f))
         isByFinger = true
         assertEquals(FOLLOW_FINGER, spec.lengthMillis(Float.VectorConverter, 1f, 0f))
     }

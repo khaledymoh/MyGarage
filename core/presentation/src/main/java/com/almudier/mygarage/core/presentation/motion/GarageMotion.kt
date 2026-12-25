@@ -34,9 +34,6 @@ internal const val TAB_DURATION = 200
 /** How long a shared element or container travels during the back gesture. Must not exceed [SWIPE_BACK_DURATION]. */
 internal const val FOLLOW_FINGER = 300
 
-/** How long [containerTransition] counts as running. */
-internal const val CONTAINER_OPENING = GarageMotion.EMPHASISED + OPENING_STALL
-
 private const val BELOW_SCALE = 0.94f
 private const val LEAVING_SCALE = 1.08f
 internal const val SWIPE_BACK_DURATION = 340
@@ -80,6 +77,12 @@ object GarageMotion {
 
     /** For the size of something being pressed: a light bounce. Not for the back gesture. */
     fun <T> touchSpring(): SpringSpec<T> = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
+
+    /** For something that bounces once in its place, such as a button that something lands on. Not for the back gesture. */
+    fun <T> bounceSpring(): SpringSpec<T> = spring(dampingRatio = 0.35f, stiffness = 900f)
+
+    /** For something that gives way under a finger before it bounces back. */
+    fun <T> giveSpring(): SpringSpec<T> = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
 
     /** For things that travel by themselves: settles without a visible bounce. Not for the back gesture. */
     fun <T> moveSpring(visibilityThreshold: T? = null): SpringSpec<T> =
@@ -130,7 +133,7 @@ private fun AnimatedContentTransitionScope<*>.onlyContainerMoves(length: FiniteA
 
 /**
  * One pixel, too small to see. A transition without an animation of its own ends at once, before the
- * container joins it. Not a fade: that draws the screen in a layer, and the container's clip then lags behind.
+ * container joins it. Not a fade: only the circle decides what shows.
  */
 private fun lastsAsLongAs(length: FiniteAnimationSpec<IntOffset>): EnterTransition = slideInVertically(length) { 1 }
 

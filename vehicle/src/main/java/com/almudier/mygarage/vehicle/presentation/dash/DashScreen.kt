@@ -1,6 +1,8 @@
 package com.almudier.mygarage.vehicle.presentation.dash
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,10 +25,12 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +72,7 @@ import com.almudier.mygarage.core.presentation.components.layout.GarageCardStyle
 import com.almudier.mygarage.core.presentation.components.layout.GarageListGroup
 import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBottomBarInset
 import com.almudier.mygarage.core.presentation.motion.enterStagger
+import com.almudier.mygarage.core.presentation.motion.pressScale
 import com.almudier.mygarage.core.presentation.motion.rememberPartsToShow
 import com.almudier.mygarage.core.presentation.motion.rememberPlayOnce
 import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
@@ -102,10 +108,19 @@ private val CARD_GAP = 10.dp
 private val SECTION_HEIGHT = 44.dp
 
 @Composable
-fun DashScreen(route: DashRoute, viewModel: DashViewModel = hiltViewModel()) {
+fun DashScreen(route: DashRoute, onShowLog: () -> Unit, viewModel: DashViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val showLog by rememberUpdatedState(onShowLog)
 
     LaunchedEffect(route.vehicleId) { viewModel.onEvent(DashContract.Intent.Load(route.vehicleId)) }
+
+    LaunchedEffect(viewModel) {
+        viewModel.uiEffect.collect { effect ->
+            when (effect) {
+                DashContract.Effect.ShowLog -> showLog()
+            }
+        }
+    }
 
     DashScreenContent(
         vehicle = state.vehicle,
@@ -179,7 +194,7 @@ fun DashScreenContent(
             return@Column
         }
         val parts = rememberPartsToShow(PARTS, gradual = play)
-        TypeTiles(records)
+        TypeTiles(records, onOpen = { onEvent(DashContract.Intent.OpenLog(it)) })
         if (parts < 2) return@Column
         SectionTitle(stringResource(R.string.dash_reminders))
         Reminders(records, intervals, today)
@@ -253,29 +268,37 @@ private fun MonthChart(months: List<MonthSpend>) {
     )
 }
 
-/** All-time spend of each record type, in its own colour. */
+/** All-time spend of each record type, in its own colour. A tap shows those records in the Log. */
 @Composable
-private fun TypeTiles(records: List<MaintenanceRecord>) {
+private fun TypeTiles(records: List<MaintenanceRecord>, onOpen: (RecordType) -> Unit) {
     val totals = remember(records) { totalsByType(records) }
     // No IntrinsicSize here: after a text size change its first pass gives the auto-sized amount too little height, which
     // drops it to the smallest size for good. The tiles are equally high without it.
     Row(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-        RecordType.entries.forEach { type -> TypeTile(type, totals.getValue(type), Modifier.weight(1f)) }
+        RecordType.entries.forEach { type -> TypeTile(type, totals.getValue(type), onClick = { onOpen(type) }, Modifier.weight(1f)) }
     }
 }
 
 @Composable
-private fun TypeTile(type: RecordType, amount: Double, modifier: Modifier) {
+private fun TypeTile(type: RecordType, amount: Double, onClick: () -> Unit, modifier: Modifier) {
     val accent = type.accent
     val typography = GarageDesignTheme.typography
+    val interaction = remember { MutableInteractionSource() }
 
     Column(
         modifier
+            .pressScale(interaction)
             .heightIn(min = 80.dp)
             .clip(RoundedCornerShape(GarageDesignTheme.radius.md))
             .background(accent.container)
-            .padding(GarageDesignTheme.spacing.sm)
-            .semantics(mergeDescendants = true) {},
+            .clickable(
+                interactionSource = interaction,
+                indication = ripple(),
+                onClickLabel = stringResource(R.string.dash_show_in_log),
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(GarageDesignTheme.spacing.sm),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Icon(type.icon, contentDescription = stringResource(type.pluralLabel), tint = accent.content, modifier = Modifier.size(24.dp))
@@ -389,7 +412,10 @@ private fun DashScreenLargeTextPreview() = DashPreviewContent()
 @Preview(name = "Font 2.0", widthDp = 380, fontScale = 2f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)
 @Composable
-private fun TypeTilesLongAmountPreview() = TypeTiles(RecordType.entries.map { PREVIEW_RECORDS[0].copy(type = it, totalCost = 290283.75) })
+private fun TypeTilesLongAmountPreview() = TypeTiles(
+    records = RecordType.entries.map { PREVIEW_RECORDS[0].copy(type = it, totalCost = 290283.75) },
+    onOpen = {},
+)
 
 @Preview(fontScale = 1.3f)
 @PreviewWrapper(wrapper = GarageThemeWrapper::class)

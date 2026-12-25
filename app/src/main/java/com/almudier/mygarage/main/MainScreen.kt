@@ -166,7 +166,7 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
                             tabEntrance,
                         ),
                         entryProvider = entryProvider {
-                            vehicleNavGraph()
+                            vehicleNavGraph(onShowLog = { selectTab(tabs.indexOfFirst { it.route is LogRoute }) })
                             settingsNavGraph()
                         },
                     )

@@ -33,6 +33,7 @@
     <string name="car_switch">Switch car</string>
     <string name="dash_total_title">Total spent</string>
     <string name="dash_this_month">%s this month</string>
+    <string name="dash_show_in_log">Show in Log</string>
     <string name="dash_reminders">Service reminders</string>
     <string name="dash_car_wash">Car wash</string>
     <string name="dash_wash_today">today</string>

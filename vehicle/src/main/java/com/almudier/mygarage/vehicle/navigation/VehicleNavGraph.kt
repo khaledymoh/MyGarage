@@ -13,8 +13,9 @@ import com.almudier.mygarage.vehicle.presentation.insights.InsightsScreen
 import com.almudier.mygarage.vehicle.presentation.log.LogScreen
 import com.almudier.mygarage.vehicle.presentation.profile.VehicleProfileScreen
 
-fun EntryProviderScope<NavKey>.vehicleNavGraph() {
-    entry<DashRoute> { route -> DashScreen(route) }
+/** @param onShowLog chooses the Log tab; only the tab shell has one. */
+fun EntryProviderScope<NavKey>.vehicleNavGraph(onShowLog: () -> Unit = {}) {
+    entry<DashRoute> { route -> DashScreen(route, onShowLog) }
     entry<LogRoute> { route -> LogScreen(route) }
     entry<InsightsRoute> { route -> InsightsScreen(route) }
     entry<VehicleProfileRoute> { route -> VehicleProfileScreen(route) }

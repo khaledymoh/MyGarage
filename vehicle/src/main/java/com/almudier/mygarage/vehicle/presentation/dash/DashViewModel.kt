@@ -11,6 +11,7 @@ import com.almudier.mygarage.maintenance.api.MaintenanceDetailRoute
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
 import com.almudier.mygarage.vehicle.api.VehicleProfileRoute
 import com.almudier.mygarage.vehicle.presentation.common.CarRecordsLoader
+import com.almudier.mygarage.vehicle.presentation.common.LogRequests
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
@@ -24,6 +25,7 @@ class DashViewModel @Inject constructor(
     private val navigator: Navigator,
     private val loader: CarRecordsLoader,
     private val snackbarManager: SnackbarManager,
+    private val logRequests: LogRequests,
     appSettings: AppSettingsRepository,
 ) : BaseMviViewModel<DashContract.Intent, DashContract.State, DashContract.Effect>(DashContract.State()) {
     private var vehicleId: String? = null
@@ -41,7 +43,13 @@ class DashViewModel @Inject constructor(
             DashContract.Intent.SwitchCar -> loader.switchCar()
             DashContract.Intent.AddRecord -> vehicleId?.let { navigator.navigate(MaintenanceFormRoute(it, type = RecordType.MAINTENANCE.storedValue)) }
             is DashContract.Intent.OpenRecord -> vehicleId?.let { navigator.navigate(MaintenanceDetailRoute(it, intent.id)) }
+            is DashContract.Intent.OpenLog -> vehicleId?.let { openLog(it, intent.type) }
         }
+    }
+
+    private fun openLog(id: String, type: RecordType) {
+        logRequests.show(id, type)
+        sendEffect(DashContract.Effect.ShowLog)
     }
 
     private fun load(id: String) {

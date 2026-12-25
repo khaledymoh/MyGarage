@@ -3,6 +3,7 @@ package com.almudier.mygarage.vehicle.presentation.dash
 import com.almudier.mygarage.core.domain.maintenance.ServiceInterval
 import com.almudier.mygarage.core.domain.vehicle.EMPTY_VEHICLE
 import com.almudier.mygarage.core.domain.vehicle.MaintenanceRecord
+import com.almudier.mygarage.core.domain.vehicle.RecordType
 import com.almudier.mygarage.core.domain.vehicle.Vehicle
 import com.almudier.mygarage.core.presentation.mvi.UiEffect
 import com.almudier.mygarage.core.presentation.mvi.UiIntent
@@ -26,7 +27,11 @@ object DashContract {
         data object SwitchCar : Intent
         data object AddRecord : Intent
         data class OpenRecord(val id: String) : Intent
+        data class OpenLog(val type: RecordType) : Intent
     }
 
-    sealed interface Effect : UiEffect
+    sealed interface Effect : UiEffect {
+        /** Choose the Log tab, which only the tab shell can do. */
+        data object ShowLog : Effect
+    }
 }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -32,9 +33,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,6 +108,8 @@ fun LogScreen(route: LogRoute, viewModel: LogViewModel = hiltViewModel()) {
         records = state.records,
         filters = state.filters,
         draft = state.draft,
+        isSearching = state.isSearching,
+        requestCount = state.requestCount,
         isLoading = state.isLoading,
         loadFailed = state.loadFailed,
         onEvent = viewModel::onEvent,
@@ -118,6 +121,8 @@ fun LogScreenContent(
     records: List<MaintenanceRecord>,
     filters: LogFilters,
     draft: LogFilters?,
+    isSearching: Boolean,
+    requestCount: Int,
     isLoading: Boolean,
     loadFailed: Boolean,
     onEvent: (LogContract.Intent) -> Unit,
@@ -127,8 +132,11 @@ fun LogScreenContent(
     val results = remember(records, filters, today) { filters.apply(records, today) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        LogTopRow(filters.query, onEvent, Modifier.padding(horizontal = spacing.nr))
-        TypeChips(filters.types, onSelect = { onEvent(LogContract.Intent.QuickType(it)) })
+        LogTopRow(isSearching, filters.query, onEvent, Modifier.padding(horizontal = spacing.nr))
+        // New chips for a request: they start out with its type chosen instead of changing over from the last one.
+        key(requestCount) {
+            TypeChips(filters.types, onSelect = { onEvent(LogContract.Intent.QuickType(it)) })
+        }
         when {
             isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = GarageDesignTheme.colors.primary)
@@ -154,7 +162,7 @@ fun LogScreenContent(
                 },
                 modifier = Modifier.padding(top = spacing.xl),
             )
-            else -> Timeline(results, filters, today, onOpen = { onEvent(LogContract.Intent.OpenRecord(it)) })
+            else -> Timeline(results, filters, today, requestCount, onOpen = { onEvent(LogContract.Intent.OpenRecord(it)) })
         }
     }
 
@@ -163,20 +171,15 @@ fun LogScreenContent(
 
 /** The tab's title with search and filters. Searching swaps the title for the field. */
 @Composable
-private fun LogTopRow(query: String, onEvent: (LogContract.Intent) -> Unit, modifier: Modifier = Modifier) {
-    var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
+private fun LogTopRow(isSearching: Boolean, query: String, onEvent: (LogContract.Intent) -> Unit, modifier: Modifier = Modifier) {
     // Only a tap on search brings up the keyboard, not coming back to a tab that was searching.
     var focusField by remember { mutableStateOf(false) }
-    val showField = searching || query.isNotEmpty()
-    val close = {
-        searching = false
-        onEvent(LogContract.Intent.Query(""))
-    }
+    val close = { onEvent(LogContract.Intent.CloseSearch) }
 
-    BackHandler(enabled = showField, onBack = close)
+    BackHandler(enabled = isSearching, onBack = close)
 
     AnimatedContent(
-        showField,
+        isSearching,
         modifier,
         transitionSpec = { fadeIn(GarageMotion.standard()) togetherWith fadeOut(GarageMotion.quick()) },
         contentAlignment = Alignment.CenterStart,
@@ -198,7 +201,7 @@ private fun LogTopRow(query: String, onEvent: (LogContract.Intent) -> Unit, modi
                     stringResource(R.string.log_search),
                     onClick = {
                         focusField = true
-                        searching = true
+                        onEvent(LogContract.Intent.OpenSearch)
                     },
                 )
                 FilterButton(onEvent)
@@ -279,7 +282,9 @@ private fun rememberLogEntrance(play: Boolean): LogEntrance {
 }
 
 @Composable
-private fun Timeline(results: List<MaintenanceRecord>, filters: LogFilters, today: LocalDate, onOpen: (String) -> Unit) {
+private fun Timeline(results: List<MaintenanceRecord>, filters: LogFilters, today: LocalDate, requestCount: Int, onOpen: (String) -> Unit) {
+    // A new state instead of a scroll: the first frame is already at the top, and no row of the old list animates away.
+    val listState = key(requestCount) { rememberLazyListState() }
     val months = remember(results) { results.groupBy { runCatching { YearMonth.from(LocalDate.parse(it.date)) }.getOrNull() } }
     val play = rememberPlayOnce()
     val entrance = rememberLogEntrance(play)
@@ -290,6 +295,7 @@ private fun Timeline(results: List<MaintenanceRecord>, filters: LogFilters, toda
 
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(start = spacing.nr, end = spacing.nr, bottom = LocalMainBottomBarInset.current + spacing.xl),
     ) {
         if (filters.isActive) {
@@ -379,7 +385,17 @@ private fun LogPreviewContent(
     isLoading: Boolean = false,
     loadFailed: Boolean = false,
 ) {
-    LogScreenContent(records, filters, draft = null, isLoading, loadFailed, onEvent = {}, today = LocalDate.of(2026, 10, 16))
+    LogScreenContent(
+        records,
+        filters,
+        draft = null,
+        isSearching = filters.query.isNotEmpty(),
+        requestCount = 0,
+        isLoading,
+        loadFailed,
+        onEvent = {},
+        today = LocalDate.of(2026, 10, 16),
+    )
 }
 
 @ThemePreviews

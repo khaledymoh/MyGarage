@@ -38,10 +38,29 @@ private val SAME_SPOT = 48.dp
  * Use [ignoreSecondTap] around the navigation with it.
  *
  * @param isOpen whether the user is on the screen with this content key. Decide it from the back stack, not from the
- * transition: going back before a screen has fully opened, the transition still leads to that screen.
+ * transition: going back before a screen has fully opened, the transition still leads to that screen. It is also asked
+ * when a finger goes down, so it has to read the state as it is then.
  */
 fun onlyOpenScreenTakesTouches(isOpen: (contentKey: Any) -> Boolean): NavEntryDecorator<NavKey> = NavEntryDecorator { entry ->
-    Box(if (isOpen(entry.contentKey)) Modifier else Modifier.letTouchesThrough()) { entry.Content() }
+    val key = entry.contentKey
+    Box(if (isOpen(key)) Modifier.dropTouchesWhen { !isOpen(key) } else Modifier.letTouchesThrough()) { entry.Content() }
+}
+
+/**
+ * Drops a touch that starts while [isClosed]. For the moment between closing a screen and the next composition, which
+ * takes the screen out of the way: until then it still gets the touches, and the screen meant isn't there yet.
+ */
+private fun Modifier.dropTouchesWhen(isClosed: () -> Boolean): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (!isClosed()) return@awaitEachGesture
+
+        down.consume()
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            event.changes.fastForEach { it.consume() }
+        } while (event.changes.any { it.pressed })
+    }
 }
 
 /**

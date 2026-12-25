@@ -48,6 +48,7 @@ fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {
     val backStack = rememberNavBackStack(startRoute)
     val rows = remember { SharedRows() }
 
+    val earlyBack = rememberEarlyBack(backStack.lastOrNull())
     val swipeBack = rememberSwipeBack { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
 
     LaunchedEffect(navigator) {
@@ -66,7 +67,7 @@ fun AppNavDisplay(navigator: Navigator, startRoute: NavKey) {
             remember(swipeBack) { onlyOpenScreenTakesTouches { page -> backStack.isOpen(page, swipeBack) } },
         ),
         entryProvider = entryProvider {
-            mainNavGraph(navigator, isOnTop = { it == backStack.lastOrNull() })
+            mainNavGraph(navigator, earlyBack, isOnTop = { it == backStack.lastOrNull() })
             authNavGraph { navigator.replaceAll(GarageRoute) }
             garageNavGraph()
             vehicleNavGraph()

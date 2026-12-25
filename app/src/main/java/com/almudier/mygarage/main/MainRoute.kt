@@ -8,13 +8,14 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import com.almudier.mygarage.core.presentation.navigation.Navigator
+import com.almudier.mygarage.navigation.EarlyBack
 import com.almudier.mygarage.vehicle.api.CarHomeRoute
 
 /** @param isOnTop whether a route is the last one on the app's back stack, so the screen the user is on. */
-fun EntryProviderScope<NavKey>.mainNavGraph(navigator: Navigator, isOnTop: (NavKey) -> Boolean) {
+internal fun EntryProviderScope<NavKey>.mainNavGraph(navigator: Navigator, earlyBack: EarlyBack, isOnTop: (NavKey) -> Boolean) {
     entry<CarHomeRoute> { route ->
         HandlesBackWhile(isOnTop(route)) {
-            MainScreen(vehicleId = route.vehicleId, navigator = navigator)
+            MainScreen(vehicleId = route.vehicleId, navigator = navigator, earlyBack = earlyBack)
         }
     }
 }

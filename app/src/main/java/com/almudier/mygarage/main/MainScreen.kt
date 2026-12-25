@@ -43,6 +43,8 @@ import com.almudier.mygarage.core.presentation.motion.GarageSharedShell
 import com.almudier.mygarage.core.presentation.motion.coversSharedRows
 import com.almudier.mygarage.core.presentation.motion.enterTab
 import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
+import com.almudier.mygarage.core.presentation.motion.ignoreSecondTap
+import com.almudier.mygarage.core.presentation.motion.onlyOpenScreenTakesTouches
 import com.almudier.mygarage.core.presentation.motion.tabPredictiveBack
 import com.almudier.mygarage.core.presentation.motion.tabSwitch
 import com.almudier.mygarage.core.presentation.motion.tapsWhereItRests
@@ -50,9 +52,12 @@ import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.shared.ADD_RECORD_KEY
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 import com.almudier.mygarage.maintenance.api.MaintenanceFormRoute
+import com.almudier.mygarage.navigation.EarlyBack
+import com.almudier.mygarage.navigation.ShellTakesBack
 import com.almudier.mygarage.navigation.contentKey
 import com.almudier.mygarage.settings.api.SettingsRoute
 import com.almudier.mygarage.settings.navigation.settingsNavGraph
+import com.almudier.mygarage.vehicle.api.CarHomeRoute
 import com.almudier.mygarage.vehicle.api.DashRoute
 import com.almudier.mygarage.vehicle.api.InsightsRoute
 import com.almudier.mygarage.vehicle.api.LogRoute
@@ -66,7 +71,7 @@ private val TAB_SLIDE = 24.dp
  * app-level stack through [Navigator], above this shell.
  */
 @Composable
-fun MainScreen(vehicleId: String, navigator: Navigator) {
+internal fun MainScreen(vehicleId: String, navigator: Navigator, earlyBack: EarlyBack) {
     val tabs = remember(vehicleId) {
         listOf(
             Tab(DashRoute(vehicleId), R.string.tab_dash, GarageIcons.Dash, GarageIcons.DashSelected),
@@ -132,7 +137,8 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
         },
     ) { innerPadding ->
         val activeStack = tabBackStacks[selectedTab]
-        val activeEntry by rememberUpdatedState(activeStack.last().contentKey())
+        // Asked when a finger goes down too, so it must not wait for the next composition.
+        val activeEntry by remember { derivedStateOf { tabBackStacks[selectedTab].last().contentKey() } }
         val chosenOffset by rememberUpdatedState(slidePx * direction)
         val shellBack = checkNotNull(LocalNavigationEventDispatcherOwner.current)
         val tabEntrance = remember(shellBack) {
@@ -146,13 +152,15 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
                 }
             }
         }
+        val onlyActiveTakesTouches = remember { onlyOpenScreenTakesTouches { it == activeEntry } }
+
         GarageSharedShell {
             CompositionLocalProvider(LocalMainBottomBarInset provides innerPadding.calculateBottomPadding()) {
                 // On Dash, back leaves the app. NavDisplay would take it for the tab that happens to sit below
                 // Dash in the list, and Android can only show its own animation when nothing in the app wants it.
                 HandlesBackWhile(selectedTab != 0 || activeStack.size > 1) {
                     NavDisplay(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().ignoreSecondTap { activeEntry },
                         backStack = displayedBackStack,
                         transitionSpec = { tabSwitch() },
                         popTransitionSpec = { tabSwitch() },
@@ -163,6 +171,7 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
                         entryDecorators = listOf(
                             rememberSaveableStateHolderNavEntryDecorator(),
                             rememberViewModelStoreNavEntryDecorator(),
+                            onlyActiveTakesTouches,
                             tabEntrance,
                         ),
                         entryProvider = entryProvider {
@@ -170,6 +179,7 @@ fun MainScreen(vehicleId: String, navigator: Navigator) {
                             settingsNavGraph()
                         },
                     )
+                    ShellTakesBack(earlyBack, CarHomeRoute(vehicleId))
                 }
             }
         }

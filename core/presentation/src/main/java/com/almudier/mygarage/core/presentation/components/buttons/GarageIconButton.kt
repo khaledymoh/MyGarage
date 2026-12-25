@@ -2,6 +2,7 @@ package com.almudier.mygarage.core.presentation.components.buttons
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +36,11 @@ import com.almudier.mygarage.core.presentation.preview.GarageThemeWrapper
 import com.almudier.mygarage.core.presentation.preview.ThemePreviews
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 
-/** Round icon-only button. */
+/**
+ * Round icon-only button.
+ *
+ * @param pressEffect how the button moves while it is pressed.
+ */
 @Composable
 fun GarageIconButton(
     onClick: () -> Unit,
@@ -44,6 +49,7 @@ fun GarageIconButton(
     style: GarageIconButtonStyle = GarageIconButtonStyle.TONAL,
     size: GarageIconButtonSize = GarageIconButtonSize.REGULAR,
     enabled: Boolean = true,
+    pressEffect: @Composable Modifier.(InteractionSource) -> Modifier = { pressScale(it) },
     icon: @Composable () -> Unit,
 ) {
     val colors = GarageDesignTheme.colors
@@ -61,7 +67,7 @@ fun GarageIconButton(
 
     Box(
         modifier = modifier
-            .pressScale(interaction)
+            .pressEffect(interaction)
             .size(size.container)
             .alpha(if (enabled) 1f else 0.4f)
             .then(if (size == GarageIconButtonSize.LARGE) Modifier.floatingShadow(CircleShape) else Modifier)
@@ -109,7 +115,11 @@ enum class GarageIconButtonSize(internal val container: Dp, internal val icon: D
 internal fun Modifier.floatingShadow(shape: Shape): Modifier =
     shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
 
-/** Convenience overload for an [ImageVector] icon. */
+/**
+ * Convenience overload for an [ImageVector] icon.
+ *
+ * @param iconModifier for the icon alone, for example when it travels to another screen.
+ */
 @Composable
 fun GarageIconButton(
     icon: ImageVector,
@@ -119,6 +129,8 @@ fun GarageIconButton(
     style: GarageIconButtonStyle = GarageIconButtonStyle.TONAL,
     size: GarageIconButtonSize = GarageIconButtonSize.REGULAR,
     enabled: Boolean = true,
+    iconModifier: Modifier = Modifier,
+    pressEffect: @Composable Modifier.(InteractionSource) -> Modifier = { pressScale(it) },
 ) {
     GarageIconButton(
         onClick = onClick,
@@ -127,8 +139,9 @@ fun GarageIconButton(
         style = style,
         size = size,
         enabled = enabled,
+        pressEffect = pressEffect,
     ) {
-        Icon(icon, contentDescription = null, Modifier.size(size.icon))
+        Icon(icon, contentDescription = null, iconModifier.size(size.icon))
     }
 }
 

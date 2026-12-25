@@ -22,7 +22,7 @@ import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
 /** For an icon that is drawn large. */
 private const val THIN = 1.4f
 private const val REGULAR = 1.9f
-private const val BOLD = 2.1f
+internal const val BOLD = 2.1f
 private const val TAB = 1.8f
 private const val TAB_SELECTED = 2.2f
 

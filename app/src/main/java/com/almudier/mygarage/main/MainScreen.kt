@@ -42,12 +42,12 @@ import com.almudier.mygarage.core.presentation.components.navigation.LocalMainBo
 import com.almudier.mygarage.core.presentation.motion.GarageSharedShell
 import com.almudier.mygarage.core.presentation.motion.coversSharedRows
 import com.almudier.mygarage.core.presentation.motion.enterTab
-import com.almudier.mygarage.core.presentation.motion.garageSharedContainer
+import com.almudier.mygarage.core.presentation.motion.garageContainerButton
+import com.almudier.mygarage.core.presentation.motion.garageContainerIcon
 import com.almudier.mygarage.core.presentation.motion.ignoreSecondTap
 import com.almudier.mygarage.core.presentation.motion.onlyOpenScreenTakesTouches
 import com.almudier.mygarage.core.presentation.motion.tabPredictiveBack
 import com.almudier.mygarage.core.presentation.motion.tabSwitch
-import com.almudier.mygarage.core.presentation.motion.tapsWhereItRests
 import com.almudier.mygarage.core.presentation.navigation.Navigator
 import com.almudier.mygarage.core.presentation.shared.ADD_RECORD_KEY
 import com.almudier.mygarage.core.presentation.theme.GarageDesignTheme
@@ -110,17 +110,15 @@ internal fun MainScreen(vehicleId: String, navigator: Navigator, earlyBack: Earl
         bottomBar = {
             GarageBottomNavigation(
                 action = {
-                    val addRecord = { navigator.navigate(MaintenanceFormRoute(vehicleId)) }
                     GarageIconButton(
                         icon = GarageIcons.Add,
                         contentDescription = stringResource(R.string.tab_add_record),
-                        onClick = addRecord,
+                        onClick = { navigator.navigate(MaintenanceFormRoute(vehicleId)) },
                         style = GarageIconButtonStyle.FILLED,
                         size = GarageIconButtonSize.LARGE,
-                        modifier = Modifier
-                            .coversSharedRows(CircleShape)
-                            .tapsWhereItRests(addRecord)
-                            .garageSharedContainer(ADD_RECORD_KEY, isOpened = false, buttonRadius = 32.dp),
+                        modifier = Modifier.coversSharedRows(CircleShape),
+                        iconModifier = Modifier.garageContainerIcon(ADD_RECORD_KEY, isOpened = false),
+                        pressEffect = { garageContainerButton(ADD_RECORD_KEY, it) },
                     )
                 },
             ) {
